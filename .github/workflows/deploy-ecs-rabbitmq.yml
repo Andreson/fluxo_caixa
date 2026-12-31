@@ -1,0 +1,14 @@
+# Implanta só o contêiner rabbitmq no ECS. O serviço fica fora do ar por alguns minutos.
+name: Deploy ECS - rabbitmq
+on:
+  workflow_dispatch:
+permissions: {}
+
+jobs:
+  rabbitmq:
+    permissions: { contents: read, id-token: write }
+    uses: ./.github/workflows/_ecs-conteiner.yml
+    # Sem isto, o workflow chamado não recebe os segredos do ambiente aws.
+    secrets: inherit
+    with:
+      servico: rabbitmq

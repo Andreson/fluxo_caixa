@@ -39,7 +39,7 @@ def deploy(obs):
         aws(regiao, "ecs", "create-service", corpo=servico)
 
     print(f"{SERVICO}: implantando {arn.rsplit('/', 1)[-1]}", flush=True)
-    esperar(ctx, {SERVICO: arn})
+    esperar(ctx, SERVICO, arn)
 
 
 def remover(obs):

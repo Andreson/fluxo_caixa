@@ -1,0 +1,21 @@
+# Implanta só o contêiner consumer-consolidation-data no ECS. Precisa do MongoDB e do RabbitMQ.
+name: Deploy ECS - consumer-consolidation-data
+run-name: Deploy ECS - consumer-consolidation-data ${{ inputs.versao || '(última da main)' }}
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Commit da main a implantar (vazio = último)
+        required: false
+        type: string
+permissions: {}
+
+jobs:
+  consumer-consolidation-data:
+    permissions: { contents: read, id-token: write }
+    uses: ./.github/workflows/_ecs-app.yml
+    # Sem isto, o workflow chamado não recebe os segredos do ambiente aws.
+    secrets: inherit
+    with:
+      app: consumer-consolidation-data
+      versao: ${{ inputs.versao }}

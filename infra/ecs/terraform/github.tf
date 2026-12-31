@@ -1,4 +1,4 @@
-# Acesso do GitHub Actions (.github/workflows/deploy-ecs.yml), sem chave fixa.
+# Acesso do GitHub Actions (.github/workflows/deploy-ecs-*.yml), sem chave fixa.
 variable "github_sujeito" {
   description = "Repositório autorizado, no formato imutável do GitHub (gh api repos/DONO/REPO/actions/oidc/customization/sub). Vazio não cria o acesso."
   type        = string

@@ -7,11 +7,12 @@ imagens, deploy e preparar-dados só rodam no GitHub Actions (infra/ecs/GITHUB.m
                                               grava senhas e certificados internos no Secrets Manager;
                                               com --dados, gera as senhas dos serviços de infra/ecs/dados
   ecs.py preparar-dados                       cria usuários, permissões e filas nesses serviços
-  ecs.py imagens  [--versao COMMIT] [app ...] constrói e envia as imagens ao ECR
-  ecs.py deploy   [--versao COMMIT] [app ...] implanta e espera; se a versão falhar, o ECS volta à anterior
+  ecs.py imagens  [--versao COMMIT] app       constrói e envia a imagem ao ECR
+  ecs.py deploy   [--versao COMMIT] app       implanta e espera; se a versão falhar, o ECS volta à anterior
   ecs.py remover                              apaga os serviços, antes de um terraform destroy
 
-Sem --versao, vale o commit atual. Sem apps, valem todas.
+imagens e deploy aceitam uma só aplicação por vez. Sem --versao, vale o commit atual.
+Em segredos, sem apps, valem todas.
 """
 import argparse
 import base64
@@ -28,7 +29,6 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
 ECS = RAIZ / "infra" / "ecs"
-# A core-api vem primeiro porque é ela que aplica as migrations usadas pelo relay.
 APPS = ["core-api", "producer-outbox-relay", "consumer-consolidation-data", "reports-api", "frontend"]
 SEGREDOS_DAS_APPS = {"SEGREDO_CORE_API": "core-api", "SEGREDO_RELAY": "producer-outbox-relay",
                      "SEGREDO_CONSOLIDACAO": "consumer-consolidation-data", "SEGREDO_REPORTS": "reports-api"}
@@ -305,21 +305,19 @@ def construir_e_enviar(app, imagem, origem):
             raise Falha(f"docker {comando[0]} de {app}")
 
 
-def enviar_imagens(plataforma, ambiente, apps, versao):
+def enviar_imagem(plataforma, ambiente, app, versao):
     # A etiqueta é o commit: construir com mudanças locais, ou em outro commit, mentiria sobre o conteúdo.
     if versao != commit_atual() or executar("git", "-C", RAIZ, "status", "--porcelain", "--", "backend", "frontend"):
         raise Falha("a imagem leva o número do commit: faça checkout dele, sem mudanças em backend/ e frontend/")
-    entrar_no_ecr(plataforma["REGIAO"], plataforma["apps"][apps[0]]["REPOSITORIO"])
-    for app in apps:
-        if imagem_existe(plataforma, app, versao):
-            print(f"{app}: a versão já está no ECR")
-            continue
-        imagem = f"{plataforma['apps'][app]['REPOSITORIO']}:{versao}"
-        if app == "frontend":
-            origem = ["--build-arg", f"VITE_OIDC_AUTHORITY={ambiente['IDP_EMISSOR']}", RAIZ / "frontend"]
-        else:
-            origem = ["--build-arg", f"MODULO={app}", RAIZ / "backend"]
-        construir_e_enviar(app, imagem, origem)
+    entrar_no_ecr(plataforma["REGIAO"], plataforma["apps"][app]["REPOSITORIO"])
+    if imagem_existe(plataforma, app, versao):
+        print(f"{app}: a versão já está no ECR")
+        return
+    if app == "frontend":
+        origem = ["--build-arg", f"VITE_OIDC_AUTHORITY={ambiente['IDP_EMISSOR']}", RAIZ / "frontend"]
+    else:
+        origem = ["--build-arg", f"MODULO={app}", RAIZ / "backend"]
+    construir_e_enviar(app, f"{plataforma['apps'][app]['REPOSITORIO']}:{versao}", origem)
 
 
 # --- deploy ---
@@ -347,26 +345,24 @@ def implantar(plataforma, ambiente, app, versao):
     return arn
 
 
-def esperar(plataforma, implantacoes):
+def esperar(plataforma, app, arn):
     """A espera da AWS CLI considera sucesso a volta à versão anterior; por isso, confere-se a versão."""
-    pendentes, inicio = dict(implantacoes), time.monotonic()
-    while pendentes:
-        for app, arn in list(pendentes.items()):
-            servico = buscar_servico(plataforma, app) or {}
-            estados = {d["taskDefinition"]: d.get("rolloutState") for d in servico.get("deployments", [])}
-            estado = estados.get(arn)
-            recente = time.monotonic() - inicio < 60  # a consulta pode demorar a refletir a mudança
-            if estado == "COMPLETED":
-                print(f"{app}: no ar", flush=True)
-                del pendentes[app]
-            elif estado == "FAILED" or (estado is None and not recente):
-                eventos = "\n".join(f"  {e['message']}" for e in servico.get("events", [])[:5])
-                raise Falha(f"{app}: a versão não ficou saudável e foi recusada pelo ECS.\n{eventos}\n"
-                            f"  Logs: aws logs tail {plataforma['apps'][app]['LOG_GROUP']} --since 30m")
-        if pendentes and time.monotonic() - inicio > LIMITE:
-            raise Falha(f"tempo esgotado à espera de: {', '.join(pendentes)}")
-        if pendentes:
-            time.sleep(INTERVALO)
+    inicio = time.monotonic()
+    while True:
+        servico = buscar_servico(plataforma, app) or {}
+        estados = {d["taskDefinition"]: d.get("rolloutState") for d in servico.get("deployments", [])}
+        estado = estados.get(arn)
+        recente = time.monotonic() - inicio < 60  # a consulta pode demorar a refletir a mudança
+        if estado == "COMPLETED":
+            print(f"{app}: no ar", flush=True)
+            return
+        if estado == "FAILED" or (estado is None and not recente):
+            eventos = "\n".join(f"  {e['message']}" for e in servico.get("events", [])[:5])
+            raise Falha(f"{app}: a versão não ficou saudável e foi recusada pelo ECS.\n{eventos}\n"
+                        f"  Logs: aws logs tail {plataforma['apps'][app]['LOG_GROUP']} --since 30m")
+        if time.monotonic() - inicio > LIMITE:
+            raise Falha(f"{app}: tempo esgotado à espera da nova versão")
+        time.sleep(INTERVALO)
 
 
 def configurar_escala(plataforma, app):
@@ -383,17 +379,12 @@ def configurar_escala(plataforma, app):
                 "PredefinedMetricSpecification": {"PredefinedMetricType": politica["metrica"]}}})
 
 
-def deploy(plataforma, ambiente, apps, versao):
+def deploy(plataforma, ambiente, app, versao):
     # Antes de mudar algo: se faltar uma imagem ou um valor, a versão atual continua intacta.
-    faltam = [app for app in apps if not imagem_existe(plataforma, app, versao)]
-    if faltam:
-        raise Falha(f"imagem {versao} não encontrada no ECR para: {', '.join(faltam)}. Rode antes: ecs.py imagens")
-    for app in apps:
-        montar_tarefa(plataforma, ambiente, app, versao)
-    for grupo in ([a for a in apps if a == "core-api"], [a for a in apps if a != "core-api"]):
-        esperar(plataforma, {app: implantar(plataforma, ambiente, app, versao) for app in grupo})
-        for app in grupo:
-            configurar_escala(plataforma, app)
+    if not imagem_existe(plataforma, app, versao):
+        raise Falha(f"{app}: imagem {versao} não encontrada no ECR. Rode antes: ecs.py imagens {app}")
+    esperar(plataforma, app, implantar(plataforma, ambiente, app, versao))
+    configurar_escala(plataforma, app)
 
 
 def remover(plataforma, apps=APPS):
@@ -416,6 +407,8 @@ def main():
     opcoes = leitor.parse_args()
     if set(opcoes.apps) - set(APPS):
         leitor.error(f"apps válidas: {', '.join(APPS)}")
+    if opcoes.acao in ("imagens", "deploy") and len(opcoes.apps) != 1:
+        leitor.error(f"{opcoes.acao} exige uma só aplicação: cada contêiner tem o próprio workflow")
     apps = [a for a in APPS if a in opcoes.apps or not opcoes.apps]
     try:
         if opcoes.acao in ("imagens", "deploy", "preparar-dados"):
@@ -432,7 +425,7 @@ def main():
         versao = opcoes.versao or commit_atual()
         if not re.fullmatch(r"[0-9a-f]{40}", versao):
             raise Falha("--versao deve ser o commit completo, com 40 caracteres")
-        (enviar_imagens if opcoes.acao == "imagens" else deploy)(plataforma, ambiente, apps, versao)
+        (enviar_imagem if opcoes.acao == "imagens" else deploy)(plataforma, ambiente, apps[0], versao)
     except Falha as e:
         sys.exit(f"FALHOU: {e}")
 

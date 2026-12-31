@@ -83,7 +83,7 @@ terraform -chdir=infra/ecs/dados output -raw ambiente      # copie para o ambien
 infra/scripts/ecs.py segredos --dados     # gera as senhas e os certificados internos
 ```
 
-As senhas são gravadas da sua máquina para que o GitHub nunca tenha acesso a elas. Depois, [configure o GitHub](GITHUB.md) e rode, em *Actions*, **Deploy AWS ECS - bancos e mensageria** com a opção `preparar-dados`, que cria banco, usuários, permissões, exchanges e filas.
+As senhas são gravadas da sua máquina para que o GitHub nunca tenha acesso a elas. Depois, [configure o GitHub](GITHUB.md) e rode, em *Actions*, **Deploy ECS - preparar-dados**, que cria banco, usuários, permissões, exchanges e filas.
 
 Os dois passos podem ser repetidos: senhas existentes não mudam. Para trocar uma, defina uma variável de ambiente com o nome dela, repita os dois e faça um deploy; até o deploy terminar, a aplicação pode falhar ao abrir conexões. A senha do Redis é a exceção: ela é definida na criação do serviço.
 
@@ -93,9 +93,8 @@ O certificado interno é autoassinado, porque o ALB cifra a conexão até a tare
 
 ## 4. Implantar
 
-Em *Actions*, rode **Deploy AWS ECS** com a opção `todas`: primeiro a `core-api`, por causa das migrations; depois as demais.
+Em *Actions*, cada aplicação tem o próprio workflow, **Deploy ECS - *aplicação***. Rode primeiro o da `core-api`, por causa das migrations, e depois os demais ([ordem completa](GITHUB.md)).
 
-- **Uma aplicação:** escolha-a na lista.
 - **Voltar a uma versão:** informe o commit no campo *versao*.
 - **Se a nova versão falhar,** o ECS volta à anterior e o fluxo termina com erro. As migrations não voltam: cada uma precisa ser compatível com a versão anterior.
 - **Se faltar uma imagem,** nada muda.

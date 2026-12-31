@@ -53,7 +53,7 @@ class ConferirPlanoTest(unittest.TestCase):
 
 class WorkflowsTest(unittest.TestCase):
     def test_variaveis_iguais_as_do_modulo(self):
-        self.assertEqual(len(WORKFLOWS), 7)
+        self.assertEqual(len(WORKFLOWS), 8)
         for nome, texto in WORKFLOWS.items():
             with self.subTest(nome):
                 modulo = variaveis(re.search(r"DIRETORIO: (\S+)", texto)[1])
@@ -63,7 +63,7 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertEqual(exigidas, {v for v, padrao in modulo.items() if not padrao} - NAO_EXPORTADAS)
 
     def test_state_separado_por_modulo(self):
-        self.assertEqual(len({re.search(r"STATE_KEY: (\S+)", t)[1] for t in WORKFLOWS.values()}), 7)
+        self.assertEqual(len({re.search(r"STATE_KEY: (\S+)", t)[1] for t in WORKFLOWS.values()}), 8)
 
     def test_trava_entre_o_plano_e_o_apply(self):
         for nome, texto in WORKFLOWS.items():

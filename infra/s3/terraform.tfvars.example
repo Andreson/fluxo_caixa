@@ -1,0 +1,15 @@
+regiao       = "us-east-2"
+prefixo      = "fluxo-caixa"
+origens_cors = ["https://cashflow.jambu.api.br"]
+
+# Role de deploy criada por infra/ecs/terraform:
+papel_github_deploy = "fluxo-caixa-github-deploy"
+
+# Nome padrão do bucket: <prefixo>-image-profile-<account_id> (o S3 proíbe '_')
+
+# Homologação, permitindo esvaziar o bucket no destroy:
+# protecao_exclusao = false
+
+# EKS (opcional): cria a role IRSA para a ServiceAccount core-api:
+# cluster_eks = "fluxo-caixa"
+# namespace   = "fluxo-caixa"

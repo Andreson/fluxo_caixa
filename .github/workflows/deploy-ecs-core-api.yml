@@ -1,0 +1,21 @@
+# Implanta só o contêiner core-api no ECS. Aplica as migrations do PostgreSQL: implante antes do producer-outbox-relay quando houver migration nova.
+name: Deploy ECS - core-api
+run-name: Deploy ECS - core-api ${{ inputs.versao || '(última da main)' }}
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Commit da main a implantar (vazio = último)
+        required: false
+        type: string
+permissions: {}
+
+jobs:
+  core-api:
+    permissions: { contents: read, id-token: write }
+    uses: ./.github/workflows/_ecs-app.yml
+    # Sem isto, o workflow chamado não recebe os segredos do ambiente aws.
+    secrets: inherit
+    with:
+      app: core-api
+      versao: ${{ inputs.versao }}

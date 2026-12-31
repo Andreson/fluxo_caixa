@@ -11,6 +11,7 @@ Cada pasta com Terraform tem o próprio workflow, disparado só pelo botão *Run
 | [Terraform ECS - API Gateway](../.github/workflows/terraform-ecs-api-gateway.yml) | `infra/ecs/api-gateway` | `fluxo-caixa/api-gateway.tfstate` | plataforma |
 | [Terraform ECS - observabilidade](../.github/workflows/terraform-ecs-observabilidade.yml) | `infra/ecs/observabilidade` | `fluxo-caixa/observabilidade.tfstate` | plataforma |
 | [Terraform Cognito](../.github/workflows/terraform-cognito.yml) | `infra/cognito` | `fluxo-caixa/cognito.tfstate` | — |
+| [Terraform S3](../.github/workflows/terraform-s3.yml) | `infra/s3` | `fluxo-caixa/s3.tfstate` | `plataforma` (role de deploy) |
 
 ## Pré-requisitos (uma vez)
 
@@ -85,6 +86,7 @@ Variável vazia ou ausente usa o padrão do Terraform. As marcadas como obrigat�
 | ECS - API Gateway | — | `TF_ORIGENS_CORS`, `TF_JWT_EMISSOR`, `TF_JWT_AUDIENCIAS`, `TF_EXPOR_SWAGGER`, `TF_DOMINIO_API`, `TF_CERTIFICADO_ARN`, `TF_LIMITE_TAXA`, `TF_LIMITE_RAJADA`, `TF_RETENCAO_LOGS_DIAS` |
 | ECS - observabilidade | — | `TF_NAMESPACE_METRICAS`, `TF_IMAGEM_ADOT`, `TF_INTERVALO_COLETA`, `TF_RETENCAO_LOGS_DIAS`, `TF_HABILITAR_ALARMES_DADOS`, `TF_HABILITAR_ALARMES_REDIS`, `TF_API_GATEWAY_ID`, `TF_ALB_ARN_SUFFIX`, `TF_LIMIARES` |
 | Cognito | `TF_ORIGENS_FRONTEND` | `TF_PREFIXO`, `TF_DOMINIO_PREFIXO`, `TF_HABILITAR_CLIENTE_POSTMAN`, `TF_IMPORTAR_USUARIOS_INICIAIS`, `TF_ARQUIVO_USUARIOS`, `TF_DEFINIR_SENHA_PERMANENTE`, `TF_RETENCAO_LOGS_DIAS`, `TF_PROTECAO_EXCLUSAO` |
+| S3 | `TF_ORIGENS_CORS`, `TF_PAPEL_GITHUB_DEPLOY` | `TF_PREFIXO`, `TF_SUFIXO_BUCKET_IMAGE_PROFILE`, `TF_RETENCAO_PENDENTES_IMAGE_PROFILE_DIAS`, `TF_VALIDADE_UPLOAD_IMAGE_PROFILE_SEGUNDOS`, `TF_VALIDADE_LEITURA_IMAGE_PROFILE_SEGUNDOS`, `TF_VERSIONAMENTO_IMAGE_PROFILE`, `TF_KMS_KEY_ARN`, `TF_PROTECAO_EXCLUSAO`, `TF_CLUSTER_EKS`, `TF_NAMESPACE` |
 
 **Para manter o ambiente de homologação como está**, crie também `TF_NAT_POR_ZONA=false` e `TF_PROTECAO_EXCLUSAO=false`. Sem elas, o Terraform cria um segundo NAT, que é cobrado.
 

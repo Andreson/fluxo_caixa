@@ -1,31 +1,25 @@
-# Implanta no ECS os bancos, o RabbitMQ, o Redis e o Keycloak em contêineres, só para homologação
-# (infra/ecs/conteineres). Só roda pelo botão "Run workflow" e deixa o serviço fora do ar por alguns minutos.
-# A opção preparar-dados é a de produção: cria usuários e filas nos serviços gerenciados (infra/ecs/dados).
-name: Deploy AWS ECS - bancos e mensageria
-run-name: ECS ${{ inputs.servico }}
+# Passos comuns do deploy de UM banco ou serviço de apoio em contêiner, só para homologação (infra/ecs/conteineres).
+# Não tem botão: é chamado pelo workflow de cada contêiner (deploy-ecs-postgres.yml e os demais).
+# Um workflow implanta um só contêiner (infra/ecs/GITHUB.md). O serviço fica fora do ar por alguns minutos.
+name: Base - banco ou serviço de apoio no ECS
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
-      servico:
-        description: Serviço
-        type: choice
-        default: todos
-        options: [todos, postgres, mongo, rabbitmq, redis, keycloak, preparar-dados]
+      servico: { type: string, required: true }
 permissions: {}
-concurrency: { group: deploy-ecs, cancel-in-progress: false }
 
 jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     # ARM, como as tarefas do Fargate.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 90
+    timeout-minutes: 60
+    # Contêineres diferentes não esperam um pelo outro.
+    concurrency: { group: "deploy-ecs-${{ inputs.servico }}", cancel-in-progress: false }
     environment: aws
     permissions: { contents: read, id-token: write }
     env:
       SERVICO: ${{ inputs.servico }}
-      # Cada opção exige só as saídas do Terraform que usa.
-      SAIDAS: ${{ inputs.servico == 'preparar-dados' && 'ECS_SAIDAS_DADOS' || 'ECS_SAIDAS_CONTEINERES' }}
     steps:
       # O histórico completo é necessário: a imagem do Keycloak leva o número do último commit que a mudou.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,16 +28,14 @@ jobs:
         env:
           ECS_SAIDAS: ${{ secrets.ECS_SAIDAS }}
           ECS_SAIDAS_CONTEINERES: ${{ secrets.ECS_SAIDAS_CONTEINERES }}
-          ECS_SAIDAS_DADOS: ${{ secrets.ECS_SAIDAS_DADOS }}
           ECS_AMBIENTE: ${{ secrets.ECS_AMBIENTE }}
           AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
         run: |
-          for nome in ECS_SAIDAS "$SAIDAS" ECS_AMBIENTE AWS_ROLE_ARN; do
+          for nome in ECS_SAIDAS ECS_SAIDAS_CONTEINERES ECS_AMBIENTE AWS_ROLE_ARN; do
             [ -n "${!nome}" ] || { echo "::error::Falta o segredo $nome no ambiente aws (infra/ecs/GITHUB.md)"; exit 1; }
           done
           printf '%s' "$ECS_SAIDAS" > infra/ecs/saidas.json
-          if [ "$SAIDAS" = ECS_SAIDAS_DADOS ]; then arquivo=saidas-dados.json; else arquivo=saidas-conteineres.json; fi
-          printf '%s' "${!SAIDAS}" > "infra/ecs/$arquivo"
+          printf '%s' "$ECS_SAIDAS_CONTEINERES" > infra/ecs/saidas-conteineres.json
           printf '%s\n' "$ECS_AMBIENTE" > infra/ecs/ambiente.env
           echo "REGIAO=$(jq -er .REGIAO infra/ecs/saidas.json)" >> "$GITHUB_ENV"
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
@@ -53,13 +45,9 @@ jobs:
           role-duration-seconds: 7200
           mask-aws-account-id: true
       - name: Enviar a imagem do Keycloak
-        if: inputs.servico == 'todos' || inputs.servico == 'keycloak'
+        if: inputs.servico == 'keycloak'
         run: python3 infra/scripts/ecs_conteineres.py imagens
-      - name: Criar usuários, permissões e filas nos serviços gerenciados
-        if: inputs.servico == 'preparar-dados'
-        run: python3 infra/scripts/ecs.py preparar-dados
       - name: Implantar e esperar; se falhar, o ECS volta à versão anterior
-        if: inputs.servico != 'preparar-dados'
         run: |
-          if [ "$SERVICO" = todos ]; then SERVICO=; fi
-          python3 infra/scripts/ecs_conteineres.py deploy ${SERVICO:+"$SERVICO"}
+          python3 infra/scripts/ecs_conteineres.py deploy "$SERVICO"
+          echo "Implantado no ECS: \`$SERVICO\`" >> "$GITHUB_STEP_SUMMARY"

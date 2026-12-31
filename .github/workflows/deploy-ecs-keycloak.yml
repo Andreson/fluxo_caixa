@@ -1,0 +1,14 @@
+# Implanta só o contêiner keycloak no ECS. Precisa do PostgreSQL no ar. O login fica fora do ar por alguns minutos.
+name: Deploy ECS - keycloak
+on:
+  workflow_dispatch:
+permissions: {}
+
+jobs:
+  keycloak:
+    permissions: { contents: read, id-token: write }
+    uses: ./.github/workflows/_ecs-conteiner.yml
+    # Sem isto, o workflow chamado não recebe os segredos do ambiente aws.
+    secrets: inherit
+    with:
+      servico: keycloak

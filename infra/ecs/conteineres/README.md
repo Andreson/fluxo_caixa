@@ -32,10 +32,7 @@ infra/scripts/ecs_conteineres.py segredos                            # senhas e 
 infra/scripts/ecs_conteineres.py ambiente > infra/ecs/ambiente.env   # endereços e CA pública; substitui o arquivo
 ```
 
-Depois, [configure o GitHub](../GITHUB.md), com o segredo `ECS_SAIDAS_CONTEINERES`, e rode em *Actions*:
-
-1. **Deploy AWS ECS - bancos e mensageria**, opção `todos`: bancos primeiro, Keycloak depois. Para um só serviço, escolha-o na lista.
-2. **Deploy AWS ECS**, opção `todas`: as aplicações.
+Depois, [configure o GitHub](../GITHUB.md), com o segredo `ECS_SAIDAS_CONTEINERES`, e rode em *Actions* o workflow de cada contêiner, na [ordem do guia](../GITHUB.md): bancos, `keycloak`, `core-api` e as demais aplicações.
 
 O Terraform não cria nem altera contêineres.
 

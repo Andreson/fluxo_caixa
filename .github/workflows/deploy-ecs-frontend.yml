@@ -1,0 +1,21 @@
+# Implanta só o contêiner frontend no ECS. A imagem é reconstruída do mesmo commit, porque leva o endereço do login.
+name: Deploy ECS - frontend
+run-name: Deploy ECS - frontend ${{ inputs.versao || '(última da main)' }}
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Commit da main a implantar (vazio = último)
+        required: false
+        type: string
+permissions: {}
+
+jobs:
+  frontend:
+    permissions: { contents: read, id-token: write }
+    uses: ./.github/workflows/_ecs-app.yml
+    # Sem isto, o workflow chamado não recebe os segredos do ambiente aws.
+    secrets: inherit
+    with:
+      app: frontend
+      versao: ${{ inputs.versao }}

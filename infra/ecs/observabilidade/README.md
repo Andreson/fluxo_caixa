@@ -40,7 +40,7 @@ terraform plan -out obs.tfplan
 terraform apply obs.tfplan
 ```
 
-Depois, grave `terraform output -json deploy` no segredo `ECS_SAIDAS_OBSERVABILIDADE` do ambiente `aws` e rode o fluxo *Deploy AWS ECS - observabilidade* ([`deploy-ecs-observabilidade.yml`](../../../.github/workflows/deploy-ecs-observabilidade.yml)).
+Depois, grave `terraform output -json deploy` no segredo `ECS_SAIDAS_OBSERVABILIDADE` do ambiente `aws` e rode o fluxo *Deploy ECS - adot-collector* ([`deploy-ecs-adot-collector.yml`](../../../.github/workflows/deploy-ecs-adot-collector.yml)).
 
 Antes do uso real, configure o backend S3 em `versions.tf`.
 

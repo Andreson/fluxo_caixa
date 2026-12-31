@@ -166,32 +166,41 @@ class DeployTest(unittest.TestCase):
             funcao(PLATAFORMA, *argumentos)
         return saida.getvalue()
 
-    def test_primeiro_deploy_cria_a_core_api_antes_das_demais(self):
-        simulada = AwsSimulada()
-        self.rodar(simulada, ecs.deploy, AMBIENTE, ecs.APPS, VERSAO)
-        ordem = [a for a, _ in simulada.chamadas]
-        self.assertEqual(simulada.acoes("create-service")[0]["serviceName"], "core-api")
-        self.assertLess(ordem.index("register-scalable-target"), len(ordem) - ordem[::-1].index("create-service") - 1)
-        self.assertEqual(len(simulada.acoes("create-service")), 5)
+    def test_primeiro_deploy_cria_so_a_aplicacao_pedida(self):
+        for app in ecs.APPS:
+            simulada = AwsSimulada()
+            self.rodar(simulada, ecs.deploy, AMBIENTE, app, VERSAO)
+            self.assertEqual([s["serviceName"] for s in simulada.acoes("create-service")], [app])
+            self.assertEqual(len(simulada.acoes("register-scalable-target")), 1)
 
     def test_atualizacao_nao_mexe_na_quantidade_de_tarefas(self):
         simulada = AwsSimulada(existentes=ecs.APPS)
-        self.rodar(simulada, ecs.deploy, AMBIENTE, ["core-api"], VERSAO)
+        self.rodar(simulada, ecs.deploy, AMBIENTE, "core-api", VERSAO)
         (servico,) = simulada.acoes("update-service")
         self.assertNotIn("desiredCount", servico)
         self.assertEqual(servico["service"], "core-api")
 
-    def test_versao_recusada_interrompe_antes_das_demais(self):
+    def test_versao_recusada_falha_e_nao_muda_a_escala(self):
         simulada = AwsSimulada(existentes=ecs.APPS, recusar=["core-api"])
         with self.assertRaisesRegex(ecs.Falha, "tarefa parou"):
-            self.rodar(simulada, ecs.deploy, AMBIENTE, ecs.APPS, VERSAO)
-        self.assertEqual(len(simulada.acoes("update-service")), 1)
+            self.rodar(simulada, ecs.deploy, AMBIENTE, "core-api", VERSAO)
+        self.assertEqual(simulada.acoes("register-scalable-target"), [])
 
     def test_sem_imagem_nada_muda(self):
         simulada = AwsSimulada(existentes=ecs.APPS, sem_imagem=["frontend"])
         with self.assertRaisesRegex(ecs.Falha, "frontend"):
-            self.rodar(simulada, ecs.deploy, AMBIENTE, ecs.APPS, VERSAO)
+            self.rodar(simulada, ecs.deploy, AMBIENTE, "frontend", VERSAO)
         self.assertEqual({a for a, _ in simulada.chamadas}, {"describe-images"})
+
+    def test_deploy_de_um_so_conteiner_por_vez(self):
+        for argumentos in (["deploy"], ["deploy", "core-api", "reports-api"], ["imagens"], ["imagens", *ecs.APPS]):
+            simulada = AwsSimulada()
+            with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": "true"}), mock.patch("sys.argv", ["ecs.py", *argumentos]), \
+                    mock.patch.object(ecs, "aws", simulada), contextlib.redirect_stderr(io.StringIO()) as erro, \
+                    self.assertRaises(SystemExit):
+                ecs.main()
+            self.assertIn("uma só aplicação", erro.getvalue())
+            self.assertEqual(simulada.chamadas, [])
 
     def test_segredos_sao_completados_sem_trocar_os_existentes(self):
         simulada = AwsSimulada()
@@ -218,9 +227,9 @@ class DeployTest(unittest.TestCase):
         self.assertIn("sem mudança", saida)
 
     def test_deploy_so_pelo_github_actions(self):
-        for acao in ("imagens", "deploy", "preparar-dados"):
+        for acao in (["imagens", "core-api"], ["deploy", "core-api"], ["preparar-dados"]):
             simulada = AwsSimulada()
-            with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": ""}), mock.patch("sys.argv", ["ecs.py", acao]), \
+            with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": ""}), mock.patch("sys.argv", ["ecs.py", *acao]), \
                     mock.patch.object(ecs, "aws", simulada), self.assertRaisesRegex(SystemExit, "GitHub Actions"):
                 ecs.main()
             self.assertEqual(simulada.chamadas, [])

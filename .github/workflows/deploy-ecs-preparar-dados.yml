@@ -1,0 +1,40 @@
+# Só produção: roda a tarefa que cria usuários, permissões e filas nos serviços gerenciados (infra/ecs/dados).
+# Não implanta nenhum serviço e pode ser repetida.
+name: Deploy ECS - preparar-dados
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency: { group: deploy-ecs-preparar-dados, cancel-in-progress: false }
+
+jobs:
+  preparar-dados:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: aws
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Ler a configuração
+        env:
+          ECS_SAIDAS: ${{ secrets.ECS_SAIDAS }}
+          ECS_SAIDAS_DADOS: ${{ secrets.ECS_SAIDAS_DADOS }}
+          ECS_AMBIENTE: ${{ secrets.ECS_AMBIENTE }}
+          AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+        run: |
+          for nome in ECS_SAIDAS ECS_SAIDAS_DADOS ECS_AMBIENTE AWS_ROLE_ARN; do
+            [ -n "${!nome}" ] || { echo "::error::Falta o segredo $nome no ambiente aws (infra/ecs/GITHUB.md)"; exit 1; }
+          done
+          printf '%s' "$ECS_SAIDAS" > infra/ecs/saidas.json
+          printf '%s' "$ECS_SAIDAS_DADOS" > infra/ecs/saidas-dados.json
+          printf '%s\n' "$ECS_AMBIENTE" > infra/ecs/ambiente.env
+          echo "REGIAO=$(jq -er .REGIAO infra/ecs/saidas.json)" >> "$GITHUB_ENV"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.REGIAO }}
+          role-duration-seconds: 7200
+          mask-aws-account-id: true
+      - name: Criar usuários, permissões e filas
+        run: python3 infra/scripts/ecs.py preparar-dados

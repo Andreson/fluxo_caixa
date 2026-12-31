@@ -121,32 +121,41 @@ class ComAwsSimulada(unittest.TestCase):
 
 
 class DeployTest(ComAwsSimulada):
-    def deploy(self, simulada, servicos=alvo.SERVICOS, ambiente=AMBIENTE):
-        return self.rodar(simulada, alvo.deploy, PLATAFORMA, CONTEINERES, ambiente, servicos)
+    def deploy(self, simulada, servico, ambiente=AMBIENTE):
+        return self.rodar(simulada, alvo.deploy, PLATAFORMA, CONTEINERES, ambiente, servico)
 
-    def test_keycloak_so_depois_do_banco(self):
-        simulada = AwsConteineres()
-        self.deploy(simulada)
-        self.assertEqual([s["serviceName"] for s in simulada.acoes("create-service")], alvo.SERVICOS)
+    def test_implanta_so_o_servico_pedido(self):
+        for servico in alvo.SERVICOS:
+            simulada = AwsConteineres()
+            self.deploy(simulada, servico)
+            self.assertEqual([s["serviceName"] for s in simulada.acoes("create-service")], [servico])
+
+    def test_deploy_exige_um_so_servico(self):
+        for argumentos in (["deploy"], ["deploy", "postgres", "mongo"], ["imagens", "keycloak"]):
+            simulada = AwsConteineres()
+            with mock.patch("sys.argv", ["x", *argumentos]), mock.patch.object(alvo, "aws", simulada), \
+                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as saida:
+                alvo.main()
+            self.assertEqual(saida.exception.code, 2)
+            self.assertEqual(simulada.chamadas, [])
 
     def test_preparo_com_erro_interrompe(self):
-        simulada = AwsConteineres(preparo=2)
         with self.assertRaisesRegex(ecs.Falha, "preparo não concluído"):
-            self.deploy(simulada)
-        self.assertNotIn("keycloak", [s["serviceName"] for s in simulada.acoes("create-service")])
+            self.deploy(AwsConteineres(preparo=2), "postgres")
 
     def test_nada_muda_sem_a_imagem_ou_com_o_ambiente_errado(self):
         simulada = AwsConteineres(sem_imagem=["keycloak"])
         with self.assertRaisesRegex(ecs.Falha, "imagens"):
-            self.deploy(simulada)
+            self.deploy(simulada, "keycloak")
         with self.assertRaisesRegex(ecs.Falha, "ambiente"):
-            self.deploy(simulada, ambiente={**AMBIENTE, "SERVICOS_CA_B64": ""})
+            self.deploy(simulada, "keycloak", ambiente={**AMBIENTE, "SERVICOS_CA_B64": ""})
         self.assertEqual({a for a, _ in simulada.chamadas}, {"describe-images"})
 
-    def test_sem_cache_o_redis_nao_sobe(self):
+    def test_sem_cache_o_redis_e_recusado(self):
         simulada = AwsConteineres()
-        self.deploy(simulada, ambiente={**AMBIENTE, "CACHE_HABILITADO": "false"})
-        self.assertNotIn("redis", [s["serviceName"] for s in simulada.acoes("create-service")])
+        with self.assertRaisesRegex(ecs.Falha, "CACHE_HABILITADO"):
+            self.deploy(simulada, "redis", ambiente={**AMBIENTE, "CACHE_HABILITADO": "false"})
+        self.assertEqual(simulada.chamadas, [])
 
 
 class SegredosTest(ComAwsSimulada):

@@ -5,10 +5,8 @@ Passo a passo em infra/ecs/conteineres/README.md. imagens e deploy só rodam no 
   ecs_conteineres.py segredos [--renovar-tls]  gera senhas e certificados no Secrets Manager
   ecs_conteineres.py ambiente                  mostra o conteúdo de infra/ecs/ambiente.env
   ecs_conteineres.py imagens                   constrói e envia a imagem do Keycloak ao ECR
-  ecs_conteineres.py deploy [serviço ...]      implanta e espera; se falhar, o ECS volta à versão anterior
+  ecs_conteineres.py deploy serviço            implanta um só serviço e espera; se falhar, o ECS volta à versão anterior
   ecs_conteineres.py remover                   apaga os serviços; os dados ficam no EFS
-
-Sem serviços, valem todos.
 """
 import argparse
 import base64
@@ -22,7 +20,6 @@ from pathlib import Path
 import ecs
 from ecs import Falha, aws, executar
 
-# O Keycloak vem por último porque usa o PostgreSQL.
 SERVICOS = ["postgres", "mongo", "rabbitmq", "redis", "keycloak"]
 COM_PREPARO = {"postgres", "mongo"}
 SENHAS = {
@@ -199,35 +196,28 @@ def conferir_preparo(conteineres, servico):
         time.sleep(ecs.INTERVALO)
 
 
-def deploy(plataforma, conteineres, ambiente, servicos):
+def deploy(plataforma, conteineres, ambiente, servico):
     if not ambiente.get("SERVICOS_CA_B64"):
         raise Falha("ambiente.env não é o dos contêineres. Gere-o com: ecs_conteineres.py ambiente")
-    if ecs.sem_cache(ambiente):
-        servicos = [s for s in servicos if s != "redis"]
-    versao = versao_do_keycloak() if "keycloak" in servicos else ""
+    if servico == "redis" and ecs.sem_cache(ambiente):
+        raise Falha("redis: o cache está desligado (CACHE_HABILITADO=false), então ele não seria usado")
+    versao = versao_do_keycloak() if servico == "keycloak" else ""
     if versao and not ecs.imagem_existe(conteineres, "keycloak", versao):
         raise Falha("imagem do Keycloak não encontrada no ECR. Rode antes: ecs_conteineres.py imagens")
     completo = valores(plataforma, conteineres, ambiente)
-    for servico in servicos:  # antes de mudar algo: um valor que falte não deixa nada pela metade
-        ecs.montar_tarefa(conteineres, completo, servico, versao)
-    for grupo in ([s for s in servicos if s != "keycloak"], [s for s in servicos if s == "keycloak"]):
-        ecs.esperar(conteineres, {s: ecs.implantar(conteineres, completo, s, versao) for s in grupo})
-        for servico in grupo:
-            if servico in COM_PREPARO:
-                conferir_preparo(conteineres, servico)
+    ecs.esperar(conteineres, servico, ecs.implantar(conteineres, completo, servico, versao))
+    if servico in COM_PREPARO:
+        conferir_preparo(conteineres, servico)
 
 
 def main():
     leitor = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     leitor.add_argument("acao", choices=["segredos", "ambiente", "imagens", "deploy", "remover"])
-    leitor.add_argument("servicos", nargs="*", metavar="serviço", help=", ".join(SERVICOS))
+    leitor.add_argument("servico", nargs="?", metavar="serviço", choices=SERVICOS, help=", ".join(SERVICOS))
     leitor.add_argument("--renovar-tls", action="store_true")
     opcoes = leitor.parse_args()
-    if set(opcoes.servicos) - set(SERVICOS):
-        leitor.error(f"serviços válidos: {', '.join(SERVICOS)}")
-    if opcoes.servicos and opcoes.acao != "deploy":
-        leitor.error("só o deploy aceita a escolha de serviços")
-    servicos = [s for s in SERVICOS if s in opcoes.servicos or not opcoes.servicos]
+    if (opcoes.servico is not None) != (opcoes.acao == "deploy"):
+        leitor.error("o deploy exige um só serviço, e as outras ações não aceitam nenhum: cada contêiner tem o próprio workflow")
     try:
         if opcoes.acao in ("imagens", "deploy"):
             ecs.exigir_actions()
@@ -240,7 +230,7 @@ def main():
         elif opcoes.acao == "imagens":
             enviar_imagem(conteineres)
         elif opcoes.acao == "deploy":
-            deploy(plataforma, conteineres, ecs.ler_ambiente(), servicos)
+            deploy(plataforma, conteineres, ecs.ler_ambiente(), opcoes.servico)
         else:
             ecs.remover(conteineres, SERVICOS)
     except Falha as e:

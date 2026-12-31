@@ -1,0 +1,21 @@
+# Implanta só o contêiner reports-api no ECS. Precisa do MongoDB e, com o cache ligado, do Redis.
+name: Deploy ECS - reports-api
+run-name: Deploy ECS - reports-api ${{ inputs.versao || '(última da main)' }}
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Commit da main a implantar (vazio = último)
+        required: false
+        type: string
+permissions: {}
+
+jobs:
+  reports-api:
+    permissions: { contents: read, id-token: write }
+    uses: ./.github/workflows/_ecs-app.yml
+    # Sem isto, o workflow chamado não recebe os segredos do ambiente aws.
+    secrets: inherit
+    with:
+      app: reports-api
+      versao: ${{ inputs.versao }}

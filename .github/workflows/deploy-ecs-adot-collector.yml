@@ -1,10 +1,9 @@
-# Implanta no ECS o coletor de métricas e rastreamento (infra/ecs/observabilidade). Só roda pelo botão "Run workflow".
-name: Deploy AWS ECS - observabilidade
-run-name: ECS adot-collector
+# Implanta só o contêiner adot-collector no ECS: o coletor de métricas e rastreamento (infra/ecs/observabilidade). Só roda pelo botão "Run workflow".
+name: Deploy ECS - adot-collector
 on:
   workflow_dispatch:
 permissions: {}
-concurrency: { group: deploy-ecs, cancel-in-progress: false }
+concurrency: { group: deploy-ecs-adot-collector, cancel-in-progress: false }
 
 jobs:
   deploy:

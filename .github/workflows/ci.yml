@@ -50,6 +50,7 @@ jobs:
       - run: python3 infra/scripts/test_ecs_conteineres.py
       - run: python3 infra/scripts/test_ecs_observabilidade.py
       - run: python3 infra/scripts/test_terraform_actions.py
+      - run: python3 infra/scripts/test_workflows_ecs.py
       - name: Regras de alerta
         run: >-
           docker run --rm --entrypoint promtool -v "$PWD/infra/observabilidade:/r:ro"

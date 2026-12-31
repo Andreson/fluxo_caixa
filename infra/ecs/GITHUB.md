@@ -2,11 +2,19 @@
 
 Todo deploy de contêiner no ECS sai daqui, pelo botão *Run workflow*. O Terraform cria só a infraestrutura. **Ainda não foi executado em uma conta AWS.**
 
-| Ordem | Fluxo | O que implanta |
+**Regra: cada contêiner tem o próprio workflow, que implanta só ele.** Não crie opções como "todos", listas de escolha nem `matrix`. Contêiner novo exige `deploy-ecs-<nome>.yml`; `infra/scripts/test_workflows_ecs.py` confere isso no CI. Os passos comuns ficam em `_ecs-app.yml` e `_ecs-conteiner.yml`, que não têm botão.
+
+Em *Actions*, o nome é sempre **Deploy ECS - *contêiner***. Na primeira vez, siga esta ordem, esperando cada etapa terminar; dentro da etapa, podem rodar juntos:
+
+| Etapa | Contêineres | Por quê |
 | :--- | :--- | :--- |
-| 1 | [Deploy AWS ECS - bancos e mensageria](../../.github/workflows/deploy-ecs-conteineres.yml) | Homologação: PostgreSQL, MongoDB, RabbitMQ, Redis e Keycloak. Produção: a tarefa `preparar-dados` |
-| 2 | [Deploy AWS ECS](../../.github/workflows/deploy-ecs.yml) | As cinco aplicações |
-| 3 (opcional) | [Deploy AWS ECS - observabilidade](../../.github/workflows/deploy-ecs-observabilidade.yml) | O coletor de métricas e rastreamento |
+| 1 | `postgres`, `mongo`, `rabbitmq`, `redis` (homologação) ou a tarefa `preparar-dados` (produção) | Os demais dependem deles |
+| 2 | `keycloak` (homologação) | Usa o PostgreSQL |
+| 3 | `core-api` | Aplica as migrations |
+| 4 | `producer-outbox-relay`, `consumer-consolidation-data`, `reports-api`, `frontend` | O relay usa as tabelas criadas na etapa 3 |
+| 5 (opcional) | `adot-collector` | Coleta métricas e rastreamento |
+
+Depois disso, implante só o que mudou. Se houver migration nova, a `core-api` vai antes do `producer-outbox-relay`.
 
 Antes, crie a infraestrutura e grave as senhas, conforme o [README](README.md).
 

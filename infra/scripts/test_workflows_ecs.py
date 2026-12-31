@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Regra do projeto: cada contêiner tem o próprio workflow, que implanta só ele (infra/ecs/GITHUB.md)."""
+import re
+import unittest
+
+import ecs
+import ecs_conteineres
+import ecs_observabilidade
+
+PASTA = ecs.RAIZ / ".github" / "workflows"
+BASES = {**{a: "_ecs-app" for a in ecs.APPS}, **{s: "_ecs-conteiner" for s in ecs_conteineres.SERVICOS}}
+DEPLOYS = {a.stem.removeprefix("deploy-ecs-"): a.read_text() for a in PASTA.glob("deploy-ecs*.yml")}
+
+
+class UmWorkflowPorConteinerTest(unittest.TestCase):
+    def test_todo_conteiner_tem_o_proprio_workflow(self):
+        # preparar-dados não é um serviço: é a tarefa única que prepara os bancos gerenciados.
+        self.assertEqual(set(DEPLOYS), {*BASES, ecs_observabilidade.SERVICO, "preparar-dados"})
+        self.assertEqual({p.name for p in (ecs.ECS / "manifestos").iterdir() if (p / "service.json").exists()},
+                         {*BASES, ecs_observabilidade.SERVICO})
+
+    def test_cada_workflow_implanta_so_o_seu_conteiner(self):
+        for nome, base in BASES.items():
+            with self.subTest(nome):
+                texto = DEPLOYS[nome]
+                self.assertIn(f"name: Deploy ECS - {nome}\n", texto)
+                self.assertEqual(re.findall(r"uses: (\S+)", texto), [f"./.github/workflows/{base}.yml"])
+                self.assertEqual(re.findall(r"^      (?:app|servico): (.+)$", texto, re.M), [nome])
+                self.assertIn("secrets: inherit", texto)
+
+    def test_nenhum_workflow_oferece_escolha_ou_lote(self):
+        for nome, texto in DEPLOYS.items():
+            with self.subTest(nome):
+                self.assertNotRegex(texto, r"type: choice|options:|matrix:|\btod[ao]s\b")
+
+    def test_bases_sem_botao_com_aprovacao_e_fila_por_conteiner(self):
+        for base, entrada in (("_ecs-app", "app"), ("_ecs-conteiner", "servico")):
+            texto = (PASTA / f"{base}.yml").read_text()
+            self.assertNotIn("workflow_dispatch", texto)
+            self.assertIn("environment: aws", texto)
+            self.assertIn("github.ref == 'refs/heads/main'", texto)
+            self.assertIn(f'group: "deploy-ecs-${{{{ inputs.{entrada} }}}}"', texto)
+
+
+if __name__ == "__main__":
+    unittest.main()
