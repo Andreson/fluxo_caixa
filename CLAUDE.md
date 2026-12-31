@@ -13,8 +13,8 @@ Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de 
 - `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.
 - `specs/001-fluxo-caixa-diario/spec.md`: spec única do MVP (requisitos `FR-xxx`). Na mesma pasta: `plan.md`, `research.md` (decisões D1 a D12), `data-model.md`, `contracts/` e `quickstart.md`. Tarefas em `tasks.md`; continuar com `/speckit-implement`.
 - `.claude/hooks/guardas.py`: hooks que bloqueiam violações da constituição e cobram testes e `swagger.yaml` ao encerrar. Se uma regra mudar, ajuste-o e rode `python3 .claude/hooks/test_guardas.py`; não contorne o bloqueio.
-- `docs/diagrams/`: C1, C2 e modelos de dados (`dados-*-mvp` e `dados-*-final`) em PlantUML. Implementar o `mvp`; o `final` é evolução. Regenerar os SVG com `plantuml -tsvg docs/diagrams/*.puml`.
-- `propmt_build_PRD.md`: prompt que originou o PRD. **Está desatualizado e contradiz o PRD**: descreve CQRS em um único PostgreSQL (`read_schema`) e um workload `publisher-outbox-relay`. Vale o PRD: MongoDB no read side e `consumer-outbox-relay`.
+- `docs/diagrams/data/`: C1, C2 e modelos de dados (`dados-*-mvp` e `dados-*-final`) em PlantUML. Implementar o `mvp`; o `final` é evolução. Regenerar os SVG com `plantuml -tsvg docs/diagrams/data/*.puml`.
+- `propmt_build_PRD.md`: prompt que originou o PRD. **Está desatualizado e contradiz o PRD**: descreve CQRS em um único PostgreSQL (`read_schema`). Vale o PRD: MongoDB no read side.
 - `harness_sdd_migra_o_cqrs_postgresql_mongodb.md`: origem da separação PostgreSQL/MongoDB. O modelo de dados dele é maior que o MVP; vale o recorte do PRD §5.
 - `schema.sql`: **não usar como migration**. Traz o modelo completo e ainda mantém `saldo_diario_consolidado` no PostgreSQL.
 
@@ -55,7 +55,7 @@ Stack: Java 21, Spring Boot 4.2.1, Flyway, Springdoc OpenAPI 3.3.x (exemplos da 
 ```
 ESCRITA   core-api ──(mesma transação)──> PostgreSQL: lancamento_caixa + outbox_event
                                                │
-          consumer-outbox-relay (polling) <────┘
+          producer-outbox-relay (polling) <────┘
                     │
           RabbitMQ: exchange cashflow.events ──> consolidation.transactions.q (+ retry e DLQ)
                                                │
@@ -68,7 +68,7 @@ LEITURA   consumer-consolidation-data <────────┘
 
 Há **um único caminho** do PostgreSQL ao MongoDB: outbox + RabbitMQ. Não há Kafka nem Debezium.
 
-- **Fronteira dos bancos:** `core-api` e `consumer-outbox-relay` só acessam PostgreSQL; `consumer-consolidation-data` e `reports-api` só acessam MongoDB.
+- **Fronteira dos bancos:** `core-api` e `producer-outbox-relay` só acessam PostgreSQL; `consumer-consolidation-data` e `reports-api` só acessam MongoDB.
 - **Evento desnormalizado:** o payload leva nomes de categoria e meio de pagamento, para o consumidor nunca consultar o lado de escrita.
 - **Atualidade:** sequência contígua por empresa mais heartbeat do relay; é assim que a `reports-api` detecta eventos faltantes (research D1).
 - **Ordem não garantida:** a consolidação precisa ser comutativa, inclusive quando o estorno chega antes do original.
@@ -108,7 +108,7 @@ Pontos que atravessam os módulos:
 
 1. Fundação (multi-módulo Maven, `docker-compose.yml`, Flyway, Springdoc)
 2. `core-api`
-3. `consumer-outbox-relay` e topologia RabbitMQ
+3. `producer-outbox-relay` e topologia RabbitMQ
 4. `consumer-consolidation-data` e `reports-api`
 5. `frontend/`
 6. Manifestos `infra/k8s/`, carga k6 e `README.md`

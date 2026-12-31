@@ -15,7 +15,7 @@ System_Boundary(sistema, "Fluxo de Caixa Diário") {
   Boundary(escrita, "Escrita") {
     Container(core, "core-api", "Java 21, Spring Boot", "Lançamentos, estornos e categorias")
     ContainerDb(pg, "Banco de escrita", "PostgreSQL", "Fonte de verdade: lancamento_caixa e outbox_event")
-    Container(relay, "consumer-outbox-relay", "Java 21, Spring Boot", "Publica o outbox e o heartbeat de consolidação")
+    Container(relay, "producer-outbox-relay", "Java 21, Spring Boot", "Publica o outbox e o heartbeat de consolidação")
   }
 
   ContainerQueue(mq, "Mensageria", "RabbitMQ", "cashflow.events, fila de consolidação, retry e DLQ")

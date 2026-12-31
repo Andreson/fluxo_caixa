@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 RAIZ = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2]).resolve()
-ESCRITA = ("core-api", "consumer-outbox-relay")
+ESCRITA = ("core-api", "producer-outbox-relay")
 LEITURA = ("consumer-consolidation-data", "reports-api")
 APIS = ("core-api", "reports-api")
 TAREFAS = "specs/001-fluxo-caixa-diario/tasks.md"

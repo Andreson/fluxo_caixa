@@ -31,7 +31,7 @@ Um comerciante precisa controlar seu fluxo de caixa diário registrando entradas
 ### 1.4 Escopo: MVP vs. Arquitetura Alvo
 | Escopo | O que entra |
 | :--- | :--- |
-| **MVP Obrigatório (GitHub / Local)** | Os 4 workloads em Java (`core-api`, `consumer-outbox-relay`, `consumer-consolidation-data`, `reports-api`), interface web (`frontend/`), `docker-compose.yml` (PostgreSQL, MongoDB, RabbitMQ, Redis, MinIO), migrations Flyway, **Swagger/OpenAPI 3 + Swagger UI** com geração automática de `swagger.yaml` via Maven, **suíte completa de testes automatizados** (unitários, integração com Testcontainers e carga k6), manifestos Kubernetes (`Deployment`, `Service`, `Ingress`, `ConfigMap`, `Secret`, `HPA`) e documentação arquitetural completa no `README.md`. |
+| **MVP Obrigatório (GitHub / Local)** | Os 4 workloads em Java (`core-api`, `producer-outbox-relay`, `consumer-consolidation-data`, `reports-api`), interface web (`frontend/`), `docker-compose.yml` (PostgreSQL, MongoDB, RabbitMQ, Redis, MinIO), migrations Flyway, **Swagger/OpenAPI 3 + Swagger UI** com geração automática de `swagger.yaml` via Maven, **suíte completa de testes automatizados** (unitários, integração com Testcontainers e carga k6), manifestos Kubernetes (`Deployment`, `Service`, `Ingress`, `ConfigMap`, `Secret`, `HPA`) e documentação arquitetural completa no `README.md`. |
 | **Arquitetura Alvo (AWS / Evolução)** | Provisionamento real em Amazon EKS, RDS PostgreSQL Multi-AZ como write side, MongoDB gerenciado como read side, Amazon MQ (RabbitMQ), ElastiCache (Redis), S3 para exportações, AWS Cognito/ALB/WAF e trilha OLAP futura para histórico > 1 ano. |
 
 ---
@@ -39,7 +39,7 @@ Um comerciante precisa controlar seu fluxo de caixa diário registrando entradas
 ## 2. Mapa de Domínios e Capacidades
 
 ### 2.1 Domínios (DDD)
-* **Core Domain — Lançamentos Financeiros (Write Side):** `core-api` + `consumer-outbox-relay`.
+* **Core Domain — Lançamentos Financeiros (Write Side):** `core-api` + `producer-outbox-relay`.
 * **Core Domain — Consolidação Diária e Relatórios (Read Side / CQRS):** `consumer-consolidation-data` + MongoDB + `reports-api`.
 * **Supporting Subdomain — Comerciante e Classificação:** Módulo interno na `core-api` (Merchant, Categorias, Meios de Pagamento).
 * **Generic Subdomain — Identidade e Acesso (IAM):** Delegado a IdP externo (AWS Cognito / Keycloak via OAuth2/OIDC/JWT).
@@ -75,7 +75,7 @@ Permitir estornar um lançamento sem `DELETE` físico.
   * **Given** um lançamento `LIQUIDADO`, **When** `POST /v1/transactions/{id}/reverse` é chamado, **Then** retorna `201 Created` com o lançamento inverso, atualiza o original para `ESTORNADO` e grava `TransactionReversed` na `outbox_event`.
   * **Given** um lançamento ocorrido em D-1 estornado em D0, **When** processado, **Then** o `data_lancamento` do estorno segue o timezone do comerciante na data do estorno (registrando impacto no dia do estorno); o original continua somando em D-1.
 
-### RF-003 — Publicação Assíncrona via Outbox (`consumer-outbox-relay`)
+### RF-003 — Publicação Assíncrona via Outbox (`producer-outbox-relay`)
 Ler eventos `PENDING` em `outbox_event` e publicá-los no **RabbitMQ** com garantia *at-least-once*.
 * **Critérios de Aceitação:**
   * **Given** registros `PENDING` em `outbox_event`, **When** o relay executa o ciclo de polling (ex.: `SELECT ... FOR UPDATE SKIP LOCKED`), **Then** publica no exchange `cashflow.events` com `publisher confirms` e marca o registro como `PUBLISHED`.
@@ -128,7 +128,7 @@ Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam 
 ## 5. Modelo de Dados, Mensageria e Contratos
 
 ### 5.1 PostgreSQL — Banco Relacional do Write Side
-* **Owner:** `core-api` (comandos) e `consumer-outbox-relay` (somente `outbox_event`).
+* **Owner:** `core-api` (comandos) e `producer-outbox-relay` (somente `outbox_event`).
 * **Tabelas do MVP** (nomes em português):
   * `empresa` (`id`, `razao_social`, `documento`, `fuso_horario`, `ativo`, `criado_em`)
   * `categoria` (`id`, `empresa_id`, `nome`, `ativo`) — nome único por empresa
@@ -155,7 +155,7 @@ Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam 
 > **Invariante obrigatória:** PostgreSQL é a fonte de verdade de escrita; MongoDB contém somente modelos de leitura e o controle das exportações. Não criar dependências referenciais entre os bancos. As projeções são atualizadas pelos eventos do outbox entregues via RabbitMQ, nunca por dual-write síncrono da `core-api`.
 
 ### 5.3 Sincronização das Projeções (Outbox -> RabbitMQ -> MongoDB)
-* A `core-api` grava `lancamento_caixa` e `outbox_event` na mesma transação; o `consumer-outbox-relay` publica no RabbitMQ; o `consumer-consolidation-data` aplica no MongoDB.
+* A `core-api` grava `lancamento_caixa` e `outbox_event` na mesma transação; o `producer-outbox-relay` publica no RabbitMQ; o `consumer-consolidation-data` aplica no MongoDB.
 * **Evento desnormalizado:** o payload leva tudo o que a projeção precisa, sem consulta à `core-api` nem ao PostgreSQL: `eventId`, `eventType`, `correlationId`, `empresaId`, `fusoHorario`, `lancamentoId`, `estornoDeId`, `categoria` {`id`, `nome`}, `meioPagamento` {`codigo`, `descricao`}, `tipo`, `status`, `descricao`, `valor`, `dataLancamento`, `criadoEm`.
 * **Atomicidade:** `eventos_processados`, `extrato_lancamentos` e `saldo_diario_consolidado` são gravados na mesma transação MongoDB, e o `ack` só é enviado após o commit. O MongoDB precisa ser replica set, inclusive localmente e nos testes.
 * **Ordem não garantida:** com várias instâncias, eventos podem chegar fora de ordem. A aplicação deve ser comutativa (somas incrementais), e o estorno deve funcionar mesmo que chegue antes do original.
@@ -220,7 +220,7 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 * **Probes:** `startupProbe`, `readinessProbe` (`/actuator/health/readiness`) e `livenessProbe` (`/actuator/health/liveness`)
 * **`HPA` e `PDB` (`PodDisruptionBudget`):**
   * `core-api`: min 2 / max 6 réplicas (CPU/RAM), `HikariCP max-pool-size: 10`
-  * `consumer-outbox-relay`: min 1 / max 2 réplicas, `HikariCP max-pool-size: 5`
+  * `producer-outbox-relay`: min 1 / max 2 réplicas, `HikariCP max-pool-size: 5`
   * `consumer-consolidation-data`: min 2 / max 6 réplicas (CPU ou tamanho da fila via KEDA), com pool de conexões MongoDB configurado.
   * `reports-api`: min 2 / max 10 réplicas (CPU 65%, foco nos **50 req/s**), com pool de conexões MongoDB configurado para que o pico de leitura não afete a `core-api`.
 
@@ -241,17 +241,17 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 2. **NÃO** fazer chamadas HTTP síncronas da `core-api` para a `reports-api`.
 3. **NÃO** usar `DELETE` ou `UPDATE` de valor em `lancamento_caixa` (apenas mudança de `status` para `ESTORNADO`).
 4. **NÃO** omitir `Idempotency-Key` ou a deduplicação de eventos em `eventos_processados` no MongoDB.
-5. **NÃO** expor `consumer-outbox-relay`, `consumer-consolidation-data`, bancos ou mensageria no `Ingress`.
+5. **NÃO** expor `producer-outbox-relay`, `consumer-consolidation-data`, bancos ou mensageria no `Ingress`.
 6. **NÃO** considerar nenhuma tarefa ou PR como concluída (**Definition of Done**) sem **testes automatizados escritos, executados e passando** (`mvn test` / `mvn verify`). Todo bug corrigido exige um teste de regressão automatizado.
 7. **NÃO** criar ou alterar endpoints REST sem atualizar as **anotações Swagger/OpenAPI** (`@Tag`, `@Operation`, `@ApiResponses`, `@Schema`) e **regenerar o `swagger.yaml`** via comando Maven.
-8. **NÃO** usar dual-write síncrono da `core-api` para PostgreSQL e MongoDB, nem conectar `reports-api` ou `consumer-consolidation-data` ao PostgreSQL, nem `core-api` ou `consumer-outbox-relay` ao MongoDB; as projeções são alimentadas somente pelos eventos do outbox via RabbitMQ.
+8. **NÃO** usar dual-write síncrono da `core-api` para PostgreSQL e MongoDB, nem conectar `reports-api` ou `consumer-consolidation-data` ao PostgreSQL, nem `core-api` ou `producer-outbox-relay` ao MongoDB; as projeções são alimentadas somente pelos eventos do outbox via RabbitMQ.
 9. **NÃO** usar `Double` ou `Float` para dinheiro; usar `BigDecimal` e `Decimal128`.
 
 ### Padrão de Testes Automatizados Obrigatório para o Agente
 * **Testes Unitários (`*Test.java`):** JUnit 5 + Mockito validando regras de negócio (`RN-001` a `RN-011`), validações de payload e exceções de domínio.
 * **Testes de Integração (`*IT.java`):** `@SpringBootTest` + **Testcontainers** validando:
   * Atomicidade `lancamento_caixa` + `outbox_event` e idempotência da `core-api`.
-  * Publicação no RabbitMQ e retry/DLQ do `consumer-outbox-relay`.
+  * Publicação no RabbitMQ e retry/DLQ do `producer-outbox-relay`.
   * Consumo idempotente de eventos (duplicados e fora de ordem), DLQ e cálculo de saldo nas coleções MongoDB pelo `consumer-consolidation-data`.
   * Cache hit/miss no Redis, leitura das projeções MongoDB e contratos REST da `reports-api`.
 * **Testes de Carga (`infra/k6/`):** Script `load-test-reports.js` simulando **50 req/s** na `reports-api` com threshold `http_req_failed: ['rate<=0.05']` (<= 5% de perda).
@@ -259,7 +259,7 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 ### Ordem Recomendada de Decomposição (`/speckit-plan` / `tasks.md`)
 1. **Fase 1 (Fundação):** Pastas `infra/`, `backend/` e `frontend/` + estrutura multi-módulo Java/Maven + `docker-compose.yml` (PostgreSQL, MongoDB, RabbitMQ, Redis, MinIO) + migrations Flyway + configuração base do **Springdoc OpenAPI (`springdoc-openapi-maven-plugin`)**.
 2. **Fase 2 (Write Side):** `core-api` (lançamentos, estorno, idempotência, outbox, anotações Swagger) + geração do `swagger.yaml` + testes unitários e de integração com Testcontainers.
-3. **Fase 3 (Mensageria):** `consumer-outbox-relay` + topologia RabbitMQ para eventos de domínio + testes de integração.
+3. **Fase 3 (Mensageria):** `producer-outbox-relay` + topologia RabbitMQ para eventos de domínio + testes de integração.
 4. **Fase 4 (Read Side):** `consumer-consolidation-data` atualizando projeções MongoDB + `reports-api` (MongoDB + Redis + endpoints de relatório + stub/job de exportação + anotações Swagger) + geração do `swagger.yaml` + testes unitários e de integração.
 5. **Fase 5 (Frontend):** as 4 telas em `frontend/`, com permissões por perfil validadas no backend.
 6. **Fase 6 (Infra, Carga & Entrega):** Manifestos Kubernetes (`infra/k8s/`), teste de carga **k6** (validando **50 req/s** e perda <= 5%) e `README.md` final (incluindo o comando Maven para atualizar os arquivos `swagger.yaml`).

@@ -1,6 +1,6 @@
 spring:
   application:
-    name: consumer-outbox-relay
+    name: producer-outbox-relay
   datasource:
     url: ${OUTBOX_RELAY_DB_URL}
     username: outbox_relay

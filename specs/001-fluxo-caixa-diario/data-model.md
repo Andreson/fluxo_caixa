@@ -53,7 +53,7 @@ O fuso não muda após o primeiro lançamento.
 
 ### Permissões
 - `core-api`: leitura e inserção; `UPDATE` só em `lancamento_caixa.status`, `categoria.ativo` e `empresa_sequencia`.
-- `consumer-outbox-relay`: leitura e atualização em `outbox_event`; leitura de `empresa` (`id`, `ativo`).
+- `producer-outbox-relay`: leitura e atualização em `outbox_event`; leitura de `empresa` (`id`, `ativo`).
 
 ## MongoDB (leitura)
 

@@ -14,7 +14,7 @@ pids=()
 trap 'kill "${pids[@]}" 2>/dev/null || true; wait' EXIT
 trap 'exit 130' INT TERM
 # O segundo valor é a porta interna de saúde.
-for servico in core-api:9081 consumer-outbox-relay:9082 consumer-consolidation-data:9083 reports-api:9084; do
+for servico in core-api:9081 producer-outbox-relay:9082 consumer-consolidation-data:9083 reports-api:9084; do
   modulo="${servico%%:*}" porta="${servico##*:}"
   if curl -s -o /dev/null "http://localhost:$porta/actuator/health"; then
     echo "A porta $porta já está em uso: encerre o $modulo em execução." >&2; exit 1

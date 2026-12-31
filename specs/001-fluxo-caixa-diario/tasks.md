@@ -21,7 +21,7 @@
 **Purpose**: estrutura dos projetos e ambiente local
 
 - [x] T001 Criar o POM pai com Java 21, Spring Boot 4.2.1, springdoc 3.3.1, JaCoCo e os cinco módulos em backend/pom.xml
-- [x] T002 Criar os POMs dos módulos em backend/event-contracts/pom.xml, backend/core-api/pom.xml, backend/consumer-outbox-relay/pom.xml, backend/consumer-consolidation-data/pom.xml e backend/reports-api/pom.xml
+- [x] T002 Criar os POMs dos módulos em backend/event-contracts/pom.xml, backend/core-api/pom.xml, backend/producer-outbox-relay/pom.xml, backend/consumer-consolidation-data/pom.xml e backend/reports-api/pom.xml
 - [x] T003 Configurar o perfil Maven `openapi`, que gera docs/openapi/{modulo}/swagger.yaml, em backend/pom.xml
 - [x] T004 [P] Criar o projeto React, TypeScript e Vite, com Vitest, Playwright e lint, em frontend/package.json (lint com oxlint: o typescript-eslint ainda não aceita TypeScript 7)
 - [x] T005 [P] Criar .gitignore na raiz, cobrindo builds, certificados e arquivos de ambiente, em .gitignore
@@ -56,7 +56,7 @@
 - [X] T025 [P] Implementar erros RFC 7807 na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ProblemHandler.java
 - [x] T026 [P] Implementar `correlation_id`, `traceparent` e `Cache-Control: no-store` na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/web/RequestContextFilter.java
 - [X] T027 [P] Implementar `correlation_id`, `traceparent` e `Cache-Control: no-store` na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/web/RequestContextFilter.java
-- [X] T028 Configurar TLS, logs JSON sem dados financeiros, health probes e métricas dos quatro serviços em backend/core-api/src/main/resources/application.yml, backend/consumer-outbox-relay/src/main/resources/application.yml, backend/consumer-consolidation-data/src/main/resources/application.yml e backend/reports-api/src/main/resources/application.yml
+- [X] T028 Configurar TLS, logs JSON sem dados financeiros, health probes e métricas dos quatro serviços em backend/core-api/src/main/resources/application.yml, backend/producer-outbox-relay/src/main/resources/application.yml, backend/consumer-consolidation-data/src/main/resources/application.yml e backend/reports-api/src/main/resources/application.yml
 - [X] T029 [P] Configurar OpenAPI com esquema Bearer JWT em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/openapi/OpenApiConfig.java e backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/openapi/OpenApiConfig.java
 - [ ] T030 [P] Implementar login OIDC com PKCE e contexto de perfil em frontend/src/auth/AuthProvider.tsx
 - [ ] T031 [P] Implementar o cliente HTTP com token, erros RFC 7807 e estado "situação não confirmada" em frontend/src/shared/api/httpClient.ts
@@ -108,7 +108,7 @@
 
 ### Tests for User Story 2
 
-- [X] T051 [P] [US2] Testar publicação confirmada, RabbitMQ fora do ar, duas instâncias simultâneas e heartbeat em backend/consumer-outbox-relay/src/test/java/br/com/fluxocaixa/relay/OutboxRelayIT.java
+- [X] T051 [P] [US2] Testar publicação confirmada, RabbitMQ fora do ar, duas instâncias simultâneas e heartbeat em backend/producer-outbox-relay/src/test/java/br/com/fluxocaixa/relay/OutboxRelayIT.java
 - [X] T052 [P] [US2] Testar abertura, fechamento, saldo negativo e dias posteriores em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/domain/SaldoDiarioTest.java
 - [X] T053 [P] [US2] Testar eventos duplicados, fora de ordem e simultâneos da mesma empresa, com resultado sempre igual, em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/ConsolidacaoIT.java
 - [X] T054 [P] [US2] Testar MongoDB fora do ar sem perda de mensagens e payload inválido na DLQ em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/FalhasConsumoIT.java
@@ -118,8 +118,8 @@
 
 ### Implementation for User Story 2
 
-- [X] T058 [P] [US2] Implementar a publicação do outbox com confirmação e nova tentativa em backend/consumer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/PublicarOutbox.java, conforme data-model.md: `outbox_event.status` e `outbox_event.next_attempt_at`
-- [X] T059 [P] [US2] Implementar o heartbeat a cada 15 s por empresa ativa em backend/consumer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/PublicarHeartbeat.java
+- [X] T058 [P] [US2] Implementar a publicação do outbox com confirmação e nova tentativa em backend/producer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/PublicarOutbox.java, conforme data-model.md: `outbox_event.status` e `outbox_event.next_attempt_at`
+- [X] T059 [P] [US2] Implementar o heartbeat a cada 15 s por empresa ativa em backend/producer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/PublicarHeartbeat.java
 - [X] T060 [P] [US2] Implementar documentos e índices do MongoDB em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/infrastructure/mongo/, conforme data-model.md: `saldo_diario_consolidado.empresaId`, `saldo_diario_consolidado.dataReferencia`, `totais_diarios._id`, `extrato_lancamentos._id` e `eventos_processados.processadoEm`
 - [X] T061 [P] [US2] Implementar as regras de saldo e de sequência contígua em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/domain/SaldoDiario.java e backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/domain/ControleConsolidacao.java
 - [X] T062 [US2] Implementar a transação de consolidação na ordem definida em D2 em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java

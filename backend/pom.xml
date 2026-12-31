@@ -18,7 +18,7 @@
   <modules>
     <module>event-contracts</module>
     <module>core-api</module>
-    <module>consumer-outbox-relay</module>
+    <module>producer-outbox-relay</module>
     <module>consumer-consolidation-data</module>
     <module>reports-api</module>
   </modules>

@@ -71,7 +71,7 @@ backend/
 ├── pom.xml
 ├── event-contracts/                # tipos das mensagens; sem regra de negócio
 ├── core-api/
-├── consumer-outbox-relay/
+├── producer-outbox-relay/
 ├── consumer-consolidation-data/
 └── reports-api/
     # cada serviço: domain/, application/, infrastructure/ (e api/, quando houver REST)
