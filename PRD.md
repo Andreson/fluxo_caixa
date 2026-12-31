@@ -2,7 +2,7 @@
 
 > **Versão:** 1.8 (outbox lido por busca periódica ou CDC, conforme `OUTBOX_TYPE`; projeções alimentadas por outbox + RabbitMQ, sem Kafka/Debezium; decisões da sabatina de 2026-12-30; detalhes em `specs/001-fluxo-caixa-diario/spec.md`)  
 > **Status:** Pronto para SDD (`/speckit-plan` / Harness)  
-> **Stack Principal:** Java 21, Spring Boot 4.2.x, Springdoc OpenAPI / Swagger UI, PostgreSQL (write side), MongoDB (read side), RabbitMQ, Redis, AWS, Kubernetes (EKS)
+> **Stack Principal:** Java 25, Spring Boot 4.2.x, Springdoc OpenAPI / Swagger UI, PostgreSQL (write side), MongoDB (read side), RabbitMQ, Redis, AWS, Kubernetes (EKS)
 > **Objetivo:** Fonte única da verdade (`spec.md` / `constitution`) para implementação do desafio técnico de Arquiteto de Soluções.
 
 ---
@@ -287,6 +287,6 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 * [x] **Estorno:** exclusivo do Gerente.
 * [x] **Stack do `frontend/`:** React + TypeScript + Vite.
 * [x] **Exportação local:** MinIO, compatível com S3, no `docker-compose.yml`.
-* [x] **Java 21, Maven e Spring Boot 4.2.1.** A linha 3.x perdeu o suporte aberto em 2026-06-30.
+* [x] **Java 25, Maven e Spring Boot 4.2.1.** A linha 3.x perdeu o suporte aberto em 2026-06-30.
 * [x] **Estimativa de custos (FinOps):** `docs/decisoes/custos-aws.md`, a resumir no `README.md`.
 * [x] **JWE:** adiado para o segundo MVP (decidido em 2026-12-31).

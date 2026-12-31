@@ -1,16 +1,16 @@
 # Uma imagem por serviço: docker build --build-arg MODULO=core-api backend
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /src
 COPY . .
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q -T1C package -DskipTests
 
-FROM eclipse-temurin:21-jre AS camadas
+FROM eclipse-temurin:25-jre AS camadas
 ARG MODULO
 WORKDIR /extrair
 COPY --from=build /src/${MODULO}/target/${MODULO}.jar app.jar
 RUN java -Djarmode=tools -jar app.jar extract --layers --destination camadas
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 # Dependências mudam menos que o código e ficam em camadas próprias.
 COPY --from=camadas /extrair/camadas/dependencies/ ./

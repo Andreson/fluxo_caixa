@@ -13,17 +13,17 @@ System_Boundary(sistema, "Fluxo de Caixa Diário") {
   Container(web, "Frontend", "React, TypeScript, Vite", "Entrada, novo lançamento, lançamentos recentes e saldo diário")
 
   Boundary(escrita, "Escrita") {
-    Container(core, "core-api", "Java 21, Spring Boot", "Lançamentos, estornos e categorias")
+    Container(core, "core-api", "Java 25, Spring Boot", "Lançamentos, estornos e categorias")
     ContainerDb(pg, "Banco de escrita", "PostgreSQL", "Fonte de verdade: lancamento_caixa e outbox_event")
-    Container(relay, "producer-outbox-relay", "Java 21, Spring Boot", "Descobre eventos por SCHEDULE ou CDC (OUTBOX_TYPE) e os publica, com o heartbeat")
+    Container(relay, "producer-outbox-relay", "Java 25, Spring Boot", "Descobre eventos por SCHEDULE ou CDC (OUTBOX_TYPE) e os publica, com o heartbeat")
   }
 
   ContainerQueue(mq, "Mensageria", "RabbitMQ", "cashflow.events, fila de consolidação, retry e DLQ")
 
   Boundary(leitura, "Leitura") {
-    Container(consumer, "consumer-consolidation-data", "Java 21, Spring Boot", "Atualiza as projeções sem duplicar eventos")
+    Container(consumer, "consumer-consolidation-data", "Java 25, Spring Boot", "Atualiza as projeções sem duplicar eventos")
     ContainerDb(mongo, "Banco de leitura", "MongoDB (replica set)", "Saldos, totais, extrato e controle da consolidação")
-    Container(reports, "reports-api", "Java 21, Spring Boot", "Saldo, filtros e exportação CSV")
+    Container(reports, "reports-api", "Java 25, Spring Boot", "Saldo, filtros e exportação CSV")
     ContainerDb(redis, "Cache", "Redis", "Consultas de relatório, TTL de 10 s")
     ContainerDb(s3, "Arquivos exportados", "MinIO local; Amazon S3 na AWS", "CSV disponível por 15 min")
   }

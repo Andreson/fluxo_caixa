@@ -78,7 +78,7 @@
 
 | Componente | Versão | Observação |
 | :--- | :--- | :--- |
-| Java | 21 | A máquina local tem o JDK 25; compilar com `release 21` e usar imagem 21 |
+| Java | 25 | Versão LTS, suportada pelo Spring Boot 4.2.1; a mesma na compilação, nas imagens e no CI (era 21 até 2026-12-31) |
 | Spring Boot | 4.2.1 | Suporte aberto até 2027-12-31 |
 | springdoc-openapi | 3.3.1 | Construído sobre o Boot 4.2.0 |
 | springdoc Maven plugin | 1.6 | |

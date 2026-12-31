@@ -24,6 +24,7 @@ Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de 
 ## Estrutura do repositório
 
 - `infra/`: `docker-compose.yml`, `k8s/` (Kustomize; ver `infra/k8s/README.md`), `k6/`, configuração de mensageria
+- Toda a infraestrutura AWS em `infra/` e `.github/` usa obrigatoriamente a região `us-east-2` (Ohio, PRD RNF-011), validada por `infra/scripts/test_ecs.py`.
 - `backend/`: projeto Maven multi-módulo com os quatro workloads Java
 - `frontend/`: interface web em React + TypeScript + Vite
 - `docs/postman/`: coleção para testes manuais das duas APIs
@@ -72,7 +73,7 @@ PW_CHANNEL=chrome npm --prefix frontend run e2e   # usa o Chrome instalado; exig
 
 ## Arquitetura
 
-Stack: Java 21, Spring Boot 4.2.1, Flyway, Springdoc OpenAPI 3.3.x (exemplos da linha 3.x do Boot podem não valer: starters renomeados e Jackson 3). São quatro workloads, com CQRS em bancos físicos distintos:
+Stack: Java 25, Spring Boot 4.2.1, Flyway, Springdoc OpenAPI 3.3.x (exemplos da linha 3.x do Boot podem não valer: starters renomeados e Jackson 3). São quatro workloads, com CQRS em bancos físicos distintos:
 
 ```
 ESCRITA   core-api ──(mesma transação)──> PostgreSQL: lancamento_caixa + outbox_event

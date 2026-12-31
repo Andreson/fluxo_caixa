@@ -86,7 +86,7 @@
   - `infra/`: ambiente local, manifestos Kubernetes e configuração de mensageria.
   - `backend/`: os quatro serviços Java.
   - `frontend/`: a interface web.
-- Stack do backend: Java 21, Spring Boot 4.2.x e Maven. Os detalhes ficam no `PRD.md`.
+- Stack do backend: Java 25, Spring Boot 4.2.x e Maven. Os detalhes ficam no `PRD.md`.
 - Stack do frontend: React, TypeScript e Vite.
 - O corte diário DEVE usar o fuso do comerciante (padrão `America/Sao_Paulo`).
 - O saldo inicial é zero e PODE ficar negativo.
@@ -107,4 +107,4 @@
   novo princípio ou expansão relevante, PATCH para ajustes de redação.
 - Toda revisão DEVE verificar a conformidade; exceções DEVEM ser justificadas por escrito no plan.
 
-**Version**: 2.2.0 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-30
+**Version**: 2.3.0 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-31

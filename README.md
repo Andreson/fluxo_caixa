@@ -28,7 +28,7 @@ O saldo mostra até que horário está atualizado e avisa quando ainda falta alg
 
 ## Como executar
 
-Exige **Docker**, com cerca de 4 GB de memória, e **OpenSSL**. Java 21, Maven e Node.js só são necessários para desenvolver.
+Exige **Docker**, com cerca de 4 GB de memória, e **OpenSSL**. Java 25, Maven e Node.js só são necessários para desenvolver.
 
 ```bash
 infra/scripts/preparar-ambiente.sh      # uma vez: gera senhas locais e certificados

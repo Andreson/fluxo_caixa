@@ -12,7 +12,7 @@ Diagramas: [C1](../../docs/diagrams/data/c1-contexto.puml) e [C2](../../docs/dia
 
 ## Technical Context
 
-**Language/Version**: Java 21 (backend); TypeScript 7.1.2 (frontend)
+**Language/Version**: Java 25 (backend); TypeScript 7.1.2 (frontend)
 
 **Primary Dependencies**: Spring Boot 4.2.1, Spring Security Resource Server, Spring AMQP, Spring Data JPA e MongoDB, Flyway, springdoc 3.3.1, AWS SDK 2.61.10; React 19.3.1, Vite 8.4.6
 
