@@ -1,23 +1,92 @@
 # Controle de Fluxo de Caixa Diário
 
-Um comerciante registra entradas e saídas ao longo do dia e consulta o saldo diário consolidado. **O registro continua funcionando mesmo com os relatórios e a consolidação fora do ar.**
+Projeto de modernização de um sistema legado de fluxo de caixa. Um comerciante registra entradas e saídas ao longo do dia e consulta o saldo diário consolidado. **O registro continua funcionando mesmo com os relatórios e a consolidação fora do ar.**
 
-O MVP roda por completo na máquina local, em Docker Compose ou Kubernetes (`kind`); a implantação na AWS está desenhada e estimada, mas ainda não foi executada.
+O sistema roda por completo na máquina local, em Docker Compose ou Kubernetes (`kind`), e tem um ambiente de homologação na AWS, em ECS Fargate.
 
+- [Sistema legado](#sistema-legado-as-is)
+- [Arquitetura de transição](#arquitetura-de-transição)
+- [O que o sistema faz](#o-que-o-sistema-faz)
 - [Como executar](#como-executar)
 - [Arquitetura](#arquitetura)
 - [Decisões principais](#decisões-principais)
 - [Resultados medidos](#resultados-medidos)
 - [Segurança](#segurança)
 - [Testes](#testes)
+- [Operação](#operação)
 - [Contratos das APIs](#contratos-das-apis)
 - [Implantação e custos na AWS](#implantação-e-custos-na-aws)
-- [Transição a partir de um legado](#transição-a-partir-de-um-legado)
 - [Limites e evolução](#limites-e-evolução)
 
-![Tela de relatórios: saldo do dia, totais do período, gráfico de entradas e saídas e tabela por dia](docs/imagens/relatorios.png)
+## Sistema legado (As Is)
+
+O legado é um **monolito em Java, com Spring e telas em JSF**. Telas, lançamentos, relatórios e cadastros rodam no mesmo processo, em uma única máquina EC2, e usam um único banco PostgreSQL, sem réplica, cache ou fila.
+
+![Diagrama C4 do sistema legado: a camada web chama os módulos de relatórios, lançamentos e gerenciamento, que usam o mesmo pool de conexões e o mesmo PostgreSQL; os relatórios são gravados em um volume EBS](./assets/Arq_As%20Is.png)
+
+| Parte | O que faz | Problema |
+| :--- | :--- | :--- |
+| **Camada web** | Atende as telas do caixa e dos relatórios | Um pico nos relatórios deixa o caixa lento |
+| **Lançamentos** | Grava créditos e débitos; permite alterar valores e apagar registros | Perde o histórico e pode duplicar um lançamento reenviado |
+| **Relatórios** | Soma todos os lançamentos a cada consulta e gera o arquivo na mesma requisição | Consultas pesadas disputam o banco com o registro; períodos longos estouram o tempo |
+| **Gerenciamento** | Cadastra contas, categorias e meios de pagamento | Usa as mesmas tabelas dos lançamentos; mudar um afeta o outro |
+| **Pool e banco únicos** | Atendem leitura e escrita | São um ponto único de falha: se as conexões acabam, nada funciona |
+| **Volume EBS** | Guarda os relatórios gerados | O arquivo fica preso a uma máquina, o que impede usar várias |
+
+**O principal problema:** a falha ou a lentidão dos relatórios interrompe o registro de lançamentos.
+
+### Como a nova arquitetura resolve
+
+| No legado | No sistema novo |
+| :--- | :--- |
+| Relatório derruba o registro | Quatro serviços separados, ligados por fila (RabbitMQ) |
+| Saldo somado a cada consulta | Saldos já calculados no MongoDB, com cache no Redis |
+| Lançamento alterado ou apagado | Lançamento preservado; a correção é feita por estorno |
+| Lançamento duplicado no reenvio | Chave única por registro (`Idempotency-Key`) |
+| Uma só máquina | Várias instâncias de cada serviço |
+| Arquivo gerado na requisição e salvo em disco | Exportação em segundo plano, com o arquivo no S3 |
+
+## Arquitetura de transição
+
+A troca usa o padrão **Strangler Fig**: o sistema novo cresce ao redor do antigo e assume uma função por vez, até o legado poder ser desligado. Os dois convivem durante a migração, sem uma virada única.
+
+![Diagrama da transição: o API Gateway recebe os acessos e os divide entre o monolito legado, com o seu banco, e os quatro serviços novos, que usam RabbitMQ, MongoDB, Redis e S3](./assets/Fluxo%20Caixa%20As%20Is-transitoria.drawio.png)
+
+- **Fachada única:** o usuário acessa sempre o mesmo endereço. O API Gateway decide, pelo caminho ou por percentual de acessos, se quem responde é o legado ou o sistema novo.
+- **Login único:** o provedor de identidade emite os tokens usados durante a convivência.
+- **Legado em desligamento:** continua com o próprio banco e só com as funções ainda não migradas.
+- **Sistema novo:** recebe cada função já migrada.
+
+### O que migra em cada fase
+
+| Fase | Vai para o sistema novo | Continua no legado | Pode avançar quando |
+| :--- | :--- | :--- | :--- |
+| **1. Convivência** | Novos lançamentos e estornos (`core-api`), começando por poucas empresas | Relatórios, histórico e gestão dos cadastros | Os lançamentos novos chegam aos dois lados sem diferença |
+| **2. Relatórios** | Saldo diário e exportações (`reports-api`), após a carga do histórico | Gestão dos cadastros e consulta ao histórico | Os saldos dos dois sistemas são iguais na data do corte |
+| **3. Desligamento** | Cadastros e o histórico restante | Nada; fica uma cópia para auditoria | — |
+
+Categorias e meios de pagamento precisam ser copiados antes da fase 1, porque a `core-api` os exige em cada lançamento.
+
+### Como voltar atrás
+
+- **Relatórios:** basta o gateway enviar os acessos de volta ao legado.
+- **Lançamentos:** também é preciso que o banco legado tenha os lançamentos novos. Por isso a fase 1 começa com poucas empresas.
+
+### Diferenças entre o diagrama e o sistema implementado
+
+O diagrama mostra a ideia da transição. Nestes pontos, vale o que foi implementado:
+
+| No diagrama | No sistema |
+| :--- | :--- |
+| `core-api` e `producer-outbox-relay` ligados ao MongoDB | Os dois usam um PostgreSQL próprio, que não aparece no desenho; o MongoDB é só da leitura |
+| `consumer-consolidation-data` ligado ao banco legado | Representa a sincronização temporária durante a convivência. Não existe hoje: o serviço só acessa o MongoDB, e a sincronização deve ficar em um componente separado e descartável |
+| Exportação em XLSX | CSV e PDF |
+
+**Situação:** a transição é uma proposta. O gateway com as duas rotas, a sincronização com o legado e a carga do histórico não fazem parte do MVP.
 
 ## O que o sistema faz
+
+![Tela de relatórios: saldo do dia, totais do período, gráfico de entradas e saídas e tabela por dia](docs/imagens/relatorios.png)
 
 | Perfil | Pode |
 | :--- | :--- |
@@ -44,7 +113,7 @@ Abra **https://localhost:5173**. O navegador avisa sobre o certificado, que é g
 | `operador.b` | `operador.b-dev` | Operador da empresa B |
 | `gerente.b` | `gerente.b-dev` | Gerente da empresa B |
 
-São usuários só do ambiente local. Para atualizar uma instalação criada antes da gestão de usuários, repita os dois comandos e rode `infra/scripts/atualizar-realm.sh`, que mantém usuários e senhas.
+São usuários de teste, que não devem existir em produção. Para atualizar uma instalação criada antes da gestão de usuários, repita os dois comandos e rode `infra/scripts/atualizar-realm.sh`, que mantém usuários e senhas.
 
 Outras formas de executar:
 
@@ -96,7 +165,7 @@ Diagramas em C4 e modelos de dados: [contexto](docs/diagrams/data/c1-contexto.sv
 | Lançamentos | Principal | `core-api`, `producer-outbox-relay` |
 | Consolidação e relatórios | Principal | `consumer-consolidation-data`, `reports-api` |
 | Comerciante e classificação | Suporte | Módulo da `core-api` |
-| Identidade e acesso | Genérico | Keycloak; Cognito na AWS |
+| Identidade e acesso | Genérico | Keycloak; Cognito no desenho de produção |
 
 ## Decisões principais
 
@@ -184,9 +253,11 @@ Coleção para testes manuais: [docs/postman](docs/postman).
 
 ## Implantação e custos na AWS
 
-O desenho usa EKS para os serviços, RDS PostgreSQL Multi-AZ, DocumentDB ou MongoDB Atlas, Amazon MQ, ElastiCache, S3, Cognito e ALB com WAF. O modelo dos manifestos está em [infra/k8s/overlays/aws](infra/k8s/overlays/aws/kustomization.yaml).
+**Homologação, no ar desde 2026-12-31:** as cinco aplicações rodam em ECS Fargate, em Ohio (`us-east-2`), com duas instâncias cada. PostgreSQL, MongoDB, RabbitMQ, Redis e Keycloak também estão em contêineres, e as exportações vão para o S3. Cada push na `main` implanta as aplicações depois que o CI passa ([como funciona](infra/ecs/GITHUB.md)).
 
-A infraestrutura está configurada para Ohio (`us-east-2`). A estimativa mensal abaixo ainda é de São Paulo, com preços sob demanda e sem impostos:
+**Produção, só desenhada e estimada:** usa EKS para os serviços, RDS PostgreSQL Multi-AZ, DocumentDB ou MongoDB Atlas, Amazon MQ, ElastiCache, S3, Cognito e ALB com WAF. O modelo dos manifestos está em [infra/k8s/overlays/aws](infra/k8s/overlays/aws/kustomization.yaml).
+
+A estimativa mensal abaixo é desse desenho e ainda usa os preços de São Paulo, com preços sob demanda e sem impostos:
 
 | Combinação | Homologação | Produção inicial | Crescimento |
 | :--- | ---: | ---: | ---: |
@@ -197,20 +268,10 @@ A infraestrutura está configurada para Ohio (`us-east-2`). A estimativa mensal 
 
 "Produção inicial" supõe 10 empresas com 1.000 lançamentos por dia cada; "Crescimento", 100 empresas. Tamanhos, hipóteses e comparação: [custos-aws.md](docs/decisoes/custos-aws.md).
 
-## Transição a partir de um legado
-
-O sistema substitui um monolito em Spring e JSF, com um só banco, no qual um relatório pesado interrompia o registro. A troca é gradual (padrão *Strangler Fig*):
-
-1. **Convivência:** um gateway envia os novos lançamentos à `core-api`, começando por poucas empresas; o resto continua no legado.
-2. **Relatórios:** depois da carga do histórico e da conferência dos saldos, as consultas passam para a `reports-api`.
-3. **Desligamento:** os cadastros e o histórico restante são migrados, e o legado é desligado, com uma cópia para auditoria.
-
-Diagramas do legado e da transição, fases e como voltar atrás: [arquitetura-legado-e-transicao.md](docs/arquitetura-legado-e-transicao.md). A transição é uma proposta e não faz parte deste MVP.
-
 ## Limites e evolução
 
 - **Segundo MVP:** criptografia do corpo do lançamento (JWE), além do TLS.
-- **Não testado:** o modelo da AWS em uma conta real e o DocumentDB com as transações do projeto.
+- **Não testado:** o EKS e os serviços gerenciados da AWS (RDS, DocumentDB, Amazon MQ e ElastiCache), inclusive o DocumentDB com as transações do projeto.
 - **Escala do relay:** hoje por CPU; o alvo é escalar pelos eventos pendentes, com KEDA.
 - **Fora do escopo:** cadastro de comerciantes pela tela, contas bancárias, lançamentos previstos e histórico analítico.
 
