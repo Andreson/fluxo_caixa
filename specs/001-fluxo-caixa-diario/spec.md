@@ -262,7 +262,7 @@ Operador e gerente criam e inativam categorias do comerciante.
 - O fuso do comerciante não muda após o primeiro lançamento.
 - A semana começa na segunda-feira; semanas e meses incompletos mostram apenas os dias do período.
 - A janela de 7 dias vale para os dois perfis.
-- Os 30 minutos da SC-001, os 15 minutos da SC-002 e os 30 segundos da SC-007 são metas propostas na sabatina.
+- Os 30 minutos da SC-001, os 15 minutos da SC-002 e os 30 segundos da SC-007 são metas definidas no alinhamento inicial.
 - O código será organizado em `infra`, `backend` e `frontend`, por decisão do usuário.
 
 ### Incrementos

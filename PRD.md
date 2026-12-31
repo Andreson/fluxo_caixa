@@ -1,9 +1,9 @@
 # PRD — Sistema de Controle de Fluxo de Caixa Diário
 
-> **Versão:** 1.8 (outbox lido por busca periódica ou CDC, conforme `OUTBOX_TYPE`; projeções alimentadas por outbox + RabbitMQ, sem Kafka/Debezium; decisões da sabatina de 2026-12-30; detalhes em `specs/001-fluxo-caixa-diario/spec.md`)  
+> **Versão:** 1.8 (outbox lido por busca periódica ou CDC, conforme `OUTBOX_TYPE`; projeções alimentadas por outbox + RabbitMQ, sem Kafka/Debezium; decisões de alinhamento de 2026-12-30; detalhes em `specs/001-fluxo-caixa-diario/spec.md`)  
 > **Status:** Pronto para SDD (`/speckit-plan` / Harness)  
 > **Stack Principal:** Java 25, Spring Boot 4.2.x, Springdoc OpenAPI / Swagger UI, PostgreSQL (write side), MongoDB (read side), RabbitMQ, Redis, AWS, Kubernetes (EKS)
-> **Objetivo:** Fonte única da verdade (`spec.md` / `constitution`) para implementação do desafio técnico de Arquiteto de Soluções.
+> **Objetivo:** Fonte única da verdade (`spec.md` / `constitution`) para a especificação e implementação do Sistema de Controle de Fluxo de Caixa Diário.
 
 ---
 
@@ -31,7 +31,7 @@ Um comerciante precisa controlar seu fluxo de caixa diário registrando entradas
 ### 1.4 Escopo: MVP vs. Arquitetura Alvo
 | Escopo | O que entra |
 | :--- | :--- |
-| **MVP Obrigatório (GitHub / Local)** | Os 4 workloads em Java (`core-api`, `producer-outbox-relay`, `consumer-consolidation-data`, `reports-api`), interface web (`frontend/`), `docker-compose.yml` (PostgreSQL, MongoDB, RabbitMQ, Redis, MinIO), migrations Flyway, **Swagger/OpenAPI 3 + Swagger UI** com geração automática de `swagger.yaml` via Maven, **suíte completa de testes automatizados** (unitários, integração com Testcontainers e carga k6), manifestos Kubernetes (`Deployment`, `Service`, `Ingress`, `ConfigMap`, `Secret`, `HPA`) e documentação arquitetural completa no `README.md`. |
+| **MVP (Ambiente Local)** | Os 4 workloads em Java (`core-api`, `producer-outbox-relay`, `consumer-consolidation-data`, `reports-api`), interface web (`frontend/`), `docker-compose.yml` (PostgreSQL, MongoDB, RabbitMQ, Redis, MinIO), migrations Flyway, **Swagger/OpenAPI 3 + Swagger UI** com geração automática de `swagger.yaml` via Maven, **suíte completa de testes automatizados** (unitários, integração com Testcontainers e carga k6), manifestos Kubernetes (`Deployment`, `Service`, `Ingress`, `ConfigMap`, `Secret`, `HPA`) e documentação arquitetural completa no `README.md`. |
 | **Arquitetura Alvo (AWS / Evolução)** | Provisionamento real em Amazon EKS, RDS PostgreSQL Multi-AZ como write side, MongoDB gerenciado como read side, Amazon MQ (RabbitMQ), ElastiCache (Redis), S3 para exportações, AWS Cognito/ALB/WAF e trilha OLAP futura para histórico > 1 ano. |
 
 ---
@@ -258,7 +258,7 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 
 * **Segurança:** JWS garante autoria e integridade do token; a confidencialidade vem do TLS, pois JWS não criptografa. `core-api` e `reports-api` validam assinatura, algoritmo, emissor, audiência e validade, e recusam tokens sem assinatura (`alg: none`). O token vale 4 minutos, para o bloqueio de um usuário ter efeito em até 5. A API administrativa do provedor é usada só pela `core-api`, por endereço interno. Além disso, princípio do menor privilégio com credenciais segregadas para PostgreSQL e MongoDB, sem secrets hardcoded no Git, container rodando como usuário `non-root`.
 * **Observabilidade:** Propagação de `traceparent` / `correlation_id` em HTTP -> PostgreSQL/outbox -> RabbitMQ (header AMQP) -> `consumer-consolidation-data` -> MongoDB e logs JSON.
-* **Arquitetura de Transição (Legado -> Alvo):** Caso exista um monolito legado, aplicar o padrão **Strangler Fig**: (1) direcionar novos lançamentos para a `core-api` via Ingress/API Gateway; (2) popular as projeções MongoDB com uma carga inicial consistente e, depois, pelos eventos do outbox; (3) migrar leituras para `reports-api` gradualmente; (4) descomissionar o legado.
+* **Arquitetura de Transição (Legado -> Alvo):** Caso exista um monolito legado, aplicar o padrão **Strangler Fig**: (1) direcionar novos lançamentos para a `core-api` via Ingress/API Gateway; (2) popular as projeções MongoDB com uma carga inicial consistente e, depois, pelos eventos do outbox; (3) migrar leituras para `reports-api` gradualmente; (4) descomissionar o legado. Detalhes e diagramas: `docs/arquitetura-legado-e-transicao.md`.
 
 ---
 

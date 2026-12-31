@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
+Sistema de controle de fluxo de caixa diário. O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
 
 - **Pronto:** ambiente local (`infra/`) e os quatro serviços Java; imagens de todos no perfil `apps` do Compose e manifestos em `infra/k8s/`.
 - **Pronto no `frontend/`:** todas as telas do MVP.
@@ -19,6 +19,7 @@ Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de 
 - `specs/005-exportacao-pdf/`: exportação em PDF com link temporário (decisões P1 a P7 em `research.md`).
 - `.claude/hooks/guardas.py`: hooks que bloqueiam violações da constituição e classes no subpacote errado, e cobram testes e `swagger.yaml` ao encerrar. Se uma regra mudar, ajuste-o e rode `python3 .claude/hooks/test_guardas.py`; não contorne o bloqueio.
 - `docs/diagrams/data/`: C1, C2 e modelos de dados (`dados-*-mvp` e `dados-*-final`) em PlantUML. Implementar o `mvp`; o `final` é evolução. Regenerar os SVG com `plantuml -tsvg docs/diagrams/data/*.puml`.
+- `docs/arquitetura-legado-e-transicao.md`: sistema legado (As Is) e transição por Strangler Fig, com imagens em `assets/`. É proposta: não implementar sem pedido.
 - `propmt_build_PRD.md` (só local, fora do Git): prompt que originou o PRD. **Está desatualizado e contradiz o PRD**: descreve CQRS em um único PostgreSQL (`read_schema`). Vale o PRD: MongoDB no read side.
 - `harness_sdd_migra_o_cqrs_postgresql_mongodb.md` (só local, fora do Git): origem da separação PostgreSQL/MongoDB. O modelo de dados dele é maior que o MVP; vale o recorte do PRD §5.
 - `schema.sql` (só local, fora do Git): **não usar como migration**. Traz o modelo completo e ainda mantém `saldo_diario_consolidado` no PostgreSQL.

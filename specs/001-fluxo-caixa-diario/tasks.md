@@ -138,7 +138,7 @@
 - [x] T070 [US2] Testar o fluxo de registro até o saldo no navegador em frontend/tests/e2e/registro-e-saldo.spec.ts
 - [X] T071 [US2] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
 
-**Checkpoint**: primeiro fluxo completo, do registro ao saldo. É o MVP demonstrável.
+**Checkpoint**: primeiro fluxo completo, do registro ao saldo (escopo mínimo funcional do MVP).
 
 ---
 
@@ -263,7 +263,7 @@
 
 ## Phase 10: Polish & Cross-Cutting Concerns
 
-**Purpose**: provas de resiliência e desempenho, implantação e documentação
+**Purpose**: validação de resiliência e desempenho, implantação e documentação
 
 - [x] T111 [P] Criar as imagens dos serviços e do frontend, com Java 21 e usuário não root, em backend/Dockerfile e frontend/Dockerfile
 - [x] T112 Adicionar os quatro serviços e o frontend ao ambiente em infra/docker-compose.yml
@@ -280,7 +280,7 @@
 - [X] T123 Executar os cenários 1 a 13 do quickstart e registrar os resultados em docs/validacao-mvp.md
 - [X] T124 Escrever o README com arquitetura, decisões, execução, geração do swagger.yaml, arquitetura de transição e estimativa de custos AWS em README.md
 
-**Checkpoint**: entrega completa. A fase seguinte pode ser cortada sem afetar o restante.
+**Checkpoint**: MVP completo. A fase seguinte é opcional e pode ficar para o segundo MVP sem afetar o restante.
 
 ---
 
@@ -322,7 +322,7 @@ Depois da US2:       US5 e US6 podem seguir em paralelo com US3 ou US4
 
 ## Implementation Strategy
 
-1. **MVP demonstrável**: Setup, Foundational, US1 e US2. A US1 sozinha já registra, mas o desafio exige também o saldo.
+1. **MVP inicial**: Setup, Foundational, US1 e US2. A US1 sozinha já registra, mas o escopo mínimo exige também a consulta do saldo.
 2. **Incrementos**: US3 e US4, depois US5, US6 e US7. Validar cada checkpoint antes de seguir.
-3. **Prova do diferencial**: Phase 10, com isolamento de falhas, carga e documentação.
+3. **Resiliência e operação**: Phase 10, com isolamento de falhas, carga e documentação.
 4. **JWE**: segundo MVP (decidido em 2026-12-31).

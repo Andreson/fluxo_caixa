@@ -2,7 +2,7 @@
 
 Um comerciante registra entradas e saídas ao longo do dia e consulta o saldo diário consolidado. **O registro continua funcionando mesmo com os relatórios e a consolidação fora do ar.**
 
-Desafio técnico de Arquiteto de Soluções. O MVP roda por completo na máquina local, em Docker Compose ou Kubernetes (`kind`); a implantação na AWS está desenhada e estimada, mas não foi executada.
+O MVP roda por completo na máquina local, em Docker Compose ou Kubernetes (`kind`); a implantação na AWS está desenhada e estimada, mas ainda não foi executada.
 
 - [Como executar](#como-executar)
 - [Arquitetura](#arquitetura)
@@ -199,15 +199,13 @@ A infraestrutura está configurada para Ohio (`us-east-2`). A estimativa mensal 
 
 ## Transição a partir de um legado
 
-Se já houver um sistema em uso, a troca é gradual (padrão *Strangler Fig*):
+O sistema substitui um monolito em Spring e JSF, com um só banco, no qual um relatório pesado interrompia o registro. A troca é gradual (padrão *Strangler Fig*):
 
-1. **Registrar no novo:** o Ingress direciona os novos lançamentos para a `core-api`; o legado fica só para consulta do histórico.
-2. **Carregar o histórico:** uma carga inicial preenche os saldos do MongoDB; dali em diante, os eventos os mantêm.
-3. **Conferir:** o saldo carregado é comparado ao do legado na data do corte, até a diferença ser zero.
-4. **Migrar as consultas:** os usuários passam para a `reports-api` em grupos.
-5. **Desligar o legado**, mantendo uma cópia para auditoria.
+1. **Convivência:** um gateway envia os novos lançamentos à `core-api`, começando por poucas empresas; o resto continua no legado.
+2. **Relatórios:** depois da carga do histórico e da conferência dos saldos, as consultas passam para a `reports-api`.
+3. **Desligamento:** os cadastros e o histórico restante são migrados, e o legado é desligado, com uma cópia para auditoria.
 
-A migração das consultas pode ser desfeita redirecionando as rotas. Desfazer a do registro exige levar os lançamentos novos de volta ao legado, então ela deve começar com um grupo pequeno de empresas. A carga do histórico não faz parte deste MVP.
+Diagramas do legado e da transição, fases e como voltar atrás: [arquitetura-legado-e-transicao.md](docs/arquitetura-legado-e-transicao.md). A transição é uma proposta e não faz parte deste MVP.
 
 ## Limites e evolução
 
@@ -226,4 +224,4 @@ A migração das consultas pode ser desfeita redirecionando as rotas. Desfazer a
 | `docs/` | Contratos, diagramas e decisões |
 | `specs/` | Requisitos, plano e tarefas |
 
-O que foi pedido está no [PRD.md](PRD.md); os requisitos detalhados, na [spec](specs/001-fluxo-caixa-diario/spec.md).
+A visão do produto e a arquitetura estão no [PRD.md](PRD.md); os requisitos detalhados, na [spec](specs/001-fluxo-caixa-diario/spec.md).

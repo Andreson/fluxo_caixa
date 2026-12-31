@@ -30,7 +30,7 @@ Preços sob demanda da lista pública da AWS, consultados em 2026-12-31, com 730
 | Banco de escrita | cerca de 0,6 GB por mês | cerca de 6 GB por mês |
 | Banco de leitura | cerca de 0,4 GB por mês | cerca de 4 GB por mês |
 
-- O volume por empresa é o do plano; o número de empresas (10 e 100) é uma hipótese adotada para o desafio em 2026-12-31, pois o PRD não informa.
+- O volume por empresa é o do plano; o número de empresas (10 e 100) é uma hipótese de dimensionamento adotada em 2026-12-31, pois o PRD não informa.
 - O crescimento dos bancos vem do ambiente local: cerca de 2 KB por lançamento no PostgreSQL, com o outbox, e 1,2 KB no MongoDB.
 - Leituras em disco do DocumentDB, requisições e logs são suposições: 50 milhões, 5 milhões e 10 GB por mês na produção inicial.
 - 50 consultas por segundo é o pico, não a média.
@@ -68,7 +68,7 @@ O Fargate troca o cluster e os nós por cobrança por tarefa. Bancos, RabbitMQ, 
 | Portabilidade | Mesmos manifestos no `kind` e em outras nuvens | Só na AWS |
 | Situação no projeto | Manifestos prontos e testados no `kind` | Terraform, manifestos e script prontos em `infra/ecs`; não testados em uma conta AWS |
 
-**Recomendação:** manter o EKS nesta entrega, porque o PRD pede Kubernetes e os manifestos estão prontos. Para uma produção real só com este sistema e sem equipe de Kubernetes, o Fargate é a melhor escolha inicial. As imagens são as mesmas, então a troca não exige mudar o código Java.
+**Recomendação:** manter o EKS como arquitetura de referência atual, porque o PRD prevê Kubernetes e os manifestos estão prontos. Para uma produção real só com este sistema e sem equipe de Kubernetes, o Fargate é a melhor escolha inicial. As imagens são as mesmas, então a troca não exige mudar o código Java.
 
 ## Alternativa: Fargate, Aurora e sem cache
 
