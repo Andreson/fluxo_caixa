@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { entrar, preencher, tabAte } from './apoio'
+import { confirmarRegistro, entrar, preencher, tabAte } from './apoio'
 
 test('operador cria, usa e inativa uma categoria só com o teclado', async ({ page }) => {
   const nome = `Zz ${crypto.randomUUID().slice(0, 8)}`
@@ -16,7 +16,7 @@ test('operador cria, usa e inativa uma categoria só com o teclado', async ({ pa
   await expect(gerenciar).toBeFocused()
 
   await preencher(page, descricao, nome)
-  await expect(page.getByText(/registrada em/)).toBeVisible()
+  await confirmarRegistro(page)
 
   await gerenciar.press('Enter')
   await page.getByRole('button', { name: `Inativar ${nome}` }).press('Enter')

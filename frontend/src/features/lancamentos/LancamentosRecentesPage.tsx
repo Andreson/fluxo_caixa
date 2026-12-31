@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../auth/sessao'
 import { useConsulta, useHttp } from '../../shared/api/contexto'
-import { formatarData, formatarDataHora, formatarMoeda } from '../../shared/formato'
+import { formatarData, formatarMoeda } from '../../shared/formato'
 import { Falha } from '../../shared/ui/Falha'
-import { Icone } from '../../shared/ui/Icone'
 import { lancamentosApi, type Lancamento } from './api'
+import { useCapacidade } from './capacidade'
+import { CartaoLancamento } from './CartaoLancamento'
 import { EstornoDialog } from './EstornoDialog'
 import { resolverPendencia, usePendencia } from './pendencia'
 
@@ -12,11 +13,17 @@ export function LancamentosRecentesPage() {
   const gerente = useAuth().sessao?.perfil === 'GERENTE'
   const http = useHttp()
   const api = useMemo(() => lancamentosApi(http), [http])
-  const [pagina, setPagina] = useState(0)
-  const consulta = useConsulta(useCallback(() => api.recentes(pagina), [api, pagina]))
   const { conferirRecentes } = usePendencia()
   const [original, setOriginal] = useState<Lancamento>()
   const [estorno, setEstorno] = useState<Lancamento>()
+  const lista = useRef<HTMLDivElement>(null)
+  const tamanho = useCapacidade(lista, original !== undefined, `${conferirRecentes}${estorno?.id ?? ''}`)
+  const [posicao, setPosicao] = useState(0)
+  // Guardar a posição, e não a página, mantém o mesmo trecho à vista quando a tela muda de tamanho.
+  const pagina = tamanho ? Math.floor(posicao / tamanho) : 0
+  const consulta = useConsulta(useCallback(
+    () => tamanho ? api.recentes(pagina, tamanho) : new Promise<never>(() => {}), [api, pagina, tamanho]))
+  const irPara = (nova: number) => setPosicao(nova * (tamanho ?? 0))
   const mensagem = useRef<HTMLParagraphElement>(null)
   const focoAoFechar = useRef<HTMLElement>(null)
 
@@ -56,33 +63,37 @@ export function LancamentosRecentesPage() {
         </div>
       )}
 
-      {consulta.estado === 'carregando' && <p role="status">Carregando…</p>}
-      {consulta.estado === 'falhou' && <Falha mensagem={consulta.mensagem} aoRepetir={consulta.repetir} />}
-      {consulta.estado === 'pronta' && (
-        <>
-          {consulta.dados.items.length === 0 ? <p>Nenhum lançamento neste período.</p> : (
-            <ul className="lancamentos" aria-label="Lançamentos recentes">
-              {consulta.dados.items.map((l) => (
-                <Item key={l.id} lancamento={l} mostrarAutor={gerente} aoEstornar={gerente ? abrirEstorno : undefined} />
-              ))}
-            </ul>
-          )}
-          {(pagina > 0 || consulta.dados.has_next) && (
-            <nav aria-label="Páginas" className="acoes">
-              <button type="button" className="secundario" disabled={pagina === 0} onClick={() => setPagina(pagina - 1)}>
-                Mais novos
-              </button>
-              <span role="status">Página {pagina + 1}</span>
-              <button
-                type="button" className="secundario" disabled={!consulta.dados.has_next}
-                onClick={() => setPagina(pagina + 1)}
-              >
-                Mais antigos
-              </button>
-            </nav>
-          )}
-        </>
-      )}
+      <div ref={lista} className="recentes">
+        {consulta.estado === 'carregando' && <p role="status">Carregando…</p>}
+        {consulta.estado === 'falhou' && <Falha mensagem={consulta.mensagem} aoRepetir={consulta.repetir} />}
+        {consulta.estado === 'pronta' && (
+          <>
+            {consulta.dados.items.length === 0 ? <p>Nenhum lançamento neste período.</p> : (
+              <ul className="lancamentos" aria-label="Lançamentos recentes">
+                {consulta.dados.items.map((l) => (
+                  <CartaoLancamento
+                    key={l.id} lancamento={l} mostrarAutor={gerente} aoEstornar={gerente ? abrirEstorno : undefined}
+                  />
+                ))}
+              </ul>
+            )}
+            {(pagina > 0 || consulta.dados.has_next) && (
+              <nav aria-label="Páginas" className="acoes">
+                <button type="button" className="secundario" disabled={pagina === 0} onClick={() => irPara(pagina - 1)}>
+                  Mais novos
+                </button>
+                <span role="status">Página {pagina + 1}</span>
+                <button
+                  type="button" className="secundario" disabled={!consulta.dados.has_next}
+                  onClick={() => irPara(pagina + 1)}
+                >
+                  Mais antigos
+                </button>
+              </nav>
+            )}
+          </>
+        )}
+      </div>
 
       {original && (
         <EstornoDialog
@@ -96,44 +107,5 @@ export function LancamentosRecentesPage() {
         />
       )}
     </>
-  )
-}
-
-interface ItemProps {
-  lancamento: Lancamento
-  mostrarAutor: boolean
-  aoEstornar?: ((lancamento: Lancamento, botao: HTMLElement) => void) | undefined
-}
-
-function Item({ lancamento: l, mostrarAutor, aoEstornar }: ItemProps) {
-  const entrada = l.type === 'ENTRADA'
-  const estornavel = l.status === 'LIQUIDADO' && !l.reversal_of_id
-  return (
-    <li>
-      <span className={entrada ? 'sentido entradas' : 'sentido saidas'}><Icone nome={entrada ? 'entrada' : 'saida'} /></span>
-      <div>
-        <strong>{l.category.name}</strong>
-        {l.status === 'ESTORNADO' && <span className="marca">Estornado</span>}
-        {l.reversal_of_id && <span className="marca">Estorno</span>}
-        {l.description && <p>{l.description}</p>}
-        {l.reversal_reason && <p>Motivo: {l.reversal_reason}</p>}
-        <p className="detalhe">
-          {formatarData(l.transaction_date)} · {l.payment_method.description}
-          {mostrarAutor && ` · ${l.created_by}`} · registrado em {formatarDataHora(l.created_at)}
-        </p>
-      </div>
-      {/* O tipo vai em texto: a cor não pode ser a única indicação. */}
-      <span className={entrada ? 'quantia entrada-valor' : 'quantia saida-valor'}>
-        <span>{entrada ? 'Entrada' : 'Saída'}</span> {formatarMoeda(l.amount)}
-      </span>
-      {aoEstornar && estornavel && (
-        <button
-          type="button" className="secundario" onClick={(e) => aoEstornar(l, e.currentTarget)}
-          aria-label={`Estornar ${entrada ? 'entrada' : 'saída'} de ${formatarMoeda(l.amount)}, ${l.category.name}`}
-        >
-          Estornar
-        </button>
-      )}
-    </li>
   )
 }

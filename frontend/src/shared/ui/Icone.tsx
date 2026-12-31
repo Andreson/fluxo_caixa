@@ -5,6 +5,8 @@ const TRACOS = {
   sair: 'M14 4H6v16h8M10 12h10M16.5 8.5 20 12l-3.5 3.5',
   entrada: 'M7 17 17 7M9 7h8v8',
   saida: 'M7 7l10 10M17 9v8H9',
+  certo: 'M5 12.5 9.5 17 19 7.5',
+  alerta: 'M12 6v7M12 17.5h.01',
 } as const
 
 export type NomeIcone = keyof typeof TRACOS

@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
-import { entrar, preencher, tabAte } from './apoio'
+import { confirmarRegistro, entrar, preencher, tabAte } from './apoio'
 
 test('gerente estorna só com o teclado, e a resposta perdida não duplica', async ({ page }) => {
   const descricao = `e2e ${crypto.randomUUID()}`
   const motivo = `motivo ${crypto.randomUUID()}`
   await entrar(page, 'gerente.a')
   await preencher(page, descricao)
-  await expect(page.getByText(/registrada em/)).toBeVisible()
+  await confirmarRegistro(page)
   await page.getByRole('link', { name: 'Lançamentos recentes' }).press('Enter')
 
   const original = page.getByRole('listitem').filter({ hasText: descricao }).filter({ hasNotText: 'Motivo:' })

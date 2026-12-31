@@ -57,6 +57,12 @@ export function resolverPendencia() {
   definir(undefined)
 }
 
+/** O usuário já viu a confirmação. */
+export function dispensarConfirmacao() {
+  confirmado = undefined
+  for (const avisar of ouvintes) avisar()
+}
+
 /** Fim da sessão: os dados saem da memória, e o indicador fica para orientar a volta. */
 export function esquecerLancamento() {
   confirmado = undefined

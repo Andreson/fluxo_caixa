@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { entrar, preencher, tabAte, verificar } from './apoio'
+import { confirmarRegistro, entrar, preencher, tabAte, verificar } from './apoio'
 
 const haDias = (dias: number) => {
   const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
@@ -25,7 +25,7 @@ test('retroativo avisa o saldo alterado; filtros e agrupamento funcionam só com
   await page.getByRole('link', { name: 'Novo lançamento' }).press('Enter')
   await page.getByLabel('Data').fill(haDias(3))
   await preencher(page, `e2e ${crypto.randomUUID()}`)
-  await expect(page.getByText(/registrada em/)).toBeVisible()
+  await confirmarRegistro(page)
 
   await page.getByRole('link', { name: 'Relatórios' }).press('Enter')
   await expect(async () => {

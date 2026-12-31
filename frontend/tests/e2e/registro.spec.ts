@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
-import { entrar, preencher } from './apoio'
+import { confirmarRegistro, entrar, preencher } from './apoio'
 
 test('registra só com o teclado e vê o lançamento nos recentes', async ({ page }) => {
   const descricao = `e2e ${crypto.randomUUID()}`
   await entrar(page, 'operador.a')
   await preencher(page, descricao)
-  await expect(page.getByText(/Entrada de R\$\s12,34 registrada em/)).toBeVisible()
+  await confirmarRegistro(page)
+  await expect(page.getByRole('button', { name: 'Registrar' })).toBeFocused()
   await page.getByRole('link', { name: 'Lançamentos recentes' }).click()
   await expect(page.getByText(descricao)).toHaveCount(1)
 })
@@ -21,7 +22,7 @@ test('resposta perdida: reenvia pelo teclado sem duplicar', async ({ page }) => 
   await preencher(page, descricao)
   await expect(page.getByRole('button', { name: 'Reenviar' })).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page.getByText(/registrada em/)).toBeVisible()
+  await confirmarRegistro(page)
   await page.getByRole('link', { name: 'Lançamentos recentes' }).click()
   await expect(page.getByText(descricao)).toHaveCount(1)
 })

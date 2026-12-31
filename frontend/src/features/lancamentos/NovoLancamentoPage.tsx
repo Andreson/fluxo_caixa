@@ -4,10 +4,11 @@ import { mensagemDe, useConsulta, useHttp } from '../../shared/api/contexto'
 import { ProblemaApi, SituacaoNaoConfirmada } from '../../shared/api/httpClient'
 import { diasAtras, formatarData, formatarMoeda, lerValor } from '../../shared/formato'
 import { Falha } from '../../shared/ui/Falha'
+import { ResultadoDialog } from '../../shared/ui/ResultadoDialog'
 import { lancamentosApi, type Categoria, type NovoLancamento, type Tipo } from './api'
 import { CategoriasDialog } from './CategoriasDialog'
 import {
-  abrirPendencia, confirmarPendencia, manterPendencia, resolverPendencia, usePendencia, type Pendencia,
+  abrirPendencia, confirmarPendencia, dispensarConfirmacao, manterPendencia, resolverPendencia, usePendencia, type Pendencia,
 } from './pendencia'
 
 type Campo = 'valor' | 'data' | 'categoria' | 'meio'
@@ -25,26 +26,12 @@ export function NovoLancamentoPage() {
   const [erros, setErros] = useState<Partial<Record<Campo, string>>>({})
   const [falha, setFalha] = useState<string>()
   const formulario = useRef<HTMLFormElement>(null)
-  const botaoReenviar = useRef<HTMLButtonElement>(null)
-  const enviava = useRef(false)
+  /** Popup da situação não confirmada; fechado, o mesmo aviso fica na página. */
+  const [popupPendencia, setPopupPendencia] = useState(false)
   const [ativas, setAtivas] = useState<Categoria[]>()
   const [gerenciando, setGerenciando] = useState(false)
   const botaoCategorias = useRef<HTMLButtonElement>(null)
   const naoConfirmada = pendencia !== undefined && !enviando
-
-  function focar(campo: Campo) {
-    formulario.current?.querySelector<HTMLElement>(`[name="${campo}"]`)?.focus()
-  }
-
-  // O navegador tira o foco do que é desabilitado durante o envio; sem isto, o teclado volta ao início.
-  useEffect(() => {
-    if (enviava.current && !enviando) {
-      if (naoConfirmada) botaoReenviar.current?.focus()
-      else if (confirmado) focar('valor')
-      else formulario.current?.querySelector<HTMLElement>('[type="submit"]')?.focus()
-    }
-    enviava.current = enviando
-  }, [confirmado, enviando, naoConfirmada])
 
   // Só depois de o diálogo sair da página: enquanto ele está aberto, o resto não recebe foco.
   const abriuCategorias = useRef(false)
@@ -53,25 +40,43 @@ export function NovoLancamentoPage() {
     abriuCategorias.current = gerenciando
   }, [gerenciando])
 
+  /** Mantém o tipo escolhido: voltar para Entrada mudaria a cor da opção marcada. */
+  function limpar() {
+    const tipo = formulario.current?.querySelector<HTMLInputElement>('[name="tipo"]:checked')
+    formulario.current?.reset()
+    if (tipo) tipo.checked = true
+  }
+
+  function reenviar(envio: Pendencia) {
+    setPopupPendencia(false)
+    void enviar(envio, true)
+  }
+
   async function enviar(envio: Pendencia, reenvio: boolean) {
     setFalha(undefined)
     abrirPendencia(envio)
     try {
       confirmarPendencia(await api.registrar(envio.lancamento, envio.chave))
-      formulario.current?.reset()
+      limpar()
     } catch (erro) {
       // Num reenvio, uma recusa por acesso nada diz sobre o primeiro envio: a pendência continua.
       const semConclusao = erro instanceof SituacaoNaoConfirmada
         || (reenvio && erro instanceof ProblemaApi && [401, 403, 429].includes(erro.status))
-      if (semConclusao) manterPendencia(envio)
-      else resolverPendencia()
+      if (semConclusao) {
+        manterPendencia(envio)
+        setPopupPendencia(true)
+      } else resolverPendencia()
       if (!(erro instanceof SituacaoNaoConfirmada)) setFalha(mensagemDe(erro))
     }
   }
 
   function aoEnviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    if (enviando || pendencia) return
+    if (enviando) return
+    if (pendencia) {
+      setPopupPendencia(true)
+      return
+    }
     const dados = new FormData(evento.currentTarget)
     const texto = (nome: string) => String(dados.get(nome) ?? '').trim()
     const valor = lerValor(texto('valor'))
@@ -83,11 +88,7 @@ export function NovoLancamentoPage() {
     if (!texto('categoria')) novos.categoria = 'Escolha uma categoria.'
     if (!texto('meio')) novos.meio = 'Escolha um meio de pagamento.'
     setErros(novos)
-    const primeiro = (['valor', 'data', 'categoria', 'meio'] as const).find((c) => novos[c])
-    if (primeiro || !valor) {
-      if (primeiro) focar(primeiro)
-      return
-    }
+    if (!valor || Object.keys(novos).length > 0) return
 
     const lancamento: NovoLancamento = {
       type: texto('tipo') as Tipo,
@@ -110,18 +111,10 @@ export function NovoLancamentoPage() {
     'aria-describedby': erros[campo] ? `erro-${campo}` : undefined,
   })
   const mensagemErro = (campo: Campo) =>
-    erros[campo] && <span id={`erro-${campo}`} className="erro">{erros[campo]}</span>
+    erros[campo] && <span id={`erro-${campo}`} role="alert" className="erro">{erros[campo]}</span>
 
   return (
     <>
-      <p role="status" className={confirmado ? 'sucesso' : undefined}>
-        {confirmado && (
-          `${confirmado.type === 'ENTRADA' ? 'Entrada' : 'Saída'} de ${formatarMoeda(confirmado.amount)} `
-          + `registrada em ${formatarData(confirmado.transaction_date)}.`
-        )}
-      </p>
-      {falha && <p role="alert" className="aviso">{falha}</p>}
-
       {conferirRecentes && (
         <div role="alert" className="aviso">
           <p>
@@ -132,22 +125,18 @@ export function NovoLancamentoPage() {
         </div>
       )}
 
-      {naoConfirmada && (
+      {naoConfirmada && !popupPendencia && (
         <div role="alert" className="aviso">
-          <p>
-            <strong>Situação não confirmada.</strong> Não recebemos a resposta para{' '}
-            {pendencia.lancamento.type === 'ENTRADA' ? 'a entrada' : 'a saída'} de{' '}
-            {formatarMoeda(pendencia.lancamento.amount)}. Reenvie para confirmar; ela não será duplicada.
-          </p>
+          <p><strong>Situação não confirmada.</strong> {textoPendencia(pendencia)}</p>
           <div className="acoes">
-            <button ref={botaoReenviar} type="button" onClick={() => void enviar(pendencia, true)}>Reenviar</button>
+            <button type="button" onClick={() => reenviar(pendencia)}>Reenviar</button>
             <Link to="/lancamentos">Conferir lançamentos recentes</Link>
           </div>
         </div>
       )}
 
       <form ref={formulario} onSubmit={aoEnviar} noValidate className="formulario painel">
-        <fieldset disabled={enviando || naoConfirmada} className="campos">
+        <fieldset className="campos">
           <legend className="oculto">Dados do lançamento</legend>
           <fieldset className="opcoes">
             <legend>Tipo</legend>
@@ -200,11 +189,46 @@ export function NovoLancamentoPage() {
               <input name="descricao" maxLength={200} autoComplete="off" />
             </label>
           </div>
-          <button type="submit">{enviando ? 'Registrando…' : 'Registrar'}</button>
+          <button type="submit" aria-disabled={enviando}>{enviando ? 'Registrando…' : 'Registrar'}</button>
         </fieldset>
       </form>
+
+      {confirmado && (
+        <ResultadoDialog tom="sucesso" titulo="Lançamento registrado" aoFechar={dispensarConfirmacao}>
+          <p className={`quantia ${confirmado.type === 'ENTRADA' ? 'entrada-valor' : 'saida-valor'}`}>
+            {formatarMoeda(confirmado.amount)}
+          </p>
+          <p>
+            {confirmado.type === 'ENTRADA' ? 'Entrada' : 'Saída'} registrada em{' '}
+            {formatarData(confirmado.transaction_date)}
+          </p>
+          <p className="detalhe">{confirmado.category.name} · {confirmado.payment_method.description}</p>
+        </ResultadoDialog>
+      )}
+      {falha && !naoConfirmada && (
+        <ResultadoDialog tom="aviso" titulo="Lançamento não registrado" aoFechar={() => setFalha(undefined)}>
+          <p>{falha}</p>
+          <p className="detalhe">Os dados continuam no formulário.</p>
+        </ResultadoDialog>
+      )}
+      {naoConfirmada && popupPendencia && (
+        <ResultadoDialog
+          tom="aviso" titulo="Situação não confirmada" fechar="Fechar" aoFechar={() => setPopupPendencia(false)}
+          acoes={<>
+            <button type="button" onClick={() => reenviar(pendencia)}>Reenviar</button>
+            <Link to="/lancamentos">Conferir lançamentos recentes</Link>
+          </>}
+        >
+          {falha && <p>{falha}</p>}
+          <p>{textoPendencia(pendencia)}</p>
+        </ResultadoDialog>
+      )}
 
       {gerenciando && <CategoriasDialog aoMudar={setAtivas} aoFechar={() => setGerenciando(false)} />}
     </>
   )
 }
+
+const textoPendencia = ({ lancamento: l }: Pendencia) =>
+  `Não recebemos a resposta para ${l.type === 'ENTRADA' ? 'a entrada' : 'a saída'} de ${formatarMoeda(l.amount)}. `
+  + 'Reenvie para confirmar; ela não será duplicada.'

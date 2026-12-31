@@ -35,6 +35,14 @@ export async function preencher(page: Page, descricao: string, categoria = 'Vend
   await page.keyboard.press('Enter')
 }
 
+/** Espera o popup de sucesso e o fecha. */
+export async function confirmarRegistro(page: Page) {
+  const popup = page.getByRole('dialog', { name: 'Lançamento registrado' })
+  await expect(popup).toContainText(/R\$\s12,34(Entrada|Saída) registrada em/)
+  await popup.getByRole('button', { name: 'OK' }).press('Enter')
+  await expect(popup).toHaveCount(0)
+}
+
 const NORMAS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** WCAG 2.2 AA e nenhuma rolagem horizontal da página. */

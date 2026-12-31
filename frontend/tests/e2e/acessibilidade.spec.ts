@@ -44,11 +44,25 @@ for (const width of [360, 1280]) {
       await page.getByRole('button', { name: 'Registrar' }).click()
       await expect(page.getByRole('button', { name: 'Reenviar' })).toBeVisible()
       await verificar(page)
+
+      // Resposta simulada, para não gravar um lançamento a cada execução.
+      await page.route('**/v1/transactions', (rota) => rota.fulfill({
+        status: 201,
+        json: {
+          id: 'x', type: 'ENTRADA', amount: '10.00', transaction_date: '2026-01-02', status: 'LIQUIDADO',
+          category: { id: 'c', name: 'Vendas', active: true }, payment_method: { id: 'm', code: 'PIX', description: 'PIX' },
+        },
+      }))
+      await page.getByRole('button', { name: 'Reenviar' }).click()
+      await expect(page.getByRole('dialog', { name: 'Lançamento registrado' })).toBeVisible()
+      await verificar(page)
     })
 
     test('lançamentos recentes', async ({ page }) => {
       await entrar(page, 'gerente.a', '/lancamentos')
       await expect(page.getByRole('list', { name: 'Lançamentos recentes' })).toBeVisible()
+      // Só vêm os cartões que cabem: a página não rola na vertical.
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0)
       await verificar(page)
 
       await page.getByRole('button', { name: /^Estornar/ }).first().click()

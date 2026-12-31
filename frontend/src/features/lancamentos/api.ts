@@ -56,6 +56,6 @@ export const lancamentosApi = (http: HttpClient) => ({
   registrar: (novo: NovoLancamento, chave: string) => http.gravar<Lancamento>(`${BASE}/transactions`, novo, chave),
   estornar: (id: string, motivo: string, chave: string) =>
     http.gravar<Lancamento>(`${BASE}/transactions/${id}/reverse`, { reason: motivo }, chave),
-  recentes: (pagina: number) =>
-    http.obter<PaginaLancamentos>(`${BASE}/transactions`, { page: String(pagina), size: '20' }),
+  recentes: (pagina: number, tamanho: number) =>
+    http.obter<PaginaLancamentos>(`${BASE}/transactions`, { page: String(pagina), size: String(tamanho) }),
 })

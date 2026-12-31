@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { entrar, preencher, tabAte } from './apoio'
+import { confirmarRegistro, entrar, preencher, tabAte } from './apoio'
 
 /** Fechamento de hoje, em centavos. A primeira linha é o dia mais recente. */
 async function fechamento(page: Page) {
@@ -18,7 +18,7 @@ test('o lançamento registrado aparece no saldo em até 60 s, só com o teclado'
 
   await page.getByRole('link', { name: 'Novo lançamento' }).press('Enter')
   await preencher(page, `e2e ${crypto.randomUUID()}`)
-  await expect(page.getByText(/registrada em/)).toBeVisible()
+  await confirmarRegistro(page)
 
   await page.getByRole('link', { name: 'Relatórios' }).press('Enter')
   await expect(async () => {

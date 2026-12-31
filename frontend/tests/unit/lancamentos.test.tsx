@@ -9,6 +9,10 @@ import { ApiContext } from '../../src/shared/api/contexto'
 import { ProblemaApi, ServicoIndisponivel, SituacaoNaoConfirmada } from '../../src/shared/api/httpClient'
 import { diasAtras } from '../../src/shared/formato'
 
+// O jsdom não implementa o diálogo.
+HTMLDialogElement.prototype.showModal = function () { this.open = true }
+HTMLDialogElement.prototype.close = function () { this.open = false }
+
 const categoria = { id: 'c1', name: 'Vendas', active: true }
 const meio = { id: 'm1', code: 'PIX', description: 'Pix' }
 const gravado = {
@@ -61,22 +65,25 @@ const falhar = () => gravar.mockRejectedValueOnce(new SituacaoNaoConfirmada('k')
 test('registra, confirma e deixa pronto para o próximo', async () => {
   abrir()
   await preencherEEnviar()
-  expect(await screen.findByText(/Entrada de R\$\s150,00 registrada em 02\/01\/2026/)).toBeTruthy()
+  const popup = await screen.findByRole('dialog', { name: 'Lançamento registrado' })
+  expect(popup.textContent).toMatch(/R\$\s150,00Entrada registrada em 02\/01\/2026Vendas · Pix/)
   expect(gravar).toHaveBeenCalledExactlyOnceWith('/api/core/v1/transactions', {
     type: 'ENTRADA', amount: '150.00', transaction_date: diasAtras(0), category_id: 'c1', payment_method_id: 'm1',
   }, expect.stringMatching(/^[0-9a-f-]{36}$/))
   const valor = screen.getByLabelText<HTMLInputElement>('Valor (R$)')
   expect(valor.value).toBe('')
-  expect(document.activeElement).toBe(valor)
+  expect(document.activeElement).not.toBe(valor)
+  await userEvent.click(screen.getByRole('button', { name: 'OK' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(bloqueiaSaida()).toBe(false)
 })
 
-test('dados inválidos não são enviados, e o foco vai ao primeiro erro', async () => {
+test('dados inválidos não são enviados, e o foco não muda', async () => {
   abrir()
   await userEvent.type(await screen.findByLabelText('Valor (R$)'), '0')
   await userEvent.click(screen.getByRole('button', { name: 'Registrar' }))
   const valor = screen.getByLabelText('Valor (R$)')
-  expect(document.activeElement).toBe(valor)
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Registrar' }))
   expect(document.getElementById(valor.getAttribute('aria-describedby')!)!.textContent).toContain('maior que zero')
   expect(screen.getByText('Escolha uma categoria.')).toBeTruthy()
   expect(gravar).not.toHaveBeenCalled()
@@ -102,7 +109,8 @@ test('recusa da API mostra o motivo e mantém os dados', async () => {
   gravar.mockRejectedValueOnce(new ProblemaApi(422, 'Recusado', 'Categoria inativa.'))
   abrir()
   await preencherEEnviar()
-  expect(await screen.findByText('Categoria inativa.')).toBeTruthy()
+  expect((await screen.findByRole('dialog', { name: 'Lançamento não registrado' })).textContent).toContain('Categoria inativa.')
+  await userEvent.click(screen.getByRole('button', { name: 'OK' }))
   expect(screen.getByLabelText<HTMLInputElement>('Valor (R$)').value).toBe('150,00')
   expect(bloqueiaSaida()).toBe(false)
 })
@@ -111,10 +119,16 @@ test('sem confirmação, avisa ao sair e reenvia os mesmos dados com a mesma cha
   falhar()
   abrir()
   await preencherEEnviar()
-  const reenviar = await screen.findByRole('button', { name: 'Reenviar' })
-  await waitFor(() => expect(document.activeElement).toBe(reenviar))
+  await screen.findByRole('button', { name: 'Reenviar' })
+  // Fechar o popup não perde a pendência, e registrar de novo volta a mostrá-la.
+  await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByLabelText<HTMLInputElement>('Valor (R$)').matches(':disabled')).toBe(false)
+  await userEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+  expect(screen.getByRole('dialog', { name: 'Situação não confirmada' })).toBeTruthy()
+  expect(gravar).toHaveBeenCalledTimes(1)
   expect(bloqueiaSaida()).toBe(true)
-  await userEvent.click(reenviar)
+  await userEvent.click(screen.getByRole('button', { name: 'Reenviar' }))
   expect(await screen.findByText(/registrada em/)).toBeTruthy()
   expect(gravar.mock.calls[1]).toEqual(gravar.mock.calls[0])
   expect(bloqueiaSaida()).toBe(false)
@@ -204,7 +218,7 @@ test('recentes mostram tipo, situação e, só para o gerente, o autor', async (
   recentes = {
     items: [
       { ...gravado, status: 'ESTORNADO', description: 'Balcão' },
-      { ...gravado, id: 'l2', type: 'SAIDA', reversal_of_id: 'l1', reversal_reason: 'Valor errado' },
+      { ...gravado, id: 'l2', created_at: '2026-01-05T12:00:00Z', type: 'SAIDA', reversal_of_id: 'l1', reversal_reason: 'Valor errado' },
     ],
     has_next: false,
   }
@@ -212,6 +226,8 @@ test('recentes mostram tipo, situação e, só para o gerente, o autor', async (
   const itens = (await screen.findAllByRole('listitem')).map((i) => i.textContent)
   expect(itens[0]).toMatch(/Estornado.*Balcão.*maria.*Entrada R\$\s150,00/)
   expect(itens[1]).toMatch(/Estorno.*Motivo: Valor errado.*Saída/)
+  expect(itens[0]).toContain('registrado às 09:00')
+  expect(itens[1]).toContain('02/01/2026 maria registrado em 05/01, 09:00')
   cleanup()
   abrir('/lancamentos', 'OPERADOR')
   expect((await screen.findAllByRole('listitem'))[0]!.textContent).not.toContain('maria')
@@ -228,5 +244,48 @@ test('recentes: lista vazia, falha e páginas', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Mais antigos' }))
   expect(await screen.findByText('Página 2')).toBeTruthy()
-  expect(obter).toHaveBeenLastCalledWith('/api/core/v1/transactions', { page: '1', size: '20' })
+  // Tela de 768 px: cabem 10 cartões de 60 px, com 6 px entre eles e 80 px para a paginação.
+  expect(obter).toHaveBeenLastCalledWith('/api/core/v1/transactions', { page: '1', size: '10' })
+})
+
+test('recentes buscam só o que cabe, sem perder o trecho ao mudar o tamanho da tela', async () => {
+  const altura = window.innerHeight
+  const buscas = () => obter.mock.calls.filter(([c]) => c.endsWith('/transactions')).map(([, q]) => q)
+  const redimensionar = (px: number) => act(() => {
+    window.innerHeight = px
+    window.dispatchEvent(new Event('resize'))
+  })
+  try {
+    recentes = { items: [gravado], has_next: true }
+    abrir('/lancamentos', 'GERENTE')
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais antigos' }))
+    await screen.findByText('Página 2')
+    redimensionar(410)
+    expect(await screen.findByText('Página 3')).toBeTruthy()
+    expect(buscas().at(-1)).toEqual({ page: '2', size: '5' })
+
+    // Tela muito baixa: nunca menos de 3, e a página rola.
+    redimensionar(100)
+    await waitFor(() => expect(buscas().at(-1)).toEqual({ page: '3', size: '3' }))
+
+    // O teclado do celular encolhe a tela com o diálogo aberto; a lista não pode ser refeita.
+    await userEvent.click(await screen.findByRole('button', { name: /^Estornar/ }))
+    const antes = buscas().length
+    redimensionar(410)
+    await new Promise((r) => setTimeout(r, 300))
+    expect(buscas()).toHaveLength(antes)
+  } finally {
+    window.innerHeight = altura
+  }
+})
+
+test('texto que não cabe no cartão pode ser aberto', async () => {
+  const largura = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(500)
+  recentes = { items: [{ ...gravado, description: 'Texto longo' }], has_next: false }
+  abrir('/lancamentos')
+  const botao = await screen.findByRole('button', { name: /^Mais detalhes de Vendas/ })
+  expect(botao.getAttribute('aria-expanded')).toBe('false')
+  await userEvent.click(botao)
+  expect(screen.getByRole('button', { name: /^Menos detalhes/ }).getAttribute('aria-expanded')).toBe('true')
+  largura.mockRestore()
 })

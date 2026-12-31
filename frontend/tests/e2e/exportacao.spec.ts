@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { entrar, preencher, tabAte, verificar } from './apoio'
+import { confirmarRegistro, entrar, preencher, tabAte, verificar } from './apoio'
 
 test('gera e baixa o extrato filtrado só com o teclado', async ({ page }) => {
   test.setTimeout(100_000)
@@ -8,7 +8,7 @@ test('gera e baixa o extrato filtrado só com o teclado', async ({ page }) => {
   const descricao = `=e2e ${crypto.randomUUID()}`
   await entrar(page, 'gerente.a')
   await preencher(page, descricao)
-  await expect(page.getByText(/registrada em/)).toBeVisible()
+  await confirmarRegistro(page)
 
   await page.getByRole('link', { name: 'Relatórios' }).press('Enter')
   await expect(page.getByRole('table')).toBeVisible()
