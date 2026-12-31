@@ -265,8 +265,8 @@
 
 **Purpose**: provas de resiliência e desempenho, implantação e documentação
 
-- [ ] T111 [P] Criar as imagens dos serviços e do frontend, com Java 21 e usuário não root, em backend/Dockerfile e frontend/Dockerfile
-- [ ] T112 Adicionar os quatro serviços e o frontend ao ambiente em infra/docker-compose.yml
+- [x] T111 [P] Criar as imagens dos serviços e do frontend, com Java 21 e usuário não root, em backend/Dockerfile e frontend/Dockerfile
+- [x] T112 Adicionar os quatro serviços e o frontend ao ambiente em infra/docker-compose.yml
 - [ ] T113 Criar os manifestos dos workloads (Deployment, Service, ConfigMap, Secret de exemplo, probes, HPA e PDB) em infra/k8s/base/
 - [ ] T114 Criar o Ingress com TLS, limite de requisições e somente frontend e APIs expostos em infra/k8s/base/ingress.yaml
 - [ ] T115 Criar a variação para cluster local em infra/k8s/overlays/local/kustomization.yaml

@@ -1,6 +1,29 @@
 # Antes da primeira execução: infra/scripts/preparar-ambiente.sh
 # As portas ficam restritas à máquina local.
+# Só a infraestrutura:  docker compose -f infra/docker-compose.yml up -d --wait
+# Com as aplicações:    docker compose -f infra/docker-compose.yml --profile apps up -d --build --wait
 name: fluxo-caixa
+
+# As aplicações não gravam no próprio contêiner, só em /tmp, e não têm privilégios.
+x-app: &app
+  profiles: [apps]
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-tls: &tls
+  TLS_CERTIFICADO: file:/certs/servidor.crt
+  TLS_CHAVE: file:/certs/servidor.key
+  TLS_CA: file:/certs/ca.crt
+  # O emissor é o endereço visto pelo navegador; as chaves são buscadas pela rede interna.
+  IDP_EMISSOR: https://localhost:9443/realms/fluxo-caixa
+  APP_SEGURANCA_JWKSURI: https://keycloak:8443/realms/fluxo-caixa/protocol/openid-connect/certs
+
+x-certs: &certs
+  - ./certs/servidor.crt:/certs/servidor.crt:ro
+  - ./certs/servidor.key:/certs/servidor.key:ro
+  - ./certs/ca.crt:/certs/ca.crt:ro
 
 services:
   postgres:
@@ -119,6 +142,112 @@ services:
       interval: 5s
       timeout: 5s
       retries: 40
+
+  core-api:
+    <<: *app
+    image: fluxo-caixa/core-api
+    build: { context: ../backend, args: { MODULO: core-api } }
+    environment:
+      <<: *tls
+      CORE_API_DB_URL: jdbc:postgresql://postgres:5432/fluxo_caixa
+      CORE_API_DB_PASSWORD: ${CORE_API_DB_PASSWORD}
+      CORE_MIGRACAO_PASSWORD: ${CORE_MIGRACAO_PASSWORD}
+      # Inclui as empresas e categorias de desenvolvimento.
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/dev
+    ports: ["127.0.0.1:8443:8443"]
+    volumes: *certs
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      # A imagem não tem curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && read -r linha <&3 && [[ $$linha == *' 200'* ]]"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Sem porta publicada, para aceitar --scale producer-outbox-relay=2. Espera as migrations da core-api.
+  producer-outbox-relay:
+    <<: *app
+    image: fluxo-caixa/producer-outbox-relay
+    build: { context: ../backend, args: { MODULO: producer-outbox-relay } }
+    environment:
+      OUTBOX_RELAY_DB_URL: jdbc:postgresql://postgres:5432/fluxo_caixa
+      OUTBOX_RELAY_DB_PASSWORD: ${OUTBOX_RELAY_DB_PASSWORD}
+      OUTBOX_CDC_DB_PASSWORD: ${OUTBOX_CDC_DB_PASSWORD}
+      OUTBOX_TYPE: ${OUTBOX_TYPE:-SCHEDULE}
+      RABBITMQ_HOST: rabbitmq
+      OUTBOX_RELAY_RABBITMQ_PASSWORD: ${OUTBOX_RELAY_RABBITMQ_PASSWORD}
+    depends_on:
+      core-api: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    healthcheck:
+      # A imagem não tem curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9082 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && read -r linha <&3 && [[ $$linha == *' 200'* ]]"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  consumer-consolidation-data:
+    <<: *app
+    image: fluxo-caixa/consumer-consolidation-data
+    build: { context: ../backend, args: { MODULO: consumer-consolidation-data } }
+    environment:
+      CONSOLIDATION_MONGO_URI: mongodb://consolidation:${CONSOLIDATION_MONGO_PASSWORD}@mongo:27017/fluxo_caixa?replicaSet=rs0&serverSelectionTimeoutMS=3000&connectTimeoutMS=3000&socketTimeoutMS=10000
+      RABBITMQ_HOST: rabbitmq
+      CONSOLIDATION_RABBITMQ_PASSWORD: ${CONSOLIDATION_RABBITMQ_PASSWORD}
+    depends_on:
+      mongo: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    healthcheck:
+      # A imagem não tem curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9083 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && read -r linha <&3 && [[ $$linha == *' 200'* ]]"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  reports-api:
+    <<: *app
+    image: fluxo-caixa/reports-api
+    build: { context: ../backend, args: { MODULO: reports-api } }
+    environment:
+      <<: *tls
+      REPORTS_MONGO_URI: mongodb://reports:${REPORTS_MONGO_PASSWORD}@mongo:27017/fluxo_caixa?replicaSet=rs0&serverSelectionTimeoutMS=2000&connectTimeoutMS=2000&socketTimeoutMS=5000
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: fluxo-caixa-exportacoes
+      APP_ARMAZENAMENTO_USUARIO: minio
+      APP_ARMAZENAMENTO_SENHA: ${MINIO_ROOT_PASSWORD}
+      APP_ARMAZENAMENTO_CRIARBUCKET: "true"
+    ports: ["127.0.0.1:8444:8444"]
+    volumes: *certs
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    healthcheck:
+      # A imagem não tem curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9084 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && read -r linha <&3 && [[ $$linha == *' 200'* ]]"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Não depende das APIs: a tela abre e informa a indisponibilidade.
+  frontend:
+    <<: *app
+    image: fluxo-caixa/frontend
+    build: ../frontend
+    ports: ["127.0.0.1:5173:8443"]
+    volumes:
+      - ./certs/servidor.crt:/certs/servidor.crt:ro
+      - ./certs/servidor.key:/certs/servidor.key:ro
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./nginx/apis.conf:/etc/nginx/apis/apis.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--no-check-certificate", "-O", "/dev/null", "https://127.0.0.1:8443/"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   postgres-dados:

@@ -16,8 +16,13 @@ mock_provider "aws" {
   }
   mock_resource "aws_acm_certificate" {
     defaults = {
-      arn                       = "arn:aws:acm:sa-east-1:123456789012:certificate/abc"
-      domain_validation_options = []
+      arn = "arn:aws:acm:sa-east-1:123456789012:certificate/abc"
+      domain_validation_options = [{
+        domain_name           = "app.exemplo.com.br"
+        resource_record_name  = "_abc.app.exemplo.com.br."
+        resource_record_type  = "CNAME"
+        resource_record_value = "_def.acm-validations.aws."
+      }]
     }
   }
 }

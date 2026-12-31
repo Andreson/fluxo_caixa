@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
 
-- **Pronto:** ambiente local (`infra/`) e os quatro serviços Java, exceto JWE.
+- **Pronto:** ambiente local (`infra/`) e os quatro serviços Java, exceto JWE; imagens de todos no perfil `apps` do Compose.
 - **Pronto no `frontend/`:** todas as telas do MVP.
-- **Em andamento:** fase final (imagens, Kubernetes, testes de carga e falha, README).
+- **Em andamento:** fase final (Kubernetes, testes de carga e falha, README).
 
 - `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.
 - `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.
@@ -36,6 +36,10 @@ docker compose -f infra/docker-compose.yml up -d --wait
 infra/scripts/run-backend.sh                              # os quatro serviços; run-core-api.sh sobe só a core-api
 OUTBOX_TYPE=CDC infra/scripts/run-backend.sh              # outbox por CDC; o padrão é SCHEDULE
 
+# Sistema inteiro em contêineres, no lugar de run-backend.sh e do Vite (usa as mesmas portas); abre em https://localhost:5173
+docker compose -f infra/docker-compose.yml --profile apps up -d --build --wait
+docker compose -f infra/docker-compose.yml --profile apps rm -sf core-api producer-outbox-relay consumer-consolidation-data reports-api frontend
+
 mvn -f backend/pom.xml test                # unitários (*Test.java)
 mvn -f backend/pom.xml verify              # inclui integração (*IT.java, Testcontainers) e cobertura
 mvn -f backend/pom.xml verify -Popenapi    # regenera docs/openapi/{modulo}/swagger.yaml (feito pelo OpenApiIT)
@@ -53,6 +57,7 @@ PW_CHANNEL=chrome npm --prefix frontend run e2e   # usa o Chrome instalado; exig
 - Toda tela nova entra em `tests/e2e/acessibilidade.spec.ts` (WCAG 2.2 AA em 360 e 1280 px). O navegador só pode guardar indicadores, nunca dado financeiro (research D16 a D18).
 - Usuários de desenvolvimento: `infra/keycloak/README.md`. Swagger UI: `https://localhost:8443/api/core/swagger-ui/index.html` e `https://localhost:8444/api/reports/swagger-ui/index.html`. Saúde e métricas: portas internas 9081 (core), 9082 (relay), 9083 (consolidação) e 9084 (reports).
 - Os testes de integração usam contêineres reais com os usuários e permissões de `infra/`; nas APIs, estendem `IntegracaoBase`.
+- Recriar o contêiner do Keycloak (`docker compose down`) apaga os usuários que não estão no realm importado.
 - Os scripts `run-*.sh` executam os jars de `target/`: pare-os antes de rodar `verify`.
 - No MongoDB, datas de negócio são texto ISO (`yyyy-MM-dd`) e ids são texto; instantes são `Date`.
 
