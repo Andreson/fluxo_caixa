@@ -54,6 +54,88 @@ paths:
       summary: "Lista categorias (OPERADOR, GERENTE)"
       tags:
       - Cadastros
+    post:
+      operationId: createCategory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+          description: Categoria criada
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Requisição malformada
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Perfil sem permissão ou empresa inativa
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Nome já usado por categoria ativa ou inativa
+      summary: "Cria uma categoria (OPERADOR, GERENTE)"
+      tags:
+      - Cadastros
+  /v1/categories/{id}/deactivate:
+    post:
+      operationId: deactivateCategory
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Categoria inativa
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Identificador malformado
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Perfil sem permissão ou empresa inativa
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Categoria inexistente ou de outra empresa
+      summary: Inativa uma categoria; repetir não tem efeito
+      tags:
+      - Cadastros
   /v1/payment-methods:
     get:
       operationId: listPaymentMethods
@@ -201,6 +283,79 @@ paths:
       summary: "Registra um lançamento (OPERADOR, GERENTE)"
       tags:
       - Lançamentos
+  /v1/transactions/{id}/reverse:
+    post:
+      description: Cria um lançamento inverso na data de hoje; o original continua
+        somando no próprio dia.
+      operationId: reverseTransaction
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - description: "Única por empresa. Repetição igual devolve 200; com dados diferentes,\
+          \ 409."
+        in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 0
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReversalRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+          description: Repetição da mesma solicitação; devolve o estorno original
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+          description: Estorno registrado
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Requisição malformada ou sem motivo
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Somente o GERENTE pode estornar
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Lançamento inexistente ou de outra empresa
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Já estornado, é um estorno ou chave usada com outros dados"
+      summary: Estorna um lançamento pelo valor total (GERENTE)
+      tags:
+      - Lançamentos
 components:
   schemas:
     Category:
@@ -218,6 +373,19 @@ components:
       required:
       - active
       - id
+      - name
+    CategoryRequest:
+      type: object
+      description: Dados de uma nova categoria
+      properties:
+        name:
+          type: string
+          description: "Único por empresa, sem diferenciar maiúsculas"
+          example: Marketing
+          maxLength: 120
+          minLength: 0
+          pattern: "^[^\\x00-\\x1F\\x7F]*$"
+      required:
       - name
     PaymentMethod:
       type: object
@@ -257,6 +425,18 @@ components:
       - status
       - title
       - type
+    ReversalRequest:
+      type: object
+      description: Motivo do estorno
+      properties:
+        reason:
+          type: string
+          example: Valor digitado errado
+          maxLength: 200
+          minLength: 0
+          pattern: "^[^\\x00-\\x1F\\x7F]*$"
+      required:
+      - reason
     Transaction:
       type: object
       description: Lançamento registrado
@@ -345,13 +525,14 @@ components:
           example: Venda de balcão
           maxLength: 200
           minLength: 0
+          pattern: "^[^\\x00-\\x1F\\x7F]*$"
         payment_method_id:
           type: string
           format: uuid
         transaction_date:
           type: string
           format: date
-          description: "Dia do lançamento, no fuso da empresa"
+          description: "De hoje até 7 dias atrás, no fuso da empresa"
           example: 2026-12-30
         type:
           type: string

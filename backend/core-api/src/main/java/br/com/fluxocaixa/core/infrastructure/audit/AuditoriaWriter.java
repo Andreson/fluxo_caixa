@@ -18,6 +18,18 @@ public class AuditoriaWriter {
         gravar(empresaId, "lancamento_caixa", lancamentoId, "REGISTRO", usuario);
     }
 
+    public void lancamentoEstornado(UUID empresaId, UUID estornoId, String usuario) {
+        gravar(empresaId, "lancamento_caixa", estornoId, "ESTORNO", usuario);
+    }
+
+    public void categoriaCriada(UUID empresaId, UUID categoriaId, String usuario) {
+        gravar(empresaId, "categoria", categoriaId, "CRIACAO", usuario);
+    }
+
+    public void categoriaInativada(UUID empresaId, UUID categoriaId, String usuario) {
+        gravar(empresaId, "categoria", categoriaId, "INATIVACAO", usuario);
+    }
+
     public void acessoNegado(UUID empresaId, String usuario) {
         gravar(empresaId, "core-api", null, "ACESSO_NEGADO", usuario);
     }

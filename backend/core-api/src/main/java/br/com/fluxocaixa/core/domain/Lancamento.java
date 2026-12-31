@@ -10,6 +10,7 @@ public record Lancamento(
 
     private static final BigDecimal VALOR_MAXIMO = new BigDecimal("9999999999999.99");
     private static final int DESCRICAO_MAXIMA = 200;
+    private static final int DIAS_RETROATIVOS = 7;
 
     /** @param hoje dia corrente no fuso da empresa */
     public static Lancamento registrar(
@@ -46,13 +47,12 @@ public record Lancamento(
         return valor.setScale(2);
     }
 
-    // A US4 (T084) amplia a janela para 7 dias corridos.
     private static LocalDate validarData(LocalDate data, LocalDate hoje) {
         if (data.isAfter(hoje)) {
             throw new RegraNegocioException("data-invalida", "A data do lançamento não pode ser futura.");
         }
-        if (data.isBefore(hoje)) {
-            throw new RegraNegocioException("data-invalida", "A data do lançamento deve ser a de hoje.");
+        if (data.isBefore(hoje.minusDays(DIAS_RETROATIVOS))) {
+            throw new RegraNegocioException("data-invalida", "A data do lançamento deve ser de até 7 dias atrás.");
         }
         return data;
     }

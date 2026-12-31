@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
 
-- **Pronto:** ambiente local (`infra/`), `event-contracts` e, na `core-api`, registro e consulta de lançamentos, categorias e meios de pagamento (US1, backend).
+- **Pronto:** ambiente local (`infra/`), `event-contracts` e toda a `core-api`, exceto JWE: lançamentos (com 7 dias retroativos), estorno, categorias e meios de pagamento.
 - **Só estrutura:** `consumer-outbox-relay`, `consumer-consolidation-data`, `reports-api` (apenas POM; incluir o `spring-boot-maven-plugin` junto com a classe principal) e `frontend/`.
 
 - `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.

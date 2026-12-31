@@ -51,10 +51,10 @@ class IdempotenciaIT extends IntegracaoBase {
     }
 
     @Test
-    void reenvioAposAMeiaNoiteDevolveOOriginal() throws Exception {
+    void reenvioComDataJaForaDaJanelaDevolveOOriginal() throws Exception {
         String corpo = corpo("100.00", CATEGORIA_A);
         String id = id(mvc.perform(registrar(token, chave, corpo)).andReturn().getResponse(), 201);
-        doReturn(Instant.now().plus(Duration.ofDays(1))).when(relogio).instant();
+        doReturn(Instant.now().plus(Duration.ofDays(8))).when(relogio).instant();
 
         assertThat(id(mvc.perform(registrar(token, chave, corpo)).andReturn().getResponse(), 200)).isEqualTo(id);
         mvc.perform(registrar(token, novaChave(), corpo)).andExpect(status().is(422));

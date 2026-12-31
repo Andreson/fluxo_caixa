@@ -19,7 +19,7 @@ record TransactionRequest(
         @Pattern(regexp = "^[0-9]{1,13}(\\.[0-9]{1,2})?$", message = "deve ter até 13 dígitos e 2 casas decimais")
         String amount,
 
-        @Schema(description = "Dia do lançamento, no fuso da empresa", example = "2026-12-30")
+        @Schema(description = "De hoje até 7 dias atrás, no fuso da empresa", example = "2026-12-30")
         @JsonProperty("transaction_date") @NotNull LocalDate transactionDate,
 
         @JsonProperty("category_id") @NotNull UUID categoryId,
@@ -27,4 +27,5 @@ record TransactionRequest(
         @JsonProperty("payment_method_id") @NotNull UUID paymentMethodId,
 
         @Schema(description = "Opcional", example = "Venda de balcão")
-        @Size(max = 200) String description) {}
+        @Size(max = 200) @Pattern(regexp = TextoLivre.PADRAO, message = TextoLivre.MENSAGEM)
+        String description) {}

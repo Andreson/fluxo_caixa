@@ -65,6 +65,9 @@ class TransactionContractIT extends IntegracaoBase {
         mvc.perform(registrar(token, novaChave(),
                         corpo("10.00", CATEGORIA_A).replace("Venda de teste", "x".repeat(201))))
                 .andExpect(status().isBadRequest());
+        mvc.perform(registrar(token, novaChave(),
+                        corpo("10.00", CATEGORIA_A).replace("Venda de teste", "a\\u0000b")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -82,7 +85,7 @@ class TransactionContractIT extends IntegracaoBase {
     void regrasDeNegocioRecebem422() throws Exception {
         recusa422("valor-invalido", corpo("0", CATEGORIA_A));
         recusa422("data-invalida", corpo("10.00", CATEGORIA_A, hoje().plusDays(1)));
-        recusa422("data-invalida", corpo("10.00", CATEGORIA_A, hoje().minusDays(1)));
+        recusa422("data-invalida", corpo("10.00", CATEGORIA_A, hoje().minusDays(8)));
         recusa422("categoria-invalida", corpo("10.00", CATEGORIA_INATIVA));
         recusa422("categoria-invalida", corpo("10.00", CATEGORIA_B));
         recusa422("meio-pagamento-invalido",
@@ -139,7 +142,8 @@ class TransactionContractIT extends IntegracaoBase {
 
         for (String[] op : new String[][] {
             {"/v1/transactions", "post"}, {"/v1/transactions", "get"},
-            {"/v1/categories", "get"}, {"/v1/payment-methods", "get"}}) {
+            {"/v1/transactions/{id}/reverse", "post"}, {"/v1/categories", "post"},
+            {"/v1/categories/{id}/deactivate", "post"}, {"/v1/categories", "get"}, {"/v1/payment-methods", "get"}}) {
             Set<String> esperados = ((Map<String, Object>) no(contrato, "paths", op[0], op[1], "responses")).keySet();
             assertThat(((Map<String, Object>) no(gerado, "paths", op[0], op[1], "responses")).keySet())
                     .as("%s %s", op[1], op[0]).containsAll(esperados);

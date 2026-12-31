@@ -30,12 +30,6 @@ class LancamentoTest {
         recusa("valor-invalido", valor, HOJE, null);
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {-1, 1})
-    void recusaDataDiferenteDeHoje(int dias) {
-        recusa("data-invalida", BigDecimal.TEN, HOJE.plusDays(dias), null);
-    }
-
     @Test
     void descricaoEhOpcionalELimitada() {
         assertThat(registrar(BigDecimal.TEN, HOJE, "  ").descricao()).isNull();

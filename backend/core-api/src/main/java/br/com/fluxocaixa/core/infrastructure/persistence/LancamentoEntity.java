@@ -84,8 +84,8 @@ public class LancamentoEntity implements Persistable<UUID> {
 
     public LancamentoEntity(
             UUID id, UUID empresaId, long sequencia, Lancamento dados, CategoriaEntity categoria,
-            MeioPagamentoEntity meioPagamento, String chaveIdempotencia, String hashRequisicao,
-            Instant criadoEm, String criadoPor) {
+            MeioPagamentoEntity meioPagamento, UUID estornoDeId, String motivoEstorno,
+            String chaveIdempotencia, String hashRequisicao, Instant criadoEm, String criadoPor) {
         this.id = id;
         this.empresaId = empresaId;
         this.sequencia = sequencia;
@@ -96,11 +96,22 @@ public class LancamentoEntity implements Persistable<UUID> {
         this.descricao = dados.descricao();
         this.categoria = categoria;
         this.meioPagamento = meioPagamento;
+        this.estornoDeId = estornoDeId;
+        this.motivoEstorno = motivoEstorno;
         this.chaveIdempotencia = chaveIdempotencia;
         this.hashRequisicao = hashRequisicao;
         this.criadoEm = criadoEm;
         this.criadoPor = criadoPor;
         this.novo = true;
+    }
+
+    public Lancamento dados() {
+        return new Lancamento(tipo, status, valor, dataLancamento, descricao);
+    }
+
+    /** Única mudança permitida; as demais colunas não são atualizáveis. */
+    public void marcarEstornado() {
+        status = StatusLancamento.ESTORNADO;
     }
 
     @PostLoad

@@ -145,18 +145,18 @@
 
 ### Tests for User Story 3
 
-- [ ] T072 [P] [US3] Testar tipo inverso, valor total, motivo obrigatório e recusa de segundo estorno e de estorno de estorno em backend/core-api/src/test/java/br/com/fluxocaixa/core/domain/EstornoTest.java
-- [ ] T073 [P] [US3] Testar contrato, `403` para operador, `404` entre empresas, categoria inativa e dois gerentes simultâneos em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/EstornoIT.java
+- [x] T072 [P] [US3] Testar tipo inverso, valor total, motivo obrigatório e recusa de segundo estorno e de estorno de estorno em backend/core-api/src/test/java/br/com/fluxocaixa/core/domain/EstornoTest.java
+- [x] T073 [P] [US3] Testar contrato, `403` para operador, `404` entre empresas, categoria inativa e dois gerentes simultâneos em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/EstornoIT.java
 - [ ] T074 [P] [US3] Testar o estorno consolidado antes e depois do original em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/EstornoConsolidacaoIT.java
 
 ### Implementation for User Story 3
 
-- [ ] T075 [US3] Implementar o caso de uso em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/EstornarLancamento.java, conforme data-model.md: `lancamento_caixa.estorno_de_id`, `lancamento_caixa.motivo_estorno` e `lancamento_caixa.status`
-- [ ] T076 [US3] Implementar POST `/v1/transactions/{id}/reverse` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/ReversalController.java
+- [x] T075 [US3] Implementar o caso de uso em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/EstornarLancamento.java, conforme data-model.md: `lancamento_caixa.estorno_de_id`, `lancamento_caixa.motivo_estorno` e `lancamento_caixa.status`
+- [x] T076 [US3] Implementar POST `/v1/transactions/{id}/reverse` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/ReversalController.java
 - [ ] T077 [P] [US3] Marcar o original como estornado no extrato, em qualquer ordem de chegada, em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java
 - [ ] T078 [P] [US3] Adicionar a ação de estorno com motivo, visível só ao gerente, em frontend/src/features/lancamentos/EstornoDialog.tsx
 - [ ] T079 [US3] Testar o estorno no navegador em frontend/tests/e2e/estorno.spec.ts
-- [ ] T080 [US3] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml
+- [x] T080 [US3] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml
 
 **Checkpoint**: correções funcionam e o histórico permanece intacto.
 
@@ -170,13 +170,13 @@
 
 ### Tests for User Story 4
 
-- [ ] T081 [P] [US4] Testar limites de hoje, 7 e 8 dias atrás e data futura, em fusos diferentes e na virada do dia, em backend/core-api/src/test/java/br/com/fluxocaixa/core/domain/JanelaRetroativaTest.java
+- [x] T081 [P] [US4] Testar limites de hoje, 7 e 8 dias atrás e data futura, em fusos diferentes e na virada do dia, em backend/core-api/src/test/java/br/com/fluxocaixa/core/domain/JanelaRetroativaTest.java
 - [ ] T082 [P] [US4] Testar o recálculo do dia e dos seguintes, inclusive com dias sem movimento no intervalo, em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/RetroativoIT.java
 - [ ] T083 [P] [US4] Testar o aviso de saldo alterado e a lista de causadores em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/SaldoAlteradoIT.java
 
 ### Implementation for User Story 4
 
-- [ ] T084 [P] [US4] Liberar a janela de 7 dias em backend/core-api/src/main/java/br/com/fluxocaixa/core/domain/Lancamento.java, conforme data-model.md: `lancamento_caixa.data_lancamento`
+- [x] T084 [P] [US4] Liberar a janela de 7 dias em backend/core-api/src/main/java/br/com/fluxocaixa/core/domain/Lancamento.java, conforme data-model.md: `lancamento_caixa.data_lancamento`
 - [ ] T085 [P] [US4] Gravar `dataRegistro` e `retroativo` no extrato em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java
 - [ ] T086 [P] [US4] Derivar dias alterados e lançamentos causadores (D4) em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ConsultarSaldoDiario.java
 - [ ] T087 [P] [US4] Permitir a escolha da data em frontend/src/features/lancamentos/NovoLancamentoPage.tsx
@@ -243,14 +243,14 @@
 
 ### Tests for User Story 7
 
-- [ ] T106 [P] [US7] Testar nome repetido, inativação repetida, uso de categoria inativa e isolamento entre empresas em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/CategoriaIT.java
+- [x] T106 [P] [US7] Testar nome repetido, inativação repetida, uso de categoria inativa e isolamento entre empresas em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/CategoriaIT.java
 
 ### Implementation for User Story 7
 
-- [ ] T107 [US7] Implementar criação e inativação, com auditoria, em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/ManterCategorias.java, conforme data-model.md: `categoria.nome` e `categoria.empresa_id`
-- [ ] T108 [US7] Implementar POST `/v1/categories` e POST `/v1/categories/{id}/deactivate` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/CadastroController.java
+- [x] T107 [US7] Implementar criação e inativação, com auditoria, em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/ManterCategorias.java, conforme data-model.md: `categoria.nome` e `categoria.empresa_id`
+- [x] T108 [US7] Implementar POST `/v1/categories` e POST `/v1/categories/{id}/deactivate` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/CadastroController.java
 - [ ] T109 [US7] Adicionar criação e inativação à tela de novo lançamento em frontend/src/features/lancamentos/CategoriasDialog.tsx
-- [ ] T110 [US7] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml
+- [x] T110 [US7] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml
 
 **Checkpoint**: todas as histórias funcionam de forma independente.
 

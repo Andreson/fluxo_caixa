@@ -42,6 +42,34 @@
     {
       "key": "hoje",
       "value": ""
+    },
+    {
+      "key": "ha_3_dias",
+      "value": ""
+    },
+    {
+      "key": "ha_8_dias",
+      "value": ""
+    },
+    {
+      "key": "lancamento_id",
+      "value": ""
+    },
+    {
+      "key": "estorno_id",
+      "value": ""
+    },
+    {
+      "key": "chave_estorno",
+      "value": ""
+    },
+    {
+      "key": "nova_categoria_id",
+      "value": ""
+    },
+    {
+      "key": "nova_categoria_nome",
+      "value": ""
     }
   ],
   "event": [
@@ -50,8 +78,11 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "// Dia corrente em America/Sao_Paulo (UTC-3), como a API calcula.",
-          "pm.collectionVariables.set(\"hoje\", new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10));"
+          "// Dias em America/Sao_Paulo (UTC-3), como a API calcula.",
+          "const dia = atras => new Date(Date.now() - (3 + 24 * atras) * 60 * 60 * 1000).toISOString().slice(0, 10);",
+          "pm.collectionVariables.set(\"hoje\", dia(0));",
+          "pm.collectionVariables.set(\"ha_3_dias\", dia(3));",
+          "pm.collectionVariables.set(\"ha_8_dias\", dia(8));"
         ]
       }
     }
@@ -458,7 +489,511 @@
       ]
     },
     {
-      "name": "4. Erros esperados",
+      "name": "4. Data retroativa",
+      "item": [
+        {
+          "name": "Lançar há 3 dias (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"80.00\",\n  \"transaction_date\": \"{{ha_3_dias}}\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lançar há 8 dias (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"problema data-invalida\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:data-invalida\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"80.00\",\n  \"transaction_date\": \"{{ha_8_dias}}\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Estorno",
+      "item": [
+        {
+          "name": "Entrar como operador.a",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "postman"
+                },
+                {
+                  "key": "username",
+                  "value": "operador.a"
+                },
+                {
+                  "key": "password",
+                  "value": "operador.a-dev"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar para estornar (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"lancamento_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"80.00\",\n  \"transaction_date\": \"{{hoje}}\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Operador tenta estornar (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"problema acesso-negado\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:acesso-negado\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions/{{lancamento_id}}/reverse",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Valor digitado errado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Entrar como gerente.a",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "postman"
+                },
+                {
+                  "key": "username",
+                  "value": "gerente.a"
+                },
+                {
+                  "key": "password",
+                  "value": "gerente.a-dev"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gerente estorna (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"chave_estorno\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"estorno_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{chave_estorno}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions/{{lancamento_id}}/reverse",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Valor digitado errado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Repetir o mesmo estorno (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{chave_estorno}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions/{{lancamento_id}}/reverse",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Valor digitado errado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Estornar de novo, com outra chave (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"problema estorno-recusado\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:estorno-recusado\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions/{{lancamento_id}}/reverse",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Valor digitado errado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Estornar o estorno (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"problema estorno-recusado\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:estorno-recusado\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions/{{estorno_id}}/reverse",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Valor digitado errado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Manter categorias",
+      "item": [
+        {
+          "name": "Criar categoria (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"nova_categoria_nome\", \"Categoria \" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"nova_categoria_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{core_api}}/v1/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{nova_categoria_nome}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Repetir o nome (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"problema categoria-duplicada\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:categoria-duplicada\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{core_api}}/v1/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{nova_categoria_nome}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inativar (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{core_api}}/v1/categories/{{nova_categoria_id}}/deactivate"
+          }
+        },
+        {
+          "name": "Lançar em categoria inativa (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"problema categoria-invalida\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:categoria-invalida\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"80.00\",\n  \"transaction_date\": \"{{hoje}}\",\n  \"category_id\": \"{{nova_categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Erros esperados",
       "item": [
         {
           "name": "Valor zero (422)",

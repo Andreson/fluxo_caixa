@@ -1,7 +1,10 @@
 package br.com.fluxocaixa.core.api;
 
+import br.com.fluxocaixa.core.application.CategoriaDuplicadaException;
 import br.com.fluxocaixa.core.application.ChaveReutilizadaException;
+import br.com.fluxocaixa.core.application.NaoEncontradoException;
 import br.com.fluxocaixa.core.application.UsuarioAutenticado;
+import br.com.fluxocaixa.core.domain.EstornoRecusadoException;
 import br.com.fluxocaixa.core.domain.RegraNegocioException;
 import br.com.fluxocaixa.core.infrastructure.audit.AuditoriaWriter;
 import br.com.fluxocaixa.core.infrastructure.security.TokenClaims;
@@ -52,6 +55,21 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ResponseEntity<Object> chaveReutilizada(ChaveReutilizadaException e) {
         return problema(HttpStatus.CONFLICT, "chave-reutilizada", "Conflito de idempotência", e.getMessage());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> estornoRecusado(EstornoRecusadoException e) {
+        return problema(HttpStatus.CONFLICT, "estorno-recusado", "Estorno recusado", e.getMessage());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> categoriaDuplicada(CategoriaDuplicadaException e) {
+        return problema(HttpStatus.CONFLICT, "categoria-duplicada", "Categoria duplicada", e.getMessage());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> naoEncontrado(NaoEncontradoException e) {
+        return problema(HttpStatus.NOT_FOUND, "nao-encontrado", "Não encontrado", e.getMessage());
     }
 
     @ExceptionHandler

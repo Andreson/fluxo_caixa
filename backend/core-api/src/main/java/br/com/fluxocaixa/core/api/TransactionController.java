@@ -2,6 +2,7 @@ package br.com.fluxocaixa.core.api;
 
 import br.com.fluxocaixa.core.application.ListarLancamentosRecentes;
 import br.com.fluxocaixa.core.application.RegistrarLancamento;
+import br.com.fluxocaixa.core.application.ResultadoRegistro;
 import br.com.fluxocaixa.core.infrastructure.persistence.LancamentoEntity;
 import br.com.fluxocaixa.core.infrastructure.security.TokenClaims;
 import io.swagger.v3.oas.annotations.Operation;
@@ -71,7 +72,7 @@ class TransactionController {
             @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String idempotencyKey,
             @Valid @RequestBody TransactionRequest corpo,
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
-        RegistrarLancamento.Resultado resultado = registrar.executar(
+        ResultadoRegistro resultado = registrar.executar(
                 TokenClaims.usuario(token),
                 new RegistrarLancamento.Comando(
                         idempotencyKey, corpo.type(), new BigDecimal(corpo.amount()), corpo.transactionDate(),

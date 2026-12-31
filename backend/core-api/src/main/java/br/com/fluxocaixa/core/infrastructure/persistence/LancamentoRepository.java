@@ -14,6 +14,9 @@ public interface LancamentoRepository extends Repository<LancamentoEntity, UUID>
     LancamentoEntity save(LancamentoEntity lancamento);
 
     @EntityGraph(attributePaths = {"categoria", "meioPagamento"})
+    Optional<LancamentoEntity> findByIdAndEmpresaId(UUID id, UUID empresaId);
+
+    @EntityGraph(attributePaths = {"categoria", "meioPagamento"})
     Optional<LancamentoEntity> findByEmpresaIdAndChaveIdempotencia(UUID empresaId, String chaveIdempotencia);
 
     @EntityGraph(attributePaths = {"categoria", "meioPagamento"})
