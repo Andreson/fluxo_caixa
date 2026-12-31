@@ -1,15 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
-import { entrar } from './apoio'
-
-const NORMAS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-
-async function verificar(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(NORMAS).analyze()
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
-  const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-  expect(sobra, 'rolagem horizontal da página').toBeLessThanOrEqual(0)
-}
+import { expect, test } from '@playwright/test'
+import { entrar, verificar } from './apoio'
 
 for (const width of [360, 1280]) {
   test.describe(`${width} px`, () => {

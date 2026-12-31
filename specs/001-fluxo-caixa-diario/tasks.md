@@ -184,8 +184,8 @@
 - [x] T084 [P] [US4] Liberar a janela de 7 dias em backend/core-api/src/main/java/br/com/fluxocaixa/core/domain/model/Lancamento.java, conforme data-model.md: `lancamento_caixa.data_lancamento`
 - [X] T085 [P] [US4] Gravar `dataRegistro` e `retroativo` no extrato em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/usecases/ConsolidarLancamento.java
 - [X] T086 [P] [US4] Derivar dias alterados e lançamentos causadores (D4) em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/usecases/ConsultarSaldoDiario.java
-- [ ] T087 [P] [US4] Permitir a escolha da data em frontend/src/features/lancamentos/NovoLancamentoPage.tsx
-- [ ] T088 [P] [US4] Exibir o aviso de saldo alterado e suas causas em frontend/src/features/saldo/SaldoAlteradoAviso.tsx
+- [x] T087 [P] [US4] Permitir a escolha da data em frontend/src/features/lancamentos/NovoLancamentoPage.tsx
+- [x] T088 [P] [US4] Exibir o aviso de saldo alterado e suas causas em frontend/src/features/saldo/SaldoAlteradoAviso.tsx
 
 **Checkpoint**: esquecimentos podem ser lançados, e a mudança fica visível ao gerente.
 
@@ -200,14 +200,14 @@
 ### Tests for User Story 5
 
 - [X] T089 [P] [US5] Testar filtros combinados, ausência de saldo com filtro, semanas e meses incompletos e totais por categoria em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/FiltrosAgrupamentoIT.java
-- [ ] T090 [P] [US5] Testar filtros e agrupamento na tela em frontend/tests/unit/filtros-saldo.test.tsx
+- [x] T090 [P] [US5] Testar filtros e agrupamento na tela em frontend/tests/unit/filtros-saldo.test.tsx
 
 ### Implementation for User Story 5
 
 - [X] T091 [P] [US5] Implementar a consulta filtrada sobre `totais_diarios` em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/usecases/ConsultarTotaisFiltrados.java
 - [X] T092 [P] [US5] Implementar o agrupamento por semana e mês em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/domain/model/AgrupadorPeriodo.java
 - [X] T093 [US5] Adicionar filtros, `group_by` e GET `/v1/reports/by-category` em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/controllers/ReportController.java
-- [ ] T094 [US5] Adicionar filtros e agrupamento à tela em frontend/src/features/saldo/FiltrosSaldo.tsx
+- [x] T094 [US5] Adicionar filtros e agrupamento à tela em frontend/src/features/saldo/FiltrosSaldo.tsx
 - [X] T095 [US5] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
 
 **Checkpoint**: o gerente consegue explicar de onde vem o resultado.

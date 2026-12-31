@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -79,6 +79,22 @@ test('dados inválidos não são enviados, e o foco vai ao primeiro erro', async
   expect(document.getElementById(valor.getAttribute('aria-describedby')!)!.textContent).toContain('maior que zero')
   expect(screen.getByText('Escolha uma categoria.')).toBeTruthy()
   expect(gravar).not.toHaveBeenCalled()
+})
+
+test('aceita data de até 7 dias atrás e recusa as demais', async () => {
+  abrir()
+  const mudarData = (data: string) => fireEvent.change(screen.getByLabelText('Data'), { target: { value: data } })
+  await screen.findByLabelText('Data')
+  mudarData(diasAtras(8))
+  await preencherEEnviar()
+  expect(screen.getByText('Escolha uma data de hoje até 7 dias atrás.')).toBeTruthy()
+  mudarData(diasAtras(-1))
+  await userEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+  expect(gravar).not.toHaveBeenCalled()
+  mudarData(diasAtras(7))
+  await userEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+  await screen.findByText(/registrada em/)
+  expect(gravar.mock.calls[0]![1]).toMatchObject({ transaction_date: diasAtras(7) })
 })
 
 test('recusa da API mostra o motivo e mantém os dados', async () => {

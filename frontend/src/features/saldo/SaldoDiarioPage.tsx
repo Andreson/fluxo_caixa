@@ -1,77 +1,34 @@
-import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useConsulta, useHttp } from '../../shared/api/contexto'
-import { diasAtras, formatarAtualizacao, formatarData, formatarMoeda } from '../../shared/formato'
+import { diasAtras, formatarAtualizacao, formatarMoeda } from '../../shared/formato'
 import { Falha } from '../../shared/ui/Falha'
-import { saldoApi, type Atualidade, type ItemSaldo, type Periodo } from './api'
-
-const MAXIMO_DIAS = 90
-const UM_DIA_MS = 86_400_000
+import { formatarPeriodo, saldoApi, type Atualidade, type ConsultaSaldo, type RelatorioSaldo } from './api'
+import { FiltrosSaldo } from './FiltrosSaldo'
+import { SaldoAlteradoAviso } from './SaldoAlteradoAviso'
 
 export function SaldoDiarioPage() {
   const http = useHttp()
   const api = useMemo(() => saldoApi(http), [http])
-  const [periodo, setPeriodo] = useState<Periodo>(() => ({ de: diasAtras(7), ate: diasAtras(0) }))
-  const consulta = useConsulta(useCallback(() => api.diario(periodo), [api, periodo]))
+  const [filtros, setFiltros] = useState<ConsultaSaldo>(() => ({
+    de: diasAtras(7), ate: diasAtras(0), agrupar: 'DAY', tipo: '', categoria: '', meio: '',
+  }))
+  const consulta = useConsulta(useCallback(() => api.diario(filtros), [api, filtros]))
 
   return (
     <>
-      <FormularioPeriodo inicial={periodo} aoConsultar={setPeriodo} />
+      <FiltrosSaldo inicial={filtros} aoConsultar={setFiltros} />
       {consulta.estado === 'carregando' && <p role="status">Carregando…</p>}
       {consulta.estado === 'falhou' && <Falha mensagem={consulta.mensagem} aoRepetir={consulta.repetir} />}
       {consulta.estado === 'pronta' && (
         <>
           <Situacao atualidade={consulta.dados.freshness} />
-          <Tabela itens={consulta.dados.items} />
+          <SaldoAlteradoAviso relatorio={consulta.dados} />
+          {consulta.dados.filtered && <p>Com filtro, aparecem só os totais do recorte, sem saldo.</p>}
+          <Tabela relatorio={consulta.dados} agrupado={filtros.agrupar !== 'DAY'} />
         </>
       )}
     </>
   )
-}
-
-/** Um novo objeto a cada envio refaz a consulta mesmo com as datas iguais. */
-function FormularioPeriodo({ inicial, aoConsultar }: { inicial: Periodo; aoConsultar(p: Periodo): void }) {
-  const [de, setDe] = useState(inicial.de)
-  const [ate, setAte] = useState(inicial.ate)
-  const [erro, setErro] = useState<string>()
-  const campoDe = useRef<HTMLInputElement>(null)
-
-  const enviar = (evento: FormEvent) => {
-    evento.preventDefault()
-    const problema = validar({ de, ate })
-    setErro(problema)
-    if (problema) campoDe.current?.focus()
-    else aoConsultar({ de, ate })
-  }
-  const erroId = erro ? 'erro-periodo' : undefined
-
-  return (
-    <form className="periodo" aria-label="Período" noValidate onSubmit={enviar}>
-      <label>
-        De
-        <input
-          ref={campoDe} type="date" value={de} aria-invalid={!!erro} aria-describedby={erroId}
-          onChange={(e) => setDe(e.target.value)}
-        />
-      </label>
-      <label>
-        Até
-        <input
-          type="date" value={ate} aria-invalid={!!erro} aria-describedby={erroId}
-          onChange={(e) => setAte(e.target.value)}
-        />
-      </label>
-      <button type="submit">Consultar</button>
-      {erro && <p id="erro-periodo" role="alert" className="erro">{erro}</p>}
-    </form>
-  )
-}
-
-function validar({ de, ate }: Periodo): string | undefined {
-  if (!de || !ate) return 'Informe as duas datas.'
-  const dias = (Date.parse(ate) - Date.parse(de)) / UM_DIA_MS + 1
-  if (dias < 1) return 'A data inicial não pode ser depois da final.'
-  if (dias > MAXIMO_DIAS) return `Escolha um período de até ${MAXIMO_DIAS} dias.`
-  return undefined
 }
 
 function Situacao({ atualidade: { status, updated_until: ate, timezone } }: { atualidade: Atualidade }) {
@@ -84,29 +41,32 @@ function Situacao({ atualidade: { status, updated_until: ate, timezone } }: { at
   )
 }
 
-function Tabela({ itens }: { itens: ItemSaldo[] }) {
+function Tabela({ relatorio: { items, filtered }, agrupado }: { relatorio: RelatorioSaldo; agrupado: boolean }) {
   return (
     // Em telas estreitas a tabela rola aqui dentro; o foco permite rolar pelo teclado.
-    <div className="rolagem" role="region" aria-label="Saldo por dia" tabIndex={0}>
+    <div className="rolagem" role="region" aria-label={filtered ? 'Totais do filtro' : 'Saldo por período'} tabIndex={0}>
       <table>
         <thead>
           <tr>
-            <th scope="col">Dia</th>
-            <th scope="col">Abertura</th>
+            <th scope="col">{agrupado ? 'Período' : 'Dia'}</th>
+            {!filtered && <th scope="col">Abertura</th>}
             <th scope="col">Entradas</th>
             <th scope="col">Saídas</th>
-            <th scope="col">Fechamento</th>
+            <th scope="col">{filtered ? 'Resultado' : 'Fechamento'}</th>
             <th scope="col">Lançamentos</th>
           </tr>
         </thead>
         <tbody>
-          {itens.toReversed().map((i) => (
+          {items.toReversed().map((i) => (
             <tr key={i.period_start}>
-              <th scope="row">{formatarData(i.period_start)}</th>
-              <td><Quantia valor={i.opening_balance} /></td>
+              <th scope="row">
+                {formatarPeriodo(i)}
+                {i.changed_after_close && <span className="marca">Alterado</span>}
+              </th>
+              {!filtered && <td><Quantia valor={i.opening_balance} /></td>}
               <td><Quantia valor={i.total_credits} /></td>
               <td><Quantia valor={i.total_debits} /></td>
-              <td className="fechamento"><Quantia valor={i.closing_balance} /></td>
+              <td className="fechamento"><Quantia valor={filtered ? i.net : i.closing_balance} /></td>
               <td>{i.count}</td>
             </tr>
           ))}

@@ -76,7 +76,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .opcoes legend { margin-bottom: 0.375rem; font-weight: 600; }
 .opcoes label { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin-right: 1.5rem; }
 .opcoes input { width: 1.25rem; height: 1.25rem; accent-color: var(--destaque); }
-.campos input:not([type='radio']), .periodo input, dialog input, select {
+.campos input:not([type='radio']), .filtros input, dialog input, select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0 0.75rem;
@@ -86,7 +86,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   color: inherit;
   font: inherit;
 }
-.campos [aria-invalid='true'], dialog [aria-invalid='true'], .periodo [aria-invalid='true'] { border-color: #a11d1d; }
+.campos [aria-invalid='true'], dialog [aria-invalid='true'], .filtros [aria-invalid='true'] { border-color: #a11d1d; }
 .campos button { grid-column: 1 / -1; justify-self: start; }
 
 .lancamentos { margin: 0 0 1.25rem; padding: 0; border-top: 1px solid var(--linha); list-style: none; }
@@ -101,9 +101,19 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .entrada-valor { color: var(--destaque); }
 .saida-valor { color: #a11d1d; }
 
-.periodo { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem; margin-bottom: 1.25rem; }
-.periodo label { display: grid; flex: 0 1 11rem; gap: 0.375rem; font-weight: 600; }
-.periodo .erro { flex-basis: 100%; margin: 0; }
+.filtros { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); align-items: end; gap: 0.75rem 1rem; margin-bottom: 1.25rem; }
+.filtros label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; min-width: 0; font-weight: 600; }
+.filtros button[type='submit'] { justify-self: start; }
+.filtros .erro, .filtros .acoes { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 40rem) {
+  .filtros input, .filtros select { padding: 0 0.375rem; }
+  tbody .marca { display: block; width: fit-content; margin: 0.25rem 0 0; }
+}
+.aviso h2 { font-size: 1.0625rem; }
+.aviso ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+section.aviso { margin-bottom: 1.25rem; }
+section.aviso p { margin-bottom: 0.5rem; }
+summary { min-height: 1.5rem; font-weight: 600; cursor: pointer; }
 .rolagem { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; background: var(--superficie); font-variant-numeric: tabular-nums; }
 th, td { padding: 0.75rem; border-bottom: 1px solid var(--linha); text-align: right; white-space: nowrap; }

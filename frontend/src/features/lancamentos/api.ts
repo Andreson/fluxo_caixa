@@ -48,6 +48,8 @@ const BASE = '/api/core/v1'
 
 export const lancamentosApi = (http: HttpClient) => ({
   categoriasAtivas: () => http.obter<Categoria[]>(`${BASE}/categories`, { active: 'true' }),
+  /** Inclui as inativas, que ainda aparecem em lançamentos antigos. */
+  categorias: () => http.obter<Categoria[]>(`${BASE}/categories`),
   meiosPagamento: () => http.obter<MeioPagamento[]>(`${BASE}/payment-methods`),
   registrar: (novo: NovoLancamento, chave: string) => http.gravar<Lancamento>(`${BASE}/transactions`, novo, chave),
   estornar: (id: string, motivo: string, chave: string) =>
