@@ -44,7 +44,18 @@ for (const width of [360, 1280]) {
 
     test('saldo diário', async ({ page }) => {
       await entrar(page, 'gerente.a', '/saldo')
-      await expect(page.getByRole('heading', { name: 'Saldo diário' })).toBeVisible()
+      await expect(page.getByRole('table')).toBeVisible()
+      await verificar(page)
+
+      await page.getByLabel('De', { exact: true }).fill('')
+      await page.getByRole('button', { name: 'Consultar' }).click()
+      await expect(page.getByText('Informe as duas datas.')).toBeVisible()
+      await verificar(page)
+
+      await page.route('**/daily-balance**', (rota) => rota.abort())
+      await page.reload()
+      await page.getByRole('button', { name: 'Entrar' }).click()
+      await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible()
       await verificar(page)
     })
   })

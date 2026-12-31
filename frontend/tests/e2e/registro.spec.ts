@@ -1,29 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { entrar } from './apoio'
-
-/** Percorre com Tab até o campo, como faz quem não usa mouse. */
-async function tabAte(page: Page, papel: 'textbox' | 'combobox' | 'button', nome: string) {
-  const alvo = page.getByRole(papel, { name: nome })
-  for (let i = 0; i < 25; i++) {
-    if (await alvo.evaluate((e) => e === document.activeElement)) return
-    await page.keyboard.press('Tab')
-  }
-  throw new Error(`"${nome}" não é alcançado com Tab`)
-}
-
-async function preencher(page: Page, descricao: string) {
-  await expect(page.getByLabel('Valor (R$)')).toBeVisible()
-  await tabAte(page, 'textbox', 'Valor (R$)')
-  await page.keyboard.type('12,34')
-  await tabAte(page, 'combobox', 'Categoria')
-  await page.keyboard.type('Vendas')
-  await tabAte(page, 'combobox', 'Meio de pagamento')
-  await page.keyboard.type('Pix')
-  await tabAte(page, 'textbox', 'Descrição (opcional)')
-  await page.keyboard.type(descricao)
-  await tabAte(page, 'button', 'Registrar')
-  await page.keyboard.press('Enter')
-}
+import { expect, test } from '@playwright/test'
+import { entrar, preencher } from './apoio'
 
 test('registra só com o teclado e vê o lançamento nos recentes', async ({ page }) => {
   const descricao = `e2e ${crypto.randomUUID()}`

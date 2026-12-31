@@ -6,6 +6,7 @@ import { BrowserRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from '../../src/app/App'
 import { AuthProvider } from '../../src/auth/AuthProvider'
+import { ApiContext } from '../../src/shared/api/contexto'
 
 afterEach(cleanup)
 
@@ -26,7 +27,14 @@ function abrir(caminho: string, parcial: Partial<UserManager> = {}) {
   } as unknown as UserManager
   render(
     <StrictMode>
-      <BrowserRouter><AuthProvider oidc={oidc}><App /></AuthProvider></BrowserRouter>
+      <BrowserRouter>
+        <AuthProvider oidc={oidc}>
+          {/* Estes testes tratam só da sessão: as consultas das telas ficam pendentes. */}
+          <ApiContext value={{ obter: () => new Promise(() => {}), gravar: () => new Promise(() => {}) }}>
+            <App />
+          </ApiContext>
+        </AuthProvider>
+      </BrowserRouter>
     </StrictMode>,
   )
   return { oidc, expirar: () => act(() => expirar()) }

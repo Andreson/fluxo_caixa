@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
 
 - **Pronto:** ambiente local (`infra/`) e os quatro serviços Java, exceto JWE.
-- **Em andamento:** `frontend/`: login, novo lançamento e lançamentos recentes prontos; faltam saldo, estorno, exportação e manutenção de categorias.
+- **Em andamento:** `frontend/`: login, novo lançamento, lançamentos recentes e saldo diário prontos; faltam estorno, filtros e aviso de saldo alterado, exportação e manutenção de categorias.
 
 - `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.
 - `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.

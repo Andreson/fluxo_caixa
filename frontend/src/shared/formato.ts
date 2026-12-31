@@ -17,6 +17,14 @@ export function formatarData(iso: string): string {
 
 export const formatarDataHora = (instante: string) => dataHora.format(new Date(instante))
 
+/** @returns "HH:MM", com a data quando não for de hoje no fuso informado */
+export function formatarAtualizacao(instante: string, fuso: string, agora = new Date()): string {
+  const quando = new Date(instante)
+  const dia = (d: Date) => d.toLocaleDateString('pt-BR', { timeZone: fuso, dateStyle: 'short' })
+  const hora = quando.toLocaleTimeString('pt-BR', { timeZone: fuso, timeStyle: 'short' })
+  return dia(quando) === dia(agora) ? hora : `${hora} de ${dia(quando)}`
+}
+
 /** @returns a data de hoje menos `dias`, em ISO, no fuso do comerciante */
 export function diasAtras(dias: number, agora = new Date()): string {
   const data = new Date(`${diaIso.format(agora)}T00:00:00Z`)

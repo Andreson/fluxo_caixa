@@ -119,7 +119,7 @@
 - [X] T054 [P] [US2] Testar MongoDB fora do ar sem perda de mensagens e payload inválido na DLQ em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/FalhasConsumoIT.java
 - [X] T055 [P] [US2] Testar avanço da sequência contígua, lacunas e cálculo de `atualizadoAte` em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/domain/ControleConsolidacaoTest.java
 - [X] T056 [P] [US2] Testar contrato, dias sem movimento, limite de 90 dias, `INCOMPLETO`, cache e Redis fora do ar em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/DailyBalanceIT.java
-- [ ] T057 [P] [US2] Testar saldo, aviso de incompleto e relatório indisponível sem mostrar zero em frontend/tests/unit/saldo-diario.test.tsx
+- [x] T057 [P] [US2] Testar saldo, aviso de incompleto e relatório indisponível sem mostrar zero em frontend/tests/unit/saldo-diario.test.tsx
 
 ### Implementation for User Story 2
 
@@ -134,8 +134,8 @@
 - [X] T066 [US2] Implementar o cache de 10 s com retorno ao MongoDB em falha em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/cache/RelatorioCache.java
 - [X] T067 [US2] Implementar GET `/v1/reports/daily-balance`, por dia e sem filtros, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/controllers/ReportController.java
 - [X] T068 [US2] Implementar a auditoria de acessos negados da leitura em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/audit/AuditoriaLeituraWriter.java
-- [ ] T069 [US2] Implementar a tela de saldo com "atualizado até" e aviso de incompleto, abrindo com hoje e os 7 dias anteriores (FR-018), em frontend/src/features/saldo/SaldoDiarioPage.tsx
-- [ ] T070 [US2] Testar o fluxo de registro até o saldo no navegador em frontend/tests/e2e/registro-e-saldo.spec.ts
+- [x] T069 [US2] Implementar a tela de saldo com "atualizado até" e aviso de incompleto, abrindo com hoje e os 7 dias anteriores (FR-018), em frontend/src/features/saldo/SaldoDiarioPage.tsx
+- [x] T070 [US2] Testar o fluxo de registro até o saldo no navegador em frontend/tests/e2e/registro-e-saldo.spec.ts
 - [X] T071 [US2] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
 
 **Checkpoint**: primeiro fluxo completo, do registro ao saldo. É o MVP demonstrável.

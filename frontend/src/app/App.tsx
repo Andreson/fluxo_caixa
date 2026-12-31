@@ -6,6 +6,7 @@ import { EntradaPage } from '../features/entrada/EntradaPage'
 import { LancamentosRecentesPage } from '../features/lancamentos/LancamentosRecentesPage'
 import { NovoLancamentoPage } from '../features/lancamentos/NovoLancamentoPage'
 import { usePendencia } from '../features/lancamentos/pendencia'
+import { SaldoDiarioPage } from '../features/saldo/SaldoDiarioPage'
 
 const TODOS: Perfil[] = ['OPERADOR', 'GERENTE']
 
@@ -19,7 +20,7 @@ interface Tela {
 const TELAS: Tela[] = [
   { caminho: '/lancamentos/novo', titulo: 'Novo lançamento', perfis: TODOS, conteudo: <NovoLancamentoPage /> },
   { caminho: '/lancamentos', titulo: 'Lançamentos recentes', perfis: TODOS, conteudo: <LancamentosRecentesPage /> },
-  { caminho: '/saldo', titulo: 'Saldo diário', perfis: ['GERENTE'], conteudo: <EmConstrucao /> },
+  { caminho: '/saldo', titulo: 'Saldo diário', perfis: ['GERENTE'], conteudo: <SaldoDiarioPage /> },
 ]
 
 export function App() {
@@ -115,8 +116,4 @@ function Titulo({ children }: { children: string }) {
 
 function Carregando() {
   return <p role="status" className="carregando">Carregando…</p>
-}
-
-function EmConstrucao() {
-  return <p>Esta tela ainda não está disponível.</p>
 }
