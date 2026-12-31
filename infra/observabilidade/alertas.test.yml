@@ -1,0 +1,46 @@
+# docker run --rm --entrypoint promtool -v "$PWD/infra/observabilidade:/r:ro" prom/prometheus:v3.17.0 test rules /r/alertas.test.yml
+rule_files: [alertas.yml]
+evaluation_interval: 15s
+tests:
+  - name: tudo normal
+    interval: 15s
+    input_series:
+      - { series: 'consolidacao_atraso_seconds_max', values: '2x40' }
+      - { series: 'outbox_pendentes{pod="a"}', values: '40x40' }
+      - { series: 'outbox_espera_seconds{pod="a"}', values: '1x40' }
+      - { series: 'outbox_falhos{pod="a"}', values: '0x40' }
+      - { series: 'rabbitmq_detailed_queue_messages{queue="consolidation.transactions.q"}', values: '0 9 0 4 0 7 0 0x33' }
+      - { series: 'rabbitmq_detailed_queue_messages{queue="consolidation.transactions.dlq"}', values: '0x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS)', eval_time: 9m, exp_samples: [] }
+
+  - name: consolidação parada, com a fila crescendo e sem métrica do consumidor
+    interval: 15s
+    input_series:
+      - { series: 'outbox_pendentes{pod="a"}', values: '0x40' }
+      - { series: 'rabbitmq_detailed_queue_messages{queue="consolidation.transactions.q"}', values: '0+30x40' }
+    promql_expr_test:
+      - { expr: 'count by (alertname) (ALERTS{alertstate="firing"})', eval_time: 5m, exp_samples: [{ labels: '{alertname="FilaDeConsolidacaoParada"}', value: 1 }] }
+
+  - name: atraso, outbox preso, evento com falha e DLQ
+    interval: 15s
+    input_series:
+      - { series: 'consolidacao_atraso_seconds_max', values: '90x40' }
+      - { series: 'outbox_pendentes{pod="a"}', values: '12x40' }
+      - { series: 'outbox_espera_seconds{pod="a"}', values: '120x40' }
+      - { series: 'outbox_espera_seconds{pod="b"}', values: '120x40' }
+      - { series: 'outbox_falhos{pod="a"}', values: '1x40' }
+      - { series: 'rabbitmq_detailed_queue_messages{queue="consolidation.transactions.dlq"}', values: '3x40' }
+    promql_expr_test:
+      - expr: 'count by (alertname) (ALERTS{alertstate="firing"})'
+        eval_time: 5m
+        exp_samples:
+          - { labels: '{alertname="ConsolidacaoAtrasada"}', value: 1 }
+          - { labels: '{alertname="OutboxPendente"}', value: 1 }
+          - { labels: '{alertname="OutboxComFalha"}', value: 1 }
+          - { labels: '{alertname="MensagensNaDlq"}', value: 1 }
+
+  - name: relay fora do ar
+    interval: 15s
+    promql_expr_test:
+      - { expr: 'count by (alertname) (ALERTS{alertstate="firing"})', eval_time: 5m, exp_samples: [{ labels: '{alertname="RelaySemMetricas"}', value: 1 }] }

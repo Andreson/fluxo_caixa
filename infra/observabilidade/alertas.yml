@@ -1,0 +1,53 @@
+# Regras para o Prometheus. Coletar: porta de gestão dos quatro serviços (/actuator/prometheus) e, do RabbitMQ,
+# :15692/metrics/detailed?family=queue_coarse_metrics. Testes: alertas.test.yml.
+groups:
+  - name: fluxo-caixa
+    rules:
+      # Meta: 95% dos lançamentos no saldo em até 60 s (NFR-004).
+      - alert: ConsolidacaoAtrasada
+        expr: max(consolidacao_atraso_seconds_max) > 60
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: Lançamentos levam mais de 60 s para chegar ao saldo
+          acao: Verificar CPU e réplicas de consumer-consolidation-data e o tempo de resposta do MongoDB.
+
+      # Cobre a consolidação parada, quando ela não emite métrica nenhuma.
+      - alert: FilaDeConsolidacaoParada
+        expr: max by (queue) (min_over_time(rabbitmq_detailed_queue_messages{queue="consolidation.transactions.q"}[2m])) > 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: A fila de consolidação não esvazia; os relatórios estão incompletos
+          acao: Verificar se consumer-consolidation-data e o MongoDB estão no ar. O registro não é afetado.
+
+      # Todas as réplicas do relay informam o mesmo valor; por isso max. A quantidade não serve: com movimento, sempre há pendentes.
+      - alert: OutboxPendente
+        expr: max(outbox_espera_seconds) > 60
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: Há um evento sem publicar há mais de 60 s
+          acao: Verificar o RabbitMQ e os logs de producer-outbox-relay. Nada se perde; eles serão reenviados.
+
+      - alert: RelaySemMetricas
+        expr: absent(outbox_pendentes)
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: Nenhuma réplica de producer-outbox-relay responde
+          acao: Verificar o serviço. Os eventos ficam guardados no PostgreSQL.
+
+      - alert: OutboxComFalha
+        expr: max(outbox_falhos) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: Eventos de tipo desconhecido exigem correção manual
+          acao: Procurar "marcados como FAILED" nos logs do relay; o relatório da empresa fica incompleto até a correção.
+
+      - alert: MensagensNaDlq
+        expr: max by (queue) (rabbitmq_detailed_queue_messages{queue="consolidation.transactions.dlq"}) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: Lançamentos falharam 5 vezes e estão fora do saldo
+          acao: Corrigir a causa indicada nos logs da consolidação e executar infra/scripts/reprocessar-dlq.sh.

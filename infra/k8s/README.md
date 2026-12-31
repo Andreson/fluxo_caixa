@@ -20,6 +20,8 @@ python3 infra/scripts/test_k8s.py                                 # testa os man
 Depois de reconstruir uma imagem com o cluster no ar, reinicie o serviço:
 `kubectl --context kind-fluxo-caixa -n fluxo-caixa rollout restart deployment/core-api`.
 
+Para desligar o cache dos relatórios: `kubectl --context kind-fluxo-caixa -n fluxo-caixa set env deployment/reports-api CACHE_HABILITADO=false`.
+
 No cluster local há uma réplica por serviço (duas do relay) e não há HPA, que depende do servidor de métricas.
 
 ## Antes de usar na AWS
