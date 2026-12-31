@@ -28,6 +28,14 @@ class UmWorkflowPorConteinerTest(unittest.TestCase):
                 self.assertEqual(re.findall(r"^      (?:app|servico): (.+)$", texto, re.M), [nome])
                 self.assertIn("secrets: inherit", texto)
 
+    def test_imagem_do_ghcr_com_login_e_novas_tentativas(self):
+        base = (PASTA / "_ecs-app.yml").read_text()
+        for comando in ("entrar_no_ghcr\n", 'docker manifest inspect "$origem"', 'docker pull -q "$origem"', 'docker push -q "$destino"'):
+            self.assertIn(f"tentar {comando}", base)
+        # O workflow chamado não pode ter mais permissões que o chamador.
+        for texto in (base, *(DEPLOYS[app] for app in ecs.APPS)):
+            self.assertIn("packages: read", texto)
+
     def test_nenhum_workflow_oferece_escolha_ou_lote(self):
         for nome, texto in DEPLOYS.items():
             with self.subTest(nome):

@@ -12,7 +12,7 @@ permissions: {}
 
 jobs:
   reports-api:
-    permissions: { contents: read, id-token: write }
+    permissions: { contents: read, id-token: write, packages: read }
     uses: ./.github/workflows/_ecs-app.yml
     # Sem isto, o workflow chamado não recebe os segredos do ambiente aws.
     secrets: inherit

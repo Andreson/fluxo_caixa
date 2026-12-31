@@ -20,7 +20,7 @@ jobs:
     concurrency: { group: "deploy-ecs-${{ inputs.app }}", cancel-in-progress: false }
     # A role da AWS só aceita este ambiente. Restrinja-o à main e exija aprovação.
     environment: aws
-    permissions: { contents: read, id-token: write }
+    permissions: { contents: read, id-token: write, packages: read }
     env:
       APP: ${{ inputs.app }}
       VERSAO: ${{ inputs.versao }}
@@ -53,19 +53,31 @@ jobs:
           role-duration-seconds: 7200
           mask-aws-account-id: true
       - name: Copiar para o ECR a imagem já testada
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
+          # O GHCR às vezes nega um acesso válido, sobretudo o anônimo e com vários deploys ao mesmo tempo.
+          tentar() {
+            for espera in 5 15 30 0; do
+              "$@" && return 0
+              [ "$espera" = 0 ] || { echo "Nova tentativa em ${espera}s"; sleep "$espera"; }
+            done
+            return 1
+          }
+          entrar_no_ghcr() { docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"; }
+          tentar entrar_no_ghcr
           origem="ghcr.io/${GITHUB_REPOSITORY,,}/$APP:$COMMIT"
           # O CI só publica no GHCR o que passou em todos os testes.
-          docker manifest inspect "$origem" > /dev/null || { echo "::error::$APP: o CI ainda não aprovou o commit $COMMIT"; exit 1; }
+          tentar docker manifest inspect "$origem" > /dev/null || { echo "::error::$APP: sem acesso à imagem do commit $COMMIT no GHCR. Confira se o CI dele passou; se passou, rode de novo."; exit 1; }
           # O frontend leva o endereço do login e é construído a seguir.
           [ "$APP" != frontend ] || exit 0
           destino="$(jq -er --arg app "$APP" '.apps[$app].REPOSITORIO' infra/ecs/saidas.json):$COMMIT"
           aws ecr get-login-password --region "$REGIAO" | docker login --username AWS --password-stdin "${destino%%/*}"
           # A etiqueta do ECR não pode ser regravada.
           if docker manifest inspect "$destino" > /dev/null 2>&1; then exit 0; fi
-          docker pull -q "$origem"
+          tentar docker pull -q "$origem"
           docker tag "$origem" "$destino"
-          docker push -q "$destino"
+          tentar docker push -q "$destino"
       - name: Construir o frontend
         if: inputs.app == 'frontend'
         run: python3 infra/scripts/ecs.py imagens "$APP" --versao "$COMMIT"
