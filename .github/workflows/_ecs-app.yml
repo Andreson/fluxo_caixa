@@ -68,8 +68,8 @@ jobs:
           docker push -q "$destino"
       - name: Construir o frontend
         if: inputs.app == 'frontend'
-        run: python3 infra/scripts/ecs.py imagens --versao "$COMMIT" "$APP"
+        run: python3 infra/scripts/ecs.py imagens "$APP" --versao "$COMMIT"
       - name: Implantar e esperar; se falhar, o ECS volta à versão anterior
         run: |
-          python3 infra/scripts/ecs.py deploy --versao "$COMMIT" "$APP"
+          python3 infra/scripts/ecs.py deploy "$APP" --versao "$COMMIT"
           echo "Implantado no ECS: \`$APP\`, versão \`$COMMIT\`" >> "$GITHUB_STEP_SUMMARY"

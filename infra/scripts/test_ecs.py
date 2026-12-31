@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import re
+import shlex
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -191,6 +192,20 @@ class DeployTest(unittest.TestCase):
         with self.assertRaisesRegex(ecs.Falha, "frontend"):
             self.rodar(simulada, ecs.deploy, AMBIENTE, "frontend", VERSAO)
         self.assertEqual({a for a, _ in simulada.chamadas}, {"describe-images"})
+
+    def test_comandos_do_workflow_sao_aceitos_em_qualquer_ordem(self):
+        base = (ecs.RAIZ / ".github/workflows/_ecs-app.yml").read_text()
+        comandos = re.findall(r"scripts/ecs\.py (.+)$", base, re.M)
+        self.assertEqual(len(comandos), 2)
+        for comando in [*comandos, 'deploy --versao "$COMMIT" "$APP"']:
+            argumentos = shlex.split(comando.replace("$COMMIT", VERSAO).replace("$APP", "core-api"))
+            with self.subTest(comando), mock.patch.dict("os.environ", {"GITHUB_ACTIONS": "true"}), \
+                    mock.patch("sys.argv", ["ecs.py", *argumentos]), mock.patch.object(ecs, "ler_plataforma"), \
+                    mock.patch.object(ecs, "ler_ambiente"), mock.patch.object(ecs, "enviar_imagem") as imagem, \
+                    mock.patch.object(ecs, "deploy") as deploy:
+                ecs.main()
+                chamada = imagem if argumentos[0] == "imagens" else deploy
+                self.assertEqual(chamada.call_args.args[2:], ("core-api", VERSAO))
 
     def test_deploy_de_um_so_conteiner_por_vez(self):
         for argumentos in (["deploy"], ["deploy", "core-api", "reports-api"], ["imagens"], ["imagens", *ecs.APPS]):

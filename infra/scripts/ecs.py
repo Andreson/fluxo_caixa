@@ -404,7 +404,8 @@ def main():
     leitor.add_argument("--versao", help="commit completo")
     leitor.add_argument("--renovar-tls", action="store_true")
     leitor.add_argument("--dados", action="store_true", help="gera as senhas dos serviços de infra/ecs/dados")
-    opcoes = leitor.parse_args()
+    # O Python 3.12, do GitHub Actions, só assim aceita a aplicação depois de uma opção.
+    opcoes = leitor.parse_intermixed_args()
     if set(opcoes.apps) - set(APPS):
         leitor.error(f"apps válidas: {', '.join(APPS)}")
     if opcoes.acao in ("imagens", "deploy") and len(opcoes.apps) != 1:
