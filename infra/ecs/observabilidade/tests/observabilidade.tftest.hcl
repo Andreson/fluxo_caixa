@@ -133,6 +133,13 @@ run "dashboards_e_filtros_de_log_validos" {
     error_message = "Os 3 dashboards devem conter JSON válido apontando para us-east-2 e FluxoCaixa/Aplicacao."
   }
   assert {
+    condition = alltrue(flatten([
+      for w in jsondecode(aws_cloudwatch_dashboard.infraestrutura.dashboard_body).widgets :
+      w.type == "metric" ? [for m in w.properties.metrics : !can(tostring(m))] : []
+    ]))
+    error_message = "Cada entrada de metrics no dashboard infraestrutura deve ser uma lista (evitar flatten recursivo)."
+  }
+  assert {
     condition     = length(aws_cloudwatch_log_metric_filter.erros_log) == 4 && aws_cloudwatch_log_metric_filter.adot_erros.name != ""
     error_message = "Devem existir 5 metric filters (4 apps Java + ADOT)."
   }

@@ -454,12 +454,12 @@ resource "aws_cloudwatch_dashboard" "infraestrutura" {
           stacked = false
           period  = 60
           stat    = "Average"
-          metrics = flatten([
+          metrics = concat([
             for svc in ["core-api", "producer-outbox-relay", "consumer-consolidation-data", "reports-api", "adot-collector"] : [
               ["ECS/ContainerInsights", "CpuUtilized", "ClusterName", local.nome, "ServiceName", svc, { label = "${svc} used" }],
               ["ECS/ContainerInsights", "CpuReserved", "ClusterName", local.nome, "ServiceName", svc, { label = "${svc} reserved" }],
             ]
-          ])
+          ]...)
         }
       },
       {
@@ -475,12 +475,12 @@ resource "aws_cloudwatch_dashboard" "infraestrutura" {
           stacked = false
           period  = 60
           stat    = "Average"
-          metrics = flatten([
+          metrics = concat([
             for svc in ["core-api", "producer-outbox-relay", "consumer-consolidation-data", "reports-api", "adot-collector"] : [
               ["ECS/ContainerInsights", "MemoryUtilized", "ClusterName", local.nome, "ServiceName", svc, { label = "${svc} used" }],
               ["ECS/ContainerInsights", "MemoryReserved", "ClusterName", local.nome, "ServiceName", svc, { label = "${svc} reserved" }],
             ]
-          ])
+          ]...)
         }
       },
       {
@@ -496,12 +496,12 @@ resource "aws_cloudwatch_dashboard" "infraestrutura" {
           stacked = false
           period  = 60
           stat    = "Average"
-          metrics = flatten([
+          metrics = concat([
             for app in local.apps_java : [
               [var.namespace_metricas, "jvm_memory_used_bytes", "application", app, "area", "heap", { label = "${app} used" }],
               [var.namespace_metricas, "jvm_memory_max_bytes", "application", app, "area", "heap", { label = "${app} max" }],
             ]
-          ])
+          ]...)
         }
       },
       {
@@ -516,13 +516,13 @@ resource "aws_cloudwatch_dashboard" "infraestrutura" {
           view    = "timeSeries"
           stacked = false
           period  = 60
-          metrics = flatten([
+          metrics = concat([
             for app in local.apps_java : [
               [var.namespace_metricas, "jvm_gc_pause_seconds_max", "application", app, { label = "${app} gc max (s)", stat = "Maximum" }],
               [var.namespace_metricas, "jvm_threads_live_threads", "application", app, { label = "${app} threads", stat = "Average" }],
               [var.namespace_metricas, "process_cpu_usage", "application", app, { label = "${app} proc cpu", stat = "Average" }],
             ]
-          ])
+          ]...)
         }
       },
       {
@@ -538,13 +538,13 @@ resource "aws_cloudwatch_dashboard" "infraestrutura" {
           stacked = false
           period  = 60
           stat    = "Maximum"
-          metrics = flatten([
+          metrics = concat([
             for app in ["core-api", "producer-outbox-relay"] : [
               [var.namespace_metricas, "hikaricp_connections_active", "application", app, { label = "${app} active" }],
               [var.namespace_metricas, "hikaricp_connections_pending", "application", app, { label = "${app} pending" }],
               [var.namespace_metricas, "hikaricp_connections_max", "application", app, { label = "${app} max" }],
             ]
-          ])
+          ]...)
         }
       },
       {

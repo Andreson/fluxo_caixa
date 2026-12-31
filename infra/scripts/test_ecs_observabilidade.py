@@ -186,6 +186,7 @@ class EcsObservabilidadeTest(unittest.TestCase):
         seletores = re.findall(r"-\s+'(\^[^']+\$)'", tpl)
         alarmes_tf = (RAIZ_OBS / "alarmes.tf").read_text(encoding="utf-8")
         dashboards_tf = (RAIZ_OBS / "dashboards.tf").read_text(encoding="utf-8")
+        self.assertNotIn("metrics = flatten(", dashboards_tf)
 
         metricas_alarmes = set(re.findall(
             r'metric_name\s*=\s*"([^"]+)"\s*\n\s*namespace\s*=\s*var\.namespace_metricas',
