@@ -30,7 +30,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const abrir = () => render(
-  <ApiContext value={{ obter: obter as HttpClient['obter'], gravar: vi.fn() }}><SaldoDiarioPage /></ApiContext>)
+  <ApiContext value={{ obter: obter as HttpClient['obter'], gravar: vi.fn(), executar: vi.fn(), baixar: vi.fn() }}><SaldoDiarioPage /></ApiContext>)
 const escolher = (campo: string, opcao: string) => userEvent.selectOptions(screen.getByLabelText(campo), opcao)
 const consultar = () => userEvent.click(screen.getByRole('button', { name: 'Consultar' }))
 const colunas = async () => within(await screen.findByRole('table')).getAllByRole('columnheader').map((c) => c.textContent)

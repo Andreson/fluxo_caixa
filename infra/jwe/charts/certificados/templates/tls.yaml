@@ -1,0 +1,58 @@
+# CA interna: a chave dela fica no namespace cert-manager, longe dos serviços.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: {{ .Values.prefixo }}-autoassinado
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .Values.prefixo }}-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: {{ .Values.prefixo }} CA interna
+  secretName: {{ .Values.prefixo }}-ca
+  duration: 43800h # 5 anos
+  renewBefore: 8760h # 1 ano
+  privateKey:
+    algorithm: RSA
+    size: 3072
+    rotationPolicy: Always
+  issuerRef:
+    name: {{ .Values.prefixo }}-autoassinado
+    kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: {{ .Values.prefixo }}-ca
+spec:
+  ca:
+    secretName: {{ .Values.prefixo }}-ca
+{{- range .Values.servicosTls }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ . }}-tls
+spec:
+  secretName: {{ . }}-tls
+  duration: 2160h # 90 dias
+  renewBefore: 720h # 30 dias
+  dnsNames:
+    - {{ . }}
+    - {{ . }}.{{ $.Release.Namespace }}.svc
+    - {{ . }}.{{ $.Release.Namespace }}.svc.cluster.local
+  usages: [digital signature, key encipherment, server auth]
+  privateKey:
+    algorithm: RSA
+    size: 2048
+    encoding: PKCS8
+    rotationPolicy: Always
+  issuerRef:
+    name: {{ $.Values.prefixo }}-ca
+    kind: ClusterIssuer
+{{- end }}

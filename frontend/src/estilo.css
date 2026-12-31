@@ -29,7 +29,7 @@ button {
   cursor: pointer;
 }
 button.secundario { background: transparent; color: var(--destaque); }
-button:disabled { opacity: 0.6; cursor: progress; }
+button:disabled, button[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
 :focus-visible { outline: 3px solid #a85400; outline-offset: 2px; }
 
 .topo {
@@ -55,7 +55,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
   background: var(--aviso-fundo);
   color: var(--aviso);
 }
-h1:focus, main:focus, p:focus { outline: none; }
+h1:focus, h2:focus, main:focus, p:focus { outline: none; }
 h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
 a { color: var(--destaque); }
 .aviso p { margin: 0 0 0.75rem; }
@@ -122,6 +122,14 @@ thead th { color: var(--suave); font-size: 0.9375rem; }
 .fechamento { font-weight: 600; }
 
 dialog { max-width: min(26rem, calc(100vw - 2rem)); padding: 1.5rem; border: 1px solid var(--linha); border-radius: 0.5rem; color: inherit; }
+.categorias { margin: 0 0 1.25rem; padding: 0; border-top: 1px solid var(--linha); list-style: none; }
+.categorias li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--linha); }
+.categorias li > span { min-width: 0; overflow-wrap: anywhere; }
+.confirmacao { flex-basis: 100%; }
+.confirmacao p { margin: 0 0 0.5rem; }
+.campo > button { justify-self: start; }
+.exportacao { margin-top: 2rem; }
+.exportacao p { margin: 0.75rem 0; }
 dialog .campo { margin-bottom: 1.25rem; }
 dialog::backdrop { background: rgb(28 35 32 / 0.6); }
 .contagem { font-size: 1.5rem; font-variant-numeric: tabular-nums; }

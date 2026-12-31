@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.jwe.serviceAccount }}
+  annotations:
+    eks.amazonaws.com/role-arn: {{ .Values.jwe.roleArn }}
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: chaves-jwe
+spec:
+  provider:
+    aws:
+      service: SecretsManager
+      region: {{ .Values.regiao }}
+      auth:
+        jwt:
+          serviceAccountRef:
+            name: {{ .Values.jwe.serviceAccount }}
+---
+# Gera o Secret core-api-jwe com um arquivo <kid>.pem por chave. Monte-o só na core-api.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: core-api-jwe
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: chaves-jwe
+    kind: SecretStore
+  target:
+    name: core-api-jwe
+    creationPolicy: Owner
+  data:
+    {{- range .Values.jwe.kids }}
+    - secretKey: {{ . }}.pem
+      remoteRef:
+        key: {{ $.Values.prefixo }}/jwe/{{ . }}
+    {{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: core-api-jwe
+data:
+  JWE_MODO: {{ .Values.jwe.modo | quote }}
+  JWE_KID_ATIVO: {{ .Values.jwe.kidAtivo | quote }}

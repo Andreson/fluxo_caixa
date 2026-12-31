@@ -9,6 +9,7 @@ import { AuthProvider } from '../../src/auth/AuthProvider'
 import { ApiContext } from '../../src/shared/api/contexto'
 
 afterEach(cleanup)
+const pendente = () => new Promise<never>(() => {})
 
 function abrir(caminho: string, parcial: Partial<UserManager> = {}) {
   window.history.replaceState(null, '', caminho)
@@ -30,7 +31,7 @@ function abrir(caminho: string, parcial: Partial<UserManager> = {}) {
       <BrowserRouter>
         <AuthProvider oidc={oidc}>
           {/* Estes testes tratam só da sessão: as consultas das telas ficam pendentes. */}
-          <ApiContext value={{ obter: () => new Promise(() => {}), gravar: () => new Promise(() => {}) }}>
+          <ApiContext value={{ obter: pendente, gravar: pendente, executar: pendente, baixar: pendente }}>
             <App />
           </ApiContext>
         </AuthProvider>

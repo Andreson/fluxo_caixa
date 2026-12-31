@@ -17,6 +17,13 @@ for (const width of [360, 1280]) {
       await expect(page.getByText('Escolha uma categoria.')).toBeVisible()
       await verificar(page)
 
+      await page.getByRole('button', { name: 'Gerenciar categorias' }).click()
+      await page.getByRole('button', { name: /^Inativar/ }).first().click()
+      await page.getByRole('button', { name: 'Criar' }).click()
+      await expect(page.getByText('Informe o nome da categoria.')).toBeVisible()
+      await verificar(page)
+      await page.getByRole('button', { name: 'Fechar' }).click()
+
       await page.route('**/v1/transactions', (rota) => rota.abort())
       await page.getByLabel('Valor (R$)').fill('10')
       await page.getByLabel('Categoria').selectOption({ index: 1 })

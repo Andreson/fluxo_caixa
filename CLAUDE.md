@@ -7,7 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
 
 - **Pronto:** ambiente local (`infra/`) e os quatro serviços Java, exceto JWE.
-- **Em andamento:** `frontend/`: login, novo lançamento, lançamentos recentes, estorno e saldo diário com filtros prontos; faltam exportação e manutenção de categorias.
+- **Pronto no `frontend/`:** todas as telas do MVP.
+- **Em andamento:** fase final (imagens, Kubernetes, testes de carga e falha, README).
 
 - `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.
 - `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.
@@ -48,7 +49,7 @@ npm --prefix frontend run dev              # https://localhost:5173, com /api/* 
 PW_CHANNEL=chrome npm --prefix frontend run e2e   # usa o Chrome instalado; exige o ambiente local no ar
 ```
 
-- No frontend, os tokens ficam só na memória. Toda gravação usa `httpClient.gravar` e, em `SituacaoNaoConfirmada`, reenvia com a mesma chave.
+- No frontend, os tokens ficam só na memória. Lançamento e estorno usam `httpClient.gravar` e, em `SituacaoNaoConfirmada`, reenvia com a mesma chave.
 - Toda tela nova entra em `tests/e2e/acessibilidade.spec.ts` (WCAG 2.2 AA em 360 e 1280 px). O navegador só pode guardar indicadores, nunca dado financeiro (research D16 a D18).
 - Usuários de desenvolvimento: `infra/keycloak/README.md`. Swagger UI: `https://localhost:8443/api/core/swagger-ui/index.html` e `https://localhost:8444/api/reports/swagger-ui/index.html`. Saúde e métricas: portas internas 9081 (core), 9082 (relay), 9083 (consolidação) e 9084 (reports).
 - Os testes de integração usam contêineres reais com os usuários e permissões de `infra/`; nas APIs, estendem `IntegracaoBase`.

@@ -8,7 +8,8 @@ import { ApiContext } from '../../src/shared/api/contexto'
 
 afterEach(cleanup)
 
-const semResposta = { obter: () => new Promise<never>(() => {}), gravar: () => new Promise<never>(() => {}) }
+const pendente = () => new Promise<never>(() => {})
+const semResposta = { obter: pendente, gravar: pendente, executar: pendente, baixar: pendente }
 
 function abrir(caminho: string, parcial: Partial<Autenticacao> = {}) {
   const auth: Autenticacao = {

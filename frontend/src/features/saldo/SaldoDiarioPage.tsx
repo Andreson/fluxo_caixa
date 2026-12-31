@@ -3,6 +3,7 @@ import { useConsulta, useHttp } from '../../shared/api/contexto'
 import { diasAtras, formatarAtualizacao, formatarMoeda } from '../../shared/formato'
 import { Falha } from '../../shared/ui/Falha'
 import { formatarPeriodo, saldoApi, type Atualidade, type ConsultaSaldo, type RelatorioSaldo } from './api'
+import { ExportacaoPanel } from './ExportacaoPanel'
 import { FiltrosSaldo } from './FiltrosSaldo'
 import { SaldoAlteradoAviso } from './SaldoAlteradoAviso'
 
@@ -27,6 +28,7 @@ export function SaldoDiarioPage() {
           <Tabela relatorio={consulta.dados} agrupado={filtros.agrupar !== 'DAY'} />
         </>
       )}
+      <ExportacaoPanel consulta={filtros} />
     </>
   )
 }

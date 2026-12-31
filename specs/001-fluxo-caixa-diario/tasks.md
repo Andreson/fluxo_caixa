@@ -232,8 +232,8 @@
 - [X] T100 [P] [US6] Implementar o acesso ao armazenamento S3 e MinIO em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/storage/ArquivoStorage.java
 - [X] T101 [US6] Implementar processamento, expiração e exclusão dos arquivos em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/usecases/ProcessarExportacoes.java
 - [X] T102 [US6] Implementar solicitação, situação e download autenticado, com auditoria, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/controllers/ExportController.java
-- [ ] T103 [US6] Implementar solicitação, acompanhamento e download em frontend/src/features/saldo/ExportacaoPanel.tsx
-- [ ] T104 [US6] Testar a exportação no navegador em frontend/tests/e2e/exportacao.spec.ts
+- [x] T103 [US6] Implementar solicitação, acompanhamento e download em frontend/src/features/saldo/ExportacaoPanel.tsx
+- [x] T104 [US6] Testar a exportação no navegador em frontend/tests/e2e/exportacao.spec.ts
 - [X] T105 [US6] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
 
 **Checkpoint**: o extrato pode ser entregue à contabilidade.
@@ -254,7 +254,7 @@
 
 - [x] T107 [US7] Implementar criação e inativação, com auditoria, em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/usecases/ManterCategorias.java, conforme data-model.md: `categoria.nome` e `categoria.empresa_id`
 - [x] T108 [US7] Implementar POST `/v1/categories` e POST `/v1/categories/{id}/deactivate` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/controllers/CadastroController.java
-- [ ] T109 [US7] Adicionar criação e inativação à tela de novo lançamento em frontend/src/features/lancamentos/CategoriasDialog.tsx
+- [x] T109 [US7] Adicionar criação e inativação à tela de novo lançamento em frontend/src/features/lancamentos/CategoriasDialog.tsx
 - [x] T110 [US7] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml
 
 **Checkpoint**: todas as histórias funcionam de forma independente.

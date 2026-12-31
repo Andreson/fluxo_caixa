@@ -18,6 +18,7 @@ const gravado = {
 }
 const obter = vi.fn()
 const gravar = vi.fn()
+const executar = vi.fn()
 const sair = vi.fn(async () => {})
 let recentes: unknown
 
@@ -42,7 +43,7 @@ function abrir(caminho = '/lancamentos/novo', perfil: Perfil = 'OPERADOR') {
         estado: 'autenticado', sessao: { nome: 'maria', perfil }, entrar: async () => {}, sair,
         obterToken: () => 't', sessaoExpirada: () => {},
       }}>
-        <ApiContext value={{ obter, gravar }}><App /></ApiContext>
+        <ApiContext value={{ obter, gravar, executar, baixar: vi.fn() }}><App /></ApiContext>
       </AuthContext>
     </MemoryRouter>,
   )

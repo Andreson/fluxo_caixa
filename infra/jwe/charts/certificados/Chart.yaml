@@ -1,0 +1,6 @@
+apiVersion: v2
+name: certificados
+description: CA interna, certificados TLS dos serviços e chaves JWE da core-api
+type: application
+# Aumente ao mudar um template, para o Terraform perceber a alteração.
+version: 1.0.0

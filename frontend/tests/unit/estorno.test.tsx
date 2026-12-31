@@ -35,7 +35,7 @@ function abrir(perfil: Perfil = 'GERENTE') {
       estado: 'autenticado', sessao: { nome: 'maria', perfil }, entrar: async () => {}, sair: async () => {},
       obterToken: () => 't', sessaoExpirada: () => {},
     }}>
-      <ApiContext value={{ obter, gravar }}><LancamentosRecentesPage /></ApiContext>
+      <ApiContext value={{ obter, gravar, executar: vi.fn(), baixar: vi.fn() }}><LancamentosRecentesPage /></ApiContext>
     </AuthContext>,
   )
 }

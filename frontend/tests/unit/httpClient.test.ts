@@ -32,6 +32,23 @@ test('a gravação leva a chave de idempotência recebida', async () => {
   expect(opcoes?.body).toBe('{"valor":"10.00"}')
 })
 
+test('executar aceita resposta vazia e, sem resposta, fica indisponível', async () => {
+  const { http, buscar } = cliente(async () => new Response(null, { status: 204 }))
+  expect(await http.executar('/api/x')).toBeUndefined()
+  expect(buscar.mock.calls[0]![1]).toMatchObject({ method: 'POST' })
+  expect(await erroDe(cliente(json({}, 503)).http.executar('/api/x', {}))).toBeInstanceOf(ServicoIndisponivel)
+})
+
+test('baixa o arquivo com o token e lê o erro em JSON', async () => {
+  const { http, buscar } = cliente(async () => new Response('a;b'))
+  expect(await (await http.baixar('/api/x')).text()).toBe('a;b')
+  const cabecalhos = new Headers(buscar.mock.calls[0]![1]?.headers)
+  expect(cabecalhos.get('Accept')).toContain('text/csv')
+  expect(cabecalhos.get('Authorization')).toBe('Bearer token-1')
+  expect(await erroDe(cliente(json({ detail: 'Vencido.' }, 410)).http.baixar('/api/x')))
+    .toMatchObject({ status: 410, detalhe: 'Vencido.' })
+})
+
 test('converte o erro RFC 7807', async () => {
   const { http } = cliente(json({ type: 't', title: 'Regra violada', detail: 'Data futura.' }, 422))
   expect(await erroDe(http.gravar('/api/x', {}, 'c'))).toMatchObject({

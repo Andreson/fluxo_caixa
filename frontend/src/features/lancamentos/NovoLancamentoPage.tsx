@@ -4,7 +4,8 @@ import { mensagemDe, useConsulta, useHttp } from '../../shared/api/contexto'
 import { ProblemaApi, SituacaoNaoConfirmada } from '../../shared/api/httpClient'
 import { diasAtras, formatarData, formatarMoeda, lerValor } from '../../shared/formato'
 import { Falha } from '../../shared/ui/Falha'
-import { lancamentosApi, type NovoLancamento, type Tipo } from './api'
+import { lancamentosApi, type Categoria, type NovoLancamento, type Tipo } from './api'
+import { CategoriasDialog } from './CategoriasDialog'
 import {
   abrirPendencia, confirmarPendencia, manterPendencia, resolverPendencia, usePendencia, type Pendencia,
 } from './pendencia'
@@ -26,6 +27,9 @@ export function NovoLancamentoPage() {
   const formulario = useRef<HTMLFormElement>(null)
   const botaoReenviar = useRef<HTMLButtonElement>(null)
   const enviava = useRef(false)
+  const [ativas, setAtivas] = useState<Categoria[]>()
+  const [gerenciando, setGerenciando] = useState(false)
+  const botaoCategorias = useRef<HTMLButtonElement>(null)
   const naoConfirmada = pendencia !== undefined && !enviando
 
   function focar(campo: Campo) {
@@ -41,6 +45,13 @@ export function NovoLancamentoPage() {
     }
     enviava.current = enviando
   }, [confirmado, enviando, naoConfirmada])
+
+  // Só depois de o diálogo sair da página: enquanto ele está aberto, o resto não recebe foco.
+  const abriuCategorias = useRef(false)
+  useEffect(() => {
+    if (abriuCategorias.current && !gerenciando) botaoCategorias.current?.focus()
+    abriuCategorias.current = gerenciando
+  }, [gerenciando])
 
   async function enviar(envio: Pendencia, reenvio: boolean) {
     setFalha(undefined)
@@ -92,7 +103,8 @@ export function NovoLancamentoPage() {
   if (cadastros.estado === 'carregando') return <p role="status">Carregando…</p>
   if (cadastros.estado === 'falhou') return <Falha mensagem={cadastros.mensagem} aoRepetir={cadastros.repetir} />
 
-  const { categorias, meios } = cadastros.dados
+  const { meios } = cadastros.dados
+  const categorias = ativas ?? cadastros.dados.categorias
   const erro = (campo: Campo) => ({
     'aria-invalid': erros[campo] ? true : undefined,
     'aria-describedby': erros[campo] ? `erro-${campo}` : undefined,
@@ -168,6 +180,9 @@ export function NovoLancamentoPage() {
               </select>
             </label>
             {mensagemErro('categoria')}
+            <button ref={botaoCategorias} type="button" className="secundario" onClick={() => setGerenciando(true)}>
+              Gerenciar categorias
+            </button>
           </div>
           <div className="campo">
             <label>
@@ -188,6 +203,8 @@ export function NovoLancamentoPage() {
           <button type="submit">{enviando ? 'Registrando…' : 'Registrar'}</button>
         </fieldset>
       </form>
+
+      {gerenciando && <CategoriasDialog aoMudar={setAtivas} aoFechar={() => setGerenciando(false)} />}
     </>
   )
 }

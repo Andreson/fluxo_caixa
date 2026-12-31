@@ -21,12 +21,12 @@ export async function tabAte(page: Page, papel: 'textbox' | 'combobox' | 'button
   throw new Error(`"${nome}" não é alcançado com Tab`)
 }
 
-export async function preencher(page: Page, descricao: string) {
+export async function preencher(page: Page, descricao: string, categoria = 'Vendas') {
   await expect(page.getByLabel('Valor (R$)')).toBeVisible()
   await tabAte(page, 'textbox', 'Valor (R$)')
   await page.keyboard.type('12,34')
   await tabAte(page, 'combobox', 'Categoria')
-  await page.keyboard.type('Vendas')
+  await page.keyboard.type(categoria)
   await tabAte(page, 'combobox', 'Meio de pagamento')
   await page.keyboard.type('Pix')
   await tabAte(page, 'textbox', 'Descrição (opcional)')

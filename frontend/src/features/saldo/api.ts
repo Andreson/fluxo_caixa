@@ -48,9 +48,27 @@ export interface RelatorioSaldo {
   items: ItemSaldo[]
 }
 
+export interface Exportacao {
+  job_id: string
+  status: 'PENDENTE' | 'PROCESSANDO' | 'CONCLUIDA' | 'FALHOU' | 'EXPIRADA'
+  expires_at?: string | null
+}
+
+const BASE = '/api/reports/v1/reports'
+
+export const exportacaoApi = (http: HttpClient) => ({
+  solicitar: ({ de, ate, tipo, categoria, meio }: ConsultaSaldo) =>
+    http.executar<Exportacao>(`${BASE}/export`, {
+      start_date: de, end_date: ate, type: tipo || null, category_id: categoria || null,
+      payment_method_code: meio || null,
+    }),
+  situacao: (id: string) => http.obter<Exportacao>(`${BASE}/export/${id}`),
+  baixar: (id: string) => http.baixar(`${BASE}/export/${id}/download`),
+})
+
 export const saldoApi = (http: HttpClient) => ({
   diario: ({ de, ate, agrupar, tipo, categoria, meio }: ConsultaSaldo) =>
-    http.obter<RelatorioSaldo>('/api/reports/v1/reports/daily-balance', {
+    http.obter<RelatorioSaldo>(`${BASE}/daily-balance`, {
       start_date: de, end_date: ate, group_by: agrupar, type: tipo, category_id: categoria, payment_method_code: meio,
     }),
 })

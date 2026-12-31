@@ -1,0 +1,10 @@
+# Valores enviados por kubernetes.tf; estes servem só para helm lint e helm template.
+prefixo: fluxo-caixa
+regiao: sa-east-1
+servicosTls: [core-api]
+jwe:
+  modo: disabled
+  kidAtivo: exemplo
+  kids: [exemplo]
+  serviceAccount: leitor-jwe
+  roleArn: arn:aws:iam::000000000000:role/exemplo
