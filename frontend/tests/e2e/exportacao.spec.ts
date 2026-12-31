@@ -46,8 +46,8 @@ test('gera o PDF e baixa pelo link, que também abre sem login', async ({ page, 
   await expect(page.getByText(/em PDF .*disponível até \d\d:\d\d\. Quem tiver o link/)).toBeVisible({ timeout: 20_000 })
 
   const resposta = page.waitForResponse('**/download-link')
-  const [aba] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Baixar arquivo' }).click()])
-  const arquivo = await aba.waitForEvent('download')
+  // O link abre outra aba, que o Chrome fecha ao começar o download; o arquivo é entregue a esta página.
+  const [arquivo] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar arquivo' }).click()])
   expect(arquivo.suggestedFilename()).toMatch(/^extrato-\d{4}-\d\d-\d\d-a-\d{4}-\d\d-\d\d\.pdf$/)
   expect((await readFile(await arquivo.path())).subarray(0, 5).toString()).toBe('%PDF-')
 
