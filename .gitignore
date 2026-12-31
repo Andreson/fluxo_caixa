@@ -35,3 +35,4 @@ infra/rabbitmq/gerado/
 # Documentos de trabalho, só na máquina local
 /harness_sdd_migra_o_cqrs_postgresql_mongodb.md
 /schema.sql
+/propmt_build_PRD.md

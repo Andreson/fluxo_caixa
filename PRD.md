@@ -123,7 +123,7 @@ Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam 
 | ID | Categoria | Requisito / Meta Mensurável |
 | :--- | :--- | :--- |
 | **RNF-001** | Resiliência e Isolamento | A `core-api` **não pode** ficar indisponível se `reports-api`, `consumer-consolidation-data` ou Redis caírem. |
-| **RNF-002** | Performance / Throughput | `reports-api` deve suportar **50 req/s** em dias de pico com **perda <= 5%** e latência p95 < 150ms (com cache) / < 400ms (sem cache). |
+| **RNF-002** | Performance / Throughput | `reports-api` deve suportar **50 req/s** em dias de pico com **perda <= 5%** e latência p95 < 150ms (com cache) / < 400ms (sem valor no cache) / até 500ms com o cache desativado (`CACHE_HABILITADO=false`). |
 | **RNF-003** | Disponibilidade | Meta de disponibilidade: `core-api` 99,9% e `reports-api` 99,5%. |
 | **RNF-004** | Segregação de Dados (CQRS) | Write side em banco relacional PostgreSQL e read side em MongoDB, com credenciais e permissões separadas por serviço. Mudanças confirmadas no write side chegam ao read side pelos eventos do outbox via RabbitMQ; `reports-api` não consulta o banco de escrita. |
 | **RNF-005** | Segurança | OAuth2/OIDC com tokens JWT assinados no formato **JWS** (RS256), validados em toda chamada REST; criptografia das chamadas por **TLS 1.2+**, até o serviço; criptografia em repouso (PostgreSQL, MongoDB e S3), Rate Limiting no Ingress/WAF e validação de escopos (`transactions:write`, `reports:read`). |
@@ -131,7 +131,7 @@ Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam 
 | **RNF-007** | **Testes Automatizados (Obrigatório)** | Todo requisito funcional (`RF-001` a `RF-006`) e regra de negócio (`RN-001` a `RN-011`) deve possuir testes automatizados: **Unitários** (JUnit 5 + Mockito, cobertura mínima de 80% no domínio/casos de uso), **Integração** (Spring Boot Test + **Testcontainers** com PostgreSQL, MongoDB, RabbitMQ e Redis reais) e **Carga/Resiliência** (script **k6** validando 50 req/s e perda <= 5% na `reports-api`). |
 | **RNF-008** | **Documentação de API (Swagger / OpenAPI 3)** | As APIs REST (`core-api` e `reports-api`) devem usar **Springdoc OpenAPI + Swagger UI** (`springdoc-openapi-starter-webmvc-ui`), conter **anotações de documentação completas** nas classes (Controllers, DTOs, parâmetros e respostas) e gerar/atualizar automaticamente o arquivo **`swagger.yaml`** via comando Maven (`springdoc-openapi-maven-plugin`). |
 | **RNF-009** | Exposição de Dados | Corpo de requisição, valores e descrições fora dos logs; `Cache-Control: no-store` nas respostas financeiras; TLS também entre o balanceador e os serviços. |
-| **RNF-010** | Criptografia de Mensagem (opcional, última etapa) | Corpo do `POST /v1/transactions` aceito em **JWE** (`RSA-OAEP-256` + `A256GCM`), como complemento ao TLS. Não se aplica aos demais endpoints. |
+| **RNF-010** | Criptografia de Mensagem (segundo MVP) | Corpo do `POST /v1/transactions` aceito em **JWE** (`RSA-OAEP-256` + `A256GCM`), como complemento ao TLS. Não se aplica aos demais endpoints. |
 
 ---
 
@@ -183,7 +183,7 @@ Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam 
 * **`core-api`:**
   * `POST /v1/transactions` -> `201` / `400` / `409` / `422`
   * `POST /v1/transactions/{id}/reverse` -> `201` / `404` / `409`
-  * `GET /v1/encryption-keys` -> `200` (opcional, chave pública do JWE)
+  * `GET /v1/encryption-keys` -> `200` (segundo MVP, chave pública do JWE)
   * `GET /v1/transactions` (recentes) e `GET /v1/payment-methods` -> `200`
   * `GET /v1/categories` | `POST /v1/categories` -> `200` / `201`
   * `POST /v1/categories/{id}/deactivate` -> `204`
@@ -273,7 +273,7 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 4. **Fase 4 (Read Side):** `consumer-consolidation-data` atualizando projeções MongoDB + `reports-api` (MongoDB + Redis + endpoints de relatório + stub/job de exportação + anotações Swagger) + geração do `swagger.yaml` + testes unitários e de integração.
 5. **Fase 5 (Frontend):** as 4 telas em `frontend/`, com permissões por perfil validadas no backend.
 6. **Fase 6 (Infra, Carga & Entrega):** Manifestos Kubernetes (`infra/k8s/`), teste de carga **k6** (validando **50 req/s** e perda <= 5%) e `README.md` final (incluindo o comando Maven para atualizar os arquivos `swagger.yaml`).
-7. **Fase 7 (Opcional):** JWE no corpo do `POST /v1/transactions`.
+7. **Segundo MVP:** JWE no corpo do `POST /v1/transactions`.
 
 ---
 
@@ -284,4 +284,5 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 * [x] **Stack do `frontend/`:** React + TypeScript + Vite.
 * [x] **Exportação local:** MinIO, compatível com S3, no `docker-compose.yml`.
 * [x] **Java 21, Maven e Spring Boot 4.2.1.** A linha 3.x perdeu o suporte aberto em 2026-06-30.
-* [ ] Definir estimativa de instância RDS/EKS para incluir a tabela de custos mensais (FinOps) no `README.md`.
+* [x] **Estimativa de custos (FinOps):** `docs/decisoes/custos-aws.md`, a resumir no `README.md`.
+* [x] **JWE:** adiado para o segundo MVP (decidido em 2026-12-31).

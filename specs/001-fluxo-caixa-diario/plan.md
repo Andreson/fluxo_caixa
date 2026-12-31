@@ -24,7 +24,7 @@ Diagramas: [C1](../../docs/diagrams/data/c1-contexto.puml) e [C2](../../docs/dia
 
 **Project Type**: aplicação web com quatro serviços de backend
 
-**Performance Goals**: 50 consultas/s por 10 min, com até 5% de falhas e p95 de até 400 ms; 95% dos lançamentos visíveis em até 60 s
+**Performance Goals**: 50 consultas/s por 10 min, com até 5% de falhas e p95 de até 400 ms (500 ms com o cache desativado); 95% dos lançamentos visíveis em até 60 s
 
 **Constraints**: registro independente da leitura; perda zero de lançamentos; serviços de leitura sem acesso ao PostgreSQL e vice-versa; telas a partir de 360 px, WCAG 2.2 AA e sessão de 30 min sem uso (D16 a D18)
 
@@ -100,7 +100,7 @@ docs/
 4. **US3 e US4**: estorno e lançamento retroativo.
 5. **US5 a US7**: filtros, exportação e categorias.
 6. **Entrega**: Kubernetes, k6, testes de falha, `swagger.yaml` e `README.md` com custos.
-7. **JWE (opcional)**: cifrar o corpo do registro de lançamento (D14). Começa só com as fases anteriores prontas e pode ser retirada sem afetar o restante.
+7. **JWE (segundo MVP)**: cifrar o corpo do registro de lançamento (D14). Fora deste MVP por decisão do usuário em 2026-12-31.
 
 As telas são construídas junto com a história que atendem, e não em uma fase separada.
 
@@ -111,7 +111,7 @@ As telas são construídas junto com a história que atendem, e não em uma fase
 | Spring Boot 4.2 é recente e muda starters e serialização (Jackson 3) | Validar springdoc e Testcontainers já na fundação (D11) |
 | Bloqueio por empresa limita registros simultâneos da mesma empresa | Transação curta; medir no teste de carga de registro |
 | Eventos no outbox crescem sem expurgo | Aceito no MVP; necessário para reconstruir as projeções |
-| JWE consumir tempo do fluxo principal | Última fase, opcional e desligada por padrão |
+| JWE consumir tempo do fluxo principal | Adiado para o segundo MVP |
 | DocumentDB pode divergir do MongoDB em transações e índices | Validar antes de escolher o serviço na AWS |
 
 ## Complexity Tracking

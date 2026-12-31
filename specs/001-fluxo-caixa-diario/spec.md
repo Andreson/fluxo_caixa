@@ -219,14 +219,14 @@ Operador e gerente criam e inativam categorias do comerciante.
 
 - **NFR-001**: O registro DEVE permanecer disponível com consolidação e relatórios parados.
 - **NFR-002**: Os relatórios DEVEM suportar 50 consultas por segundo durante 10 minutos, com pelo menos 95% de respostas corretas. As demais DEVEM falhar de forma explícita, nunca com valores errados.
-- **NFR-003**: Sob a carga da NFR-002, 95% das consultas DEVEM responder em até 400 ms.
+- **NFR-003**: Sob a carga da NFR-002, 95% das consultas DEVEM responder em até 400 ms. Somente com o cache desativado, o limite é de 500 ms (decidido em 2026-12-31).
 - **NFR-004**: 95% dos lançamentos DEVEM aparecer no saldo exibido em até 60 segundos após a confirmação, inclusive em dias passados.
 - **NFR-005**: A tolerância de perda NÃO se aplica a lançamentos: a perda de confirmados DEVE ser zero.
 - **NFR-006**: Dados DEVEM ser criptografados em trânsito e em repouso, e a credencial de acesso DEVE ser assinada, de modo que qualquer adulteração leve à recusa da chamada.
 - **NFR-007**: Cada lançamento DEVE ser rastreável do registro até o saldo por um único identificador.
 - **NFR-008**: Metas operacionais mensais: 99,9% das tentativas válidas de registro e 99,5% das consultas válidas atendidas. Não são critério de aceite local.
 - **NFR-009**: Valores, descrições e o conteúdo das solicitações NÃO DEVEM aparecer em registros de operação, e respostas financeiras NÃO DEVEM ficar armazenadas em intermediários ou no navegador.
-- **NFR-010** *(opcional, última etapa)*: O conteúdo do registro de lançamento DEVE poder ser cifrado do navegador até o serviço, de modo que intermediários não o leiam. Não se aplica a consultas nem respostas.
+- **NFR-010** *(segundo MVP)*: O conteúdo do registro de lançamento DEVE poder ser cifrado do navegador até o serviço, de modo que intermediários não o leiam. Não se aplica a consultas nem respostas.
 - **NFR-011**: Todas as telas DEVEM funcionar por completo no navegador do celular e do computador, a partir de 360 px de largura, sem perda de funções nem rolagem horizontal da página. Tabelas largas PODEM rolar dentro da própria área.
 - **NFR-012**: Todas as telas DEVEM atender à WCAG 2.2 nível AA. Os testes DEVEM incluir verificação automática em cada tela e a conclusão, só com o teclado, de entrada, registro, estorno, consulta e exportação.
 

@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
 
-- **Pronto:** ambiente local (`infra/`) e os quatro serviços Java, exceto JWE; imagens de todos no perfil `apps` do Compose e manifestos em `infra/k8s/`.
+- **Pronto:** ambiente local (`infra/`) e os quatro serviços Java; imagens de todos no perfil `apps` do Compose e manifestos em `infra/k8s/`.
 - **Pronto no `frontend/`:** todas as telas do MVP.
-- **Em andamento:** fase final (testes de carga e falha, operação, README).
+- **MVP concluído e validado:** resultados em `docs/validacao-mvp.md`. Aberto só o JWE (T125 a T132), do segundo MVP.
 
 - `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.
 - `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.
@@ -17,7 +17,7 @@ Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de 
 - `specs/003-subpacotes-por-papel/`: regra de subpacotes por papel da classe (tabela em Arquitetura).
 - `.claude/hooks/guardas.py`: hooks que bloqueiam violações da constituição e classes no subpacote errado, e cobram testes e `swagger.yaml` ao encerrar. Se uma regra mudar, ajuste-o e rode `python3 .claude/hooks/test_guardas.py`; não contorne o bloqueio.
 - `docs/diagrams/data/`: C1, C2 e modelos de dados (`dados-*-mvp` e `dados-*-final`) em PlantUML. Implementar o `mvp`; o `final` é evolução. Regenerar os SVG com `plantuml -tsvg docs/diagrams/data/*.puml`.
-- `propmt_build_PRD.md`: prompt que originou o PRD. **Está desatualizado e contradiz o PRD**: descreve CQRS em um único PostgreSQL (`read_schema`). Vale o PRD: MongoDB no read side.
+- `propmt_build_PRD.md` (só local, fora do Git): prompt que originou o PRD. **Está desatualizado e contradiz o PRD**: descreve CQRS em um único PostgreSQL (`read_schema`). Vale o PRD: MongoDB no read side.
 - `harness_sdd_migra_o_cqrs_postgresql_mongodb.md` (só local, fora do Git): origem da separação PostgreSQL/MongoDB. O modelo de dados dele é maior que o MVP; vale o recorte do PRD §5.
 - `schema.sql` (só local, fora do Git): **não usar como migration**. Traz o modelo completo e ainda mantém `saldo_diario_consolidado` no PostgreSQL.
 
@@ -60,8 +60,10 @@ PW_CHANNEL=chrome npm --prefix frontend run e2e   # usa o Chrome instalado; exig
 - No frontend, os tokens ficam só na memória. Lançamento e estorno usam `httpClient.gravar` e, em `SituacaoNaoConfirmada`, reenvia com a mesma chave.
 - Toda tela nova entra em `tests/e2e/acessibilidade.spec.ts` (WCAG 2.2 AA em 360 e 1280 px). O navegador só pode guardar indicadores, nunca dado financeiro (research D16 a D18).
 - Usuários de desenvolvimento: `infra/keycloak/README.md`. Swagger UI: `https://localhost:8443/api/core/swagger-ui/index.html` e `https://localhost:8444/api/reports/swagger-ui/index.html`. Saúde e métricas: portas internas 9081 (core), 9082 (relay), 9083 (consolidação) e 9084 (reports).
+- Identidade visual: `frontend/src/estilo.css` e o tema de login em `infra/keycloak/tema` usam as mesmas cores e fonte; mude os dois juntos.
+- Operação: `infra/scripts/` tem `reprocessar-dlq.sh`, `reconstruir-projecoes.sh`, `verificar-logs.sh`, `conferir_saldos.py` e `teste-isolamento.sh` (usam `ambiente.sh` ou o Compose). Alertas: `infra/observabilidade/`.
 - Os testes de integração usam contêineres reais com os usuários e permissões de `infra/`; nas APIs, estendem `IntegracaoBase`.
-- Recriar o contêiner do Keycloak (`docker compose down`) apaga os usuários que não estão no realm importado.
+- O Keycloak guarda tudo no volume `keycloak-dados`: mudar `realm-fluxo-caixa.json` não altera um volume existente (ver `infra/keycloak/README.md`).
 - Os scripts `run-*.sh` executam os jars de `target/`: pare-os antes de rodar `verify`.
 - No MongoDB, datas de negócio são texto ISO (`yyyy-MM-dd`) e ids são texto; instantes são `Date`.
 
@@ -128,7 +130,7 @@ Pontos que atravessam os módulos:
 ## Restrições obrigatórias (PRD §8)
 
 - Toda chamada REST exige JWT assinado em JWS (somente RS256; `alg: none` recusado) e trafega por TLS 1.2+. JWS só assina; quem criptografa é o TLS.
-- JWE existe só no corpo do `POST /v1/transactions`, como última etapa opcional (research D14). Não ampliar sem nova decisão.
+- JWE ficou para o segundo MVP (T125 a T132): não implementar agora. Quando vier, só no corpo do `POST /v1/transactions` (research D14).
 - Nunca registrar em log corpo de requisição, valores ou descrições; respostas financeiras levam `Cache-Control: no-store`.
 - Nunca fazer `DELETE` nem alterar valor em `lancamento_caixa`; a única mudança permitida é `status` para `ESTORNADO`. O estorno cria um lançamento inverso com `estorno_de_id`.
 - Dinheiro sempre em `BigDecimal` (`NUMERIC` no PostgreSQL, `Decimal128` no MongoDB); nunca `Double` ou `Float`.
@@ -149,6 +151,4 @@ Pontos que atravessam os módulos:
 
 ## Decisões em aberto
 
-Confirme com o usuário antes de implementar as partes afetadas (PRD §9):
-
-- Estimativa de instâncias RDS/EKS para a tabela de custos (FinOps) do `README.md`; fica para a última fase.
+Nenhuma no momento. Custos na AWS: `docs/decisoes/custos-aws.md` (hipótese adotada: 10 empresas no início e 100 no crescimento).

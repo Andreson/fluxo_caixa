@@ -42,6 +42,8 @@
 
 **Decisão**: Redis com TTL único de 10 s, chave formada por empresa e parâmetros normalizados. Se o Redis falhar, consultar o MongoDB.
 
+**Desativação**: `CACHE_HABILITADO=false` na `reports-api` dispensa o Redis; toda consulta vai ao MongoDB e o limite de tempo passa a 500 ms (NFR-003). O padrão é ligado.
+
 **Justificativa**: cabe com folga no prazo de 60 s (descoberta de até 1 s, ou menos com CDC, + consumo + heartbeat 15 s + cache 10 s) e dispensa invalidação entre serviços. O TTL de 1 h do PRD manteria saldos vencidos após reprocessar a DLQ.
 
 ## D6. Falhas de consumo
@@ -103,7 +105,9 @@
 
 **Alternativas**: assinar também o corpo (exige gerir chaves no navegador); assinar e criptografar o corpo com JWE (maior custo e latência, sem ameaça identificada que o TLS não cubra).
 
-## D14. JWE no registro de lançamento (opcional, última etapa)
+## D14. JWE no registro de lançamento (segundo MVP)
+
+**Situação**: adiado para o segundo MVP por decisão do usuário em 2026-12-31. O desenho abaixo continua válido.
 
 **Decisão**: aceitar o corpo do `POST /v1/transactions` em JWE compacto (`RSA-OAEP-256` e `A256GCM`), com chave pública obtida em `GET /v1/encryption-keys`.
 

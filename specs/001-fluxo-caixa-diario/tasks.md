@@ -270,21 +270,21 @@
 - [x] T113 Criar os manifestos dos workloads (Deployment, Service, ConfigMap, Secret de exemplo, probes, HPA e PDB) em infra/k8s/base/
 - [x] T114 Criar o Ingress com TLS, limite de requisições e somente frontend e APIs expostos em infra/k8s/base/ingress.yaml
 - [x] T115 Criar a variação para cluster local em infra/k8s/overlays/local/kustomization.yaml
-- [ ] T116 Criar o teste de falha: 30 min sem leitura, retorno e diferença de R$ 0,00 em até 15 min (SC-001 e SC-002), em infra/scripts/teste-isolamento.sh
-- [ ] T117 [P] Criar o teste de carga dos relatórios (50 consultas/s, 10 min, valores conferidos) em infra/k6/load-test-reports.js
-- [ ] T118 [P] Criar o teste de carga do registro, medindo o bloqueio por empresa, em infra/k6/load-test-transactions.js
-- [ ] T119 [P] Criar o reprocessamento da DLQ em infra/scripts/reprocessar-dlq.sh
-- [ ] T120 [P] Criar a reconstrução das projeções a partir do outbox em infra/scripts/reconstruir-projecoes.sh
-- [ ] T121 [P] Criar alertas de atraso da consolidação, outbox pendente e DLQ em infra/observabilidade/alertas.yml
-- [ ] T122 [P] Criar a verificação de que valores e descrições não aparecem nos logs (NFR-009) em infra/scripts/verificar-logs.sh
-- [ ] T123 Executar os cenários 1 a 13 do quickstart e registrar os resultados em docs/validacao-mvp.md
-- [ ] T124 Escrever o README com arquitetura, decisões, execução, geração do swagger.yaml, arquitetura de transição e estimativa de custos AWS em README.md
+- [X] T116 Criar o teste de falha: 30 min sem leitura, retorno e diferença de R$ 0,00 em até 15 min (SC-001 e SC-002), em infra/scripts/teste-isolamento.sh
+- [X] T117 [P] Criar o teste de carga dos relatórios (50 consultas/s, 10 min, valores conferidos) em infra/k6/load-test-reports.js
+- [X] T118 [P] Criar o teste de carga do registro, medindo o bloqueio por empresa, em infra/k6/load-test-transactions.js
+- [X] T119 [P] Criar o reprocessamento da DLQ em infra/scripts/reprocessar-dlq.sh
+- [X] T120 [P] Criar a reconstrução das projeções a partir do outbox em infra/scripts/reconstruir-projecoes.sh
+- [X] T121 [P] Criar alertas de atraso da consolidação, outbox pendente e DLQ em infra/observabilidade/alertas.yml
+- [X] T122 [P] Criar a verificação de que valores e descrições não aparecem nos logs (NFR-009) em infra/scripts/verificar-logs.sh
+- [X] T123 Executar os cenários 1 a 13 do quickstart e registrar os resultados em docs/validacao-mvp.md
+- [X] T124 Escrever o README com arquitetura, decisões, execução, geração do swagger.yaml, arquitetura de transição e estimativa de custos AWS em README.md
 
 **Checkpoint**: entrega completa. A fase seguinte pode ser cortada sem afetar o restante.
 
 ---
 
-## Phase 11: JWE no registro de lançamento (opcional)
+## Phase 11: JWE no registro de lançamento (segundo MVP, fora do escopo atual)
 
 **Purpose**: demonstrar criptografia de mensagem (NFR-010, D14). Iniciar somente com a Phase 10 concluída.
 
@@ -302,7 +302,7 @@
 ## Dependencies & Execution Order
 
 ```text
-Setup -> Foundational -> US1 -> US2 -> US3, US4, US5, US6 -> Polish -> JWE (opcional)
+Setup -> Foundational -> US1 -> US2 -> US3, US4, US5, US6 -> Polish; JWE no segundo MVP
                           └---> US7
 ```
 
@@ -325,4 +325,4 @@ Depois da US2:       US5 e US6 podem seguir em paralelo com US3 ou US4
 1. **MVP demonstrável**: Setup, Foundational, US1 e US2. A US1 sozinha já registra, mas o desafio exige também o saldo.
 2. **Incrementos**: US3 e US4, depois US5, US6 e US7. Validar cada checkpoint antes de seguir.
 3. **Prova do diferencial**: Phase 10, com isolamento de falhas, carga e documentação.
-4. **JWE**: somente se houver tempo.
+4. **JWE**: segundo MVP (decidido em 2026-12-31).
