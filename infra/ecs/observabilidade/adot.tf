@@ -109,15 +109,21 @@ resource "aws_iam_role_policy" "adot" {
       {
         Effect = "Allow"
         Action = [
+          "logs:CreateLogGroup",
           "logs:PutLogEvents",
           "logs:CreateLogStream",
           "logs:DescribeLogStreams",
-          "logs:DescribeLogGroups",
         ]
         Resource = [
           aws_cloudwatch_log_group.emf.arn,
           "${aws_cloudwatch_log_group.emf.arn}:*",
         ]
+      },
+      {
+        Effect    = "Allow"
+        Action    = ["logs:DescribeLogGroups"]
+        Resource  = "*"
+        Condition = { StringEquals = { "aws:RequestedRegion" = local.plataforma.regiao } }
       },
       {
         Effect = "Allow"

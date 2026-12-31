@@ -68,6 +68,8 @@ class EcsObservabilidadeTest(unittest.TestCase):
         self.assertNotIn("${", json.dumps(svc))
         self.assertEqual(td["runtimePlatform"]["cpuArchitecture"], "ARM64")
         conteiner = td["containerDefinitions"][0]
+        self.assertEqual(td.get("volumes"), [{"name": "tmp"}])
+        self.assertEqual(conteiner.get("mountPoints"), [{"sourceVolume": "tmp", "containerPath": "/tmp"}])
         self.assertEqual(conteiner["healthCheck"]["command"], ["CMD", "/healthcheck"])
         self.assertEqual(conteiner["secrets"], [{"name": "AOT_CONFIG_CONTENT", "valueFrom": OBS["SSM_CONFIG_ARN"]}])
         self.assertEqual(svc["networkConfiguration"]["awsvpcConfiguration"]["assignPublicIp"], "DISABLED")
@@ -111,6 +113,9 @@ class EcsObservabilidadeTest(unittest.TestCase):
             renderizado = renderizado.replace("${" + chave + "}", valor)
 
         self.assertIsNone(re.search(r"\$\{[^}]+\}", renderizado))
+        self.assertRegex(renderizado, r"(?m)^  ecs_observer:\n(?:    .*\n)*?    task_definitions:\n")
+        self.assertNotRegex(renderizado, r"(?m)^    services:\n")
+        self.assertEqual(renderizado.count("container_name_pattern: '^app$'"), 4)
         for esperado in ("9081", "9082", "9083", "9084", "awsemf", "NoDimensionRollup", "awsxray", "FluxoCaixa/Aplicacao"):
             self.assertIn(esperado, renderizado)
 
@@ -122,6 +127,7 @@ class EcsObservabilidadeTest(unittest.TestCase):
             "jvm_threads_live_threads",
             "process_cpu_usage",
             "system_cpu_usage",
+            "http_server_requests_seconds",
             "http_server_requests_seconds_bucket",
             "hikaricp_connections_active",
             "lancamentos_registrados_total",

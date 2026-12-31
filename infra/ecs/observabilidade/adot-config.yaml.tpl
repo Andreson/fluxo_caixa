@@ -7,35 +7,31 @@ extensions:
     cluster_name: '${cluster}'
     cluster_region: '${regiao}'
     result_file: '/tmp/ecs_sd_targets.yaml'
-    services:
-      - name_pattern: '^core-api$'
-        task_definitions:
-          - job_name: 'core-api'
-            metrics_path: '/actuator/prometheus'
-            metrics_ports:
-              - 9081
-            arn_pattern: '.*:task-definition/${prefixo}-core-api:[0-9]+$'
-      - name_pattern: '^producer-outbox-relay$'
-        task_definitions:
-          - job_name: 'producer-outbox-relay'
-            metrics_path: '/actuator/prometheus'
-            metrics_ports:
-              - 9082
-            arn_pattern: '.*:task-definition/${prefixo}-producer-outbox-relay:[0-9]+$'
-      - name_pattern: '^consumer-consolidation-data$'
-        task_definitions:
-          - job_name: 'consumer-consolidation-data'
-            metrics_path: '/actuator/prometheus'
-            metrics_ports:
-              - 9083
-            arn_pattern: '.*:task-definition/${prefixo}-consumer-consolidation-data:[0-9]+$'
-      - name_pattern: '^reports-api$'
-        task_definitions:
-          - job_name: 'reports-api'
-            metrics_path: '/actuator/prometheus'
-            metrics_ports:
-              - 9084
-            arn_pattern: '.*:task-definition/${prefixo}-reports-api:[0-9]+$'
+    task_definitions:
+      - job_name: 'core-api'
+        metrics_path: '/actuator/prometheus'
+        metrics_ports:
+          - 9081
+        arn_pattern: '.*:task-definition/${prefixo}-core-api:[0-9]+$'
+        container_name_pattern: '^app$'
+      - job_name: 'producer-outbox-relay'
+        metrics_path: '/actuator/prometheus'
+        metrics_ports:
+          - 9082
+        arn_pattern: '.*:task-definition/${prefixo}-producer-outbox-relay:[0-9]+$'
+        container_name_pattern: '^app$'
+      - job_name: 'consumer-consolidation-data'
+        metrics_path: '/actuator/prometheus'
+        metrics_ports:
+          - 9083
+        arn_pattern: '.*:task-definition/${prefixo}-consumer-consolidation-data:[0-9]+$'
+        container_name_pattern: '^app$'
+      - job_name: 'reports-api'
+        metrics_path: '/actuator/prometheus'
+        metrics_ports:
+          - 9084
+        arn_pattern: '.*:task-definition/${prefixo}-reports-api:[0-9]+$'
+        container_name_pattern: '^app$'
 
 receivers:
   prometheus:
@@ -100,7 +96,7 @@ exporters:
           - '^(jvm_gc_pause_seconds.*|jvm_threads_live_threads|process_cpu_usage|system_cpu_usage)$'
       - dimensions: [[application, uri, method, status], [application, outcome], [application]]
         metric_name_selectors:
-          - '^http_server_requests_seconds_(count|sum|max)$'
+          - '^http_server_requests_seconds(_(count|sum|max))?$'
       - dimensions: [[application, uri, method, status, le]]
         metric_name_selectors:
           - '^http_server_requests_seconds_bucket$'

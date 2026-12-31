@@ -12,6 +12,11 @@
   "memory": "512",
   "executionRoleArn": "${EXECUTION_ROLE_ARN}",
   "taskRoleArn": "${TASK_ROLE_ARN}",
+  "volumes": [
+    {
+      "name": "tmp"
+    }
+  ],
   "containerDefinitions": [
     {
       "name": "adot-collector",
@@ -43,6 +48,12 @@
         {
           "name": "AOT_CONFIG_CONTENT",
           "valueFrom": "${SSM_CONFIG_ARN}"
+        }
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "tmp",
+          "containerPath": "/tmp"
         }
       ],
       "healthCheck": {

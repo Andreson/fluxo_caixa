@@ -68,7 +68,10 @@ resource "aws_iam_role_policy" "terraform" {
         Effect = "Allow"
         Action = [
           "route53:CreateHostedZone", "route53:DeleteHostedZone", "route53:GetHostedZone",
-          "route53:ListHostedZonesByName", "route53:AssociateVPCWithHostedZone",
+          "route53:GetChange", "route53:ListHostedZones", "route53:ListHostedZonesByName",
+          "route53:ListHostedZonesByVPC", "route53:AssociateVPCWithHostedZone",
+          "route53:DisassociateVPCFromHostedZone", "route53:ChangeResourceRecordSets",
+          "route53:ListResourceRecordSets", "route53:ListTagsForResource",
         ]
         Resource = "*"
       },
