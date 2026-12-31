@@ -29,3 +29,4 @@ infra/certs/
 __pycache__/
 .claude/settings.local.json
 .github/modernize/.runtime/
+infra/rabbitmq/gerado/

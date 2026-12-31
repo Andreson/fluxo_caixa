@@ -4,42 +4,48 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-O repositório ainda **não tem código**, build nem git inicializado: contém apenas a especificação de um sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). Atualize este arquivo quando os módulos forem criados.
+Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
+
+- **Pronto:** ambiente local (`infra/`), `event-contracts` e, na `core-api`, registro e consulta de lançamentos, categorias e meios de pagamento (US1, backend).
+- **Só estrutura:** `consumer-outbox-relay`, `consumer-consolidation-data`, `reports-api` (apenas POM; incluir o `spring-boot-maven-plugin` junto com a classe principal) e `frontend/`.
 
 - `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.
 - `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.
-- `specs/001-fluxo-caixa-diario/spec.md`: spec única do MVP (requisitos `FR-xxx`). Na mesma pasta: `plan.md`, `research.md` (decisões D1 a D12), `data-model.md`, `contracts/` e `quickstart.md`. Tarefas em `tasks.md`; próximo passo: `/speckit-implement`.
+- `specs/001-fluxo-caixa-diario/spec.md`: spec única do MVP (requisitos `FR-xxx`). Na mesma pasta: `plan.md`, `research.md` (decisões D1 a D12), `data-model.md`, `contracts/` e `quickstart.md`. Tarefas em `tasks.md`; continuar com `/speckit-implement`.
 - `.claude/hooks/guardas.py`: hooks que bloqueiam violações da constituição e cobram testes e `swagger.yaml` ao encerrar. Se uma regra mudar, ajuste-o e rode `python3 .claude/hooks/test_guardas.py`; não contorne o bloqueio.
 - `docs/diagrams/`: C1, C2 e modelos de dados (`dados-*-mvp` e `dados-*-final`) em PlantUML. Implementar o `mvp`; o `final` é evolução. Regenerar os SVG com `plantuml -tsvg docs/diagrams/*.puml`.
 - `propmt_build_PRD.md`: prompt que originou o PRD. **Está desatualizado e contradiz o PRD**: descreve CQRS em um único PostgreSQL (`read_schema`) e um workload `publisher-outbox-relay`. Vale o PRD: MongoDB no read side e `consumer-outbox-relay`.
 - `harness_sdd_migra_o_cqrs_postgresql_mongodb.md`: origem da separação PostgreSQL/MongoDB. O modelo de dados dele é maior que o MVP; vale o recorte do PRD §5.
 - `schema.sql`: **não usar como migration**. Traz o modelo completo e ainda mantém `saldo_diario_consolidado` no PostgreSQL.
 
-## Estrutura do repositório (planejada)
+## Estrutura do repositório
 
 - `infra/`: `docker-compose.yml`, `k8s/`, `k6/`, configuração de mensageria
 - `backend/`: projeto Maven multi-módulo com os quatro workloads Java
 - `frontend/`: interface web em React + TypeScript + Vite
+- `docs/postman/`: coleção para testes manuais da `core-api`
 
-## Comandos (planejados)
-
-Baseados no PRD, para o projeto Maven multi-módulo; nenhum funciona até a Fase 1 (fundação) existir.
+## Comandos
 
 ```bash
-docker-compose -f infra/docker-compose.yml up  # PostgreSQL, MongoDB, RabbitMQ, Redis
+infra/scripts/preparar-ambiente.sh                        # uma vez: senhas (infra/.env) e certificados
+docker compose -f infra/docker-compose.yml up -d --wait
+infra/scripts/run-core-api.sh                             # https://localhost:8443/api/core
 
-# A partir de backend/
-mvn test                       # testes unitários (*Test.java)
-mvn verify                     # inclui integração (*IT.java, Testcontainers; exige Docker)
-mvn verify -Popenapi           # regenera swagger.yaml em docs/openapi/{modulo}
+mvn -f backend/pom.xml test                # unitários (*Test.java)
+mvn -f backend/pom.xml verify              # inclui integração (*IT.java, Testcontainers) e cobertura
+mvn -f backend/pom.xml verify -Popenapi    # regenera docs/openapi/{modulo}/swagger.yaml (feito pelo OpenApiIT)
 
-# A partir da raiz
-k6 run infra/k6/load-test-reports.js # carga na reports-api: 50 req/s, perda <= 5%
+# Um único teste
+mvn -f backend/pom.xml test -pl core-api -am -Dtest='NomeDaClasseTest#metodo' -Dsurefire.failIfNoSpecifiedTests=false
+mvn -f backend/pom.xml verify -pl core-api -am -Dit.test=NomeDaClasseIT -Dfailsafe.failIfNoSpecifiedTests=false
 
-# Um único teste, a partir de backend/ (sintaxe padrão do Surefire/Failsafe)
-mvn test -pl core-api -Dtest=NomeDaClasseTest#metodo
-mvn verify -pl core-api -Dit.test=NomeDaClasseIT
+npm --prefix frontend test                 # também: run lint, run build
 ```
+
+- Usuários de desenvolvimento: `infra/keycloak/README.md`. Swagger UI: `/api/core/swagger-ui/index.html`. Saúde e métricas: porta interna 9081.
+- Os testes de integração estendem `IntegracaoBase`, que compartilha um PostgreSQL com os usuários reais de `infra/postgres`.
+- `run-core-api.sh` executa o jar de `target/`: reinicie-o após rodar `verify`.
 
 ## Arquitetura
 

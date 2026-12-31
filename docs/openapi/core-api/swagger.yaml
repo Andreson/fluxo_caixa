@@ -1,0 +1,373 @@
+openapi: 3.1.0
+info:
+  description: Escrita. A empresa vem sempre do token. Recurso de outra empresa responde
+    404.
+  title: core-api
+  version: 1.0.0
+servers:
+- url: /api/core
+security:
+- bearerAuth: []
+tags:
+- description: Categorias e meios de pagamento usados nos lançamentos
+  name: Cadastros
+- description: Registro e consulta de créditos e débitos
+  name: Lançamentos
+paths:
+  /v1/categories:
+    get:
+      operationId: listCategories
+      parameters:
+      - description: "Filtra por situação; sem ele, lista todas"
+        in: query
+        name: active
+        required: false
+        schema:
+          type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+          description: "Categorias da empresa, em ordem alfabética"
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Filtro inválido
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Perfil sem permissão
+      summary: "Lista categorias (OPERADOR, GERENTE)"
+      tags:
+      - Cadastros
+  /v1/payment-methods:
+    get:
+      operationId: listPaymentMethods
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentMethod"
+          description: Meios de pagamento
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Perfil sem permissão
+      summary: Lista fixa de meios de pagamento
+      tags:
+      - Cadastros
+  /v1/transactions:
+    get:
+      description: OPERADOR recebe só os próprios; GERENTE recebe os de toda a empresa.
+      operationId: listRecentTransactions
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionPage"
+          description: "Página de lançamentos, do mais recente ao mais antigo"
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Paginação inválida
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Perfil sem permissão
+      summary: "Lançamentos registrados nos últimos 7 dias, sem saldo nem totais"
+      tags:
+      - Lançamentos
+    post:
+      operationId: createTransaction
+      parameters:
+      - description: "Única por empresa. Repetição igual devolve 200; com dados diferentes,\
+          \ 409."
+        in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 0
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+          description: Repetição da mesma solicitação; devolve o original
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+          description: Lançamento registrado
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Requisição malformada
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Perfil sem permissão ou empresa inativa
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Chave já usada com dados diferentes
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Tipo de conteúdo não aceito
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Regra de negócio violada
+      summary: "Registra um lançamento (OPERADOR, GERENTE)"
+      tags:
+      - Lançamentos
+components:
+  schemas:
+    Category:
+      type: object
+      description: Categoria da empresa
+      properties:
+        active:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Vendas
+      required:
+      - active
+      - id
+      - name
+    PaymentMethod:
+      type: object
+      description: Meio de pagamento
+      properties:
+        code:
+          type: string
+          example: PIX
+        description:
+          type: string
+          example: PIX
+        id:
+          type: string
+          format: uuid
+      required:
+      - code
+      - description
+      - id
+    Problem:
+      type: object
+      description: Erro no formato RFC 7807
+      properties:
+        correlation_id:
+          type: string
+        detail:
+          type: string
+        status:
+          type: integer
+          format: int32
+        title:
+          type: string
+        type:
+          type: string
+          format: uri
+          example: urn:fluxo-caixa:problema:valor-invalido
+      required:
+      - status
+      - title
+      - type
+    Transaction:
+      type: object
+      description: Lançamento registrado
+      properties:
+        amount:
+          type: string
+          example: "100.00"
+        category:
+          $ref: "#/components/schemas/Category"
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        id:
+          type: string
+          format: uuid
+        payment_method:
+          $ref: "#/components/schemas/PaymentMethod"
+        reversal_of_id:
+          type:
+          - string
+          - "null"
+          format: uuid
+          description: "Lançamento original, quando este é um estorno"
+        reversal_reason:
+          type:
+          - string
+          - "null"
+        status:
+          type: string
+          enum:
+          - LIQUIDADO
+          - ESTORNADO
+        transaction_date:
+          type: string
+          format: date
+        type:
+          type: string
+          enum:
+          - ENTRADA
+          - SAIDA
+      required:
+      - amount
+      - category
+      - created_at
+      - created_by
+      - id
+      - payment_method
+      - status
+      - transaction_date
+      - type
+    TransactionPage:
+      type: object
+      description: "Página de lançamentos, do mais recente ao mais antigo"
+      properties:
+        has_next:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+      required:
+      - has_next
+      - items
+    TransactionRequest:
+      type: object
+      description: Dados de um novo lançamento
+      properties:
+        amount:
+          type: string
+          description: "Valor em reais, maior que zero, em texto para não perder precisã\
+            o"
+          example: "100.00"
+          pattern: "^[0-9]{1,13}(\\.[0-9]{1,2})?$"
+        category_id:
+          type: string
+          format: uuid
+        description:
+          type: string
+          description: Opcional
+          example: Venda de balcão
+          maxLength: 200
+          minLength: 0
+        payment_method_id:
+          type: string
+          format: uuid
+        transaction_date:
+          type: string
+          format: date
+          description: "Dia do lançamento, no fuso da empresa"
+          example: 2026-12-30
+        type:
+          type: string
+          description: "ENTRADA para crédito, SAIDA para débito"
+          enum:
+          - ENTRADA
+          - SAIDA
+          example: ENTRADA
+      required:
+      - amount
+      - category_id
+      - payment_method_id
+      - transaction_date
+      - type
+  securitySchemes:
+    bearerAuth:
+      bearerFormat: JWT
+      scheme: bearer
+      type: http

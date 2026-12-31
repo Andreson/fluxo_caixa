@@ -1,0 +1,17 @@
+# Ambiente local; senhas e caminhos dos certificados vêm de infra/scripts/run-core-api.sh.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/fluxo_caixa
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev
+
+server:
+  address: 127.0.0.1
+
+management:
+  server:
+    address: 127.0.0.1
+
+app:
+  seguranca:
+    emissor: https://localhost:9443/realms/fluxo-caixa

@@ -1,0 +1,654 @@
+{
+  "info": {
+    "name": "Fluxo de Caixa - core-api",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ordem sugerida: entrar, listar cadastros e registrar. Desligue a verificação de certificado ou importe infra/certs/ca.crt nas configurações do Postman."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "core_api",
+      "value": "https://localhost:8443/api/core"
+    },
+    {
+      "key": "idp",
+      "value": "https://localhost:9443"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "categoria_id",
+      "value": ""
+    },
+    {
+      "key": "meio_pagamento_id",
+      "value": ""
+    },
+    {
+      "key": "chave",
+      "value": ""
+    },
+    {
+      "key": "hoje",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Dia corrente em America/Sao_Paulo (UTC-3), como a API calcula.",
+          "pm.collectionVariables.set(\"hoje\", new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Entrar",
+      "item": [
+        {
+          "name": "Entrar como gerente.b",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "postman"
+                },
+                {
+                  "key": "username",
+                  "value": "gerente.b"
+                },
+                {
+                  "key": "password",
+                  "value": "gerente.b-dev"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Entrar como operador.b",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "postman"
+                },
+                {
+                  "key": "username",
+                  "value": "operador.b"
+                },
+                {
+                  "key": "password",
+                  "value": "operador.b-dev"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Entrar como gerente.a",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "postman"
+                },
+                {
+                  "key": "username",
+                  "value": "gerente.a"
+                },
+                {
+                  "key": "password",
+                  "value": "gerente.a-dev"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Entrar como operador.a",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "postman"
+                },
+                {
+                  "key": "username",
+                  "value": "operador.a"
+                },
+                {
+                  "key": "password",
+                  "value": "operador.a-dev"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Cadastros",
+      "item": [
+        {
+          "name": "Listar categorias ativas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"categoria_id\", pm.response.json().find(c => c.name === \"Vendas\").id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{core_api}}/v1/categories?active=true"
+          }
+        },
+        {
+          "name": "Listar meios de pagamento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"meio_pagamento_id\", pm.response.json().find(m => m.code === \"PIX\").id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{core_api}}/v1/payment-methods"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Registrar",
+      "item": [
+        {
+          "name": "Registrar entrada (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"chave\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"valor preservado\", () => pm.expect(pm.response.json().amount).to.eql(\"100.00\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{chave}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"100.00\",\n  \"transaction_date\": \"{{hoje}}\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Repetir a mesma solicitação (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{chave}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "description": "Envie depois de 'Registrar entrada': devolve o lançamento original.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"100.00\",\n  \"transaction_date\": \"{{hoje}}\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mesma chave, outro valor (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"problema chave-reutilizada\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:chave-reutilizada\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{chave}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"250.00\",\n  \"transaction_date\": \"{{hoje}}\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registrar saída (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SAIDA\",\n  \"amount\": \"130.00\",\n  \"transaction_date\": \"{{hoje}}\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Compra de insumos\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar recentes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"há lançamentos\", () => pm.expect(pm.response.json().items).to.not.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{core_api}}/v1/transactions?page=0&size=20",
+            "description": "Operador vê só os próprios; gerente vê os de toda a empresa."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Erros esperados",
+      "item": [
+        {
+          "name": "Valor zero (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"problema valor-invalido\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:valor-invalido\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"0\",\n  \"transaction_date\": \"{{hoje}}\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Três casas decimais (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"problema requisicao-invalida\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:requisicao-invalida\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"10.999\",\n  \"transaction_date\": \"{{hoje}}\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Data futura (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"problema data-invalida\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:data-invalida\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"100.00\",\n  \"transaction_date\": \"2099-01-01\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Categoria de outra empresa (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"problema categoria-invalida\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:categoria-invalida\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "description": "Vale para usuários da empresa A.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"100.00\",\n  \"transaction_date\": \"{{hoje}}\",\n  \"category_id\": \"c2000000-0000-4000-8000-000000000001\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sem Idempotency-Key (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"100.00\",\n  \"transaction_date\": \"{{hoje}}\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sem token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"problema nao-autenticado\", () => pm.expect(pm.response.json().type).to.eql(\"urn:fluxo-caixa:problema:nao-autenticado\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{core_api}}/v1/transactions",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

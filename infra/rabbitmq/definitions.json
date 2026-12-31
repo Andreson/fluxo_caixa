@@ -1,0 +1,36 @@
+{
+  "vhosts": [{ "name": "/" }],
+  "users": [
+    { "name": "admin", "password": "__RABBITMQ_ADMIN_PASSWORD__", "tags": ["administrator"] },
+    { "name": "outbox_relay", "password": "__OUTBOX_RELAY_RABBITMQ_PASSWORD__", "tags": [] },
+    { "name": "consolidation", "password": "__CONSOLIDATION_RABBITMQ_PASSWORD__", "tags": [] }
+  ],
+  "permissions": [
+    { "user": "admin", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*" },
+    { "user": "outbox_relay", "vhost": "/", "configure": "^$", "write": "^cashflow\\.events$", "read": "^$" },
+    { "user": "consolidation", "vhost": "/", "configure": "^$", "write": "^cashflow\\.(retry|dlx)$", "read": "^consolidation\\.transactions\\.q$" }
+  ],
+  "exchanges": [
+    { "name": "cashflow.events", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+    { "name": "cashflow.retry", "vhost": "/", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+    { "name": "cashflow.dlx", "vhost": "/", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {} }
+  ],
+  "queues": [
+    { "name": "consolidation.transactions.q", "vhost": "/", "durable": true, "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum", "x-delivery-limit": -1, "x-dead-letter-exchange": "cashflow.dlx", "x-dead-letter-routing-key": "consolidation.transactions" } },
+    { "name": "consolidation.transactions.retry.5s.q", "vhost": "/", "durable": true, "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum", "x-message-ttl": 5000, "x-dead-letter-exchange": "", "x-dead-letter-routing-key": "consolidation.transactions.q" } },
+    { "name": "consolidation.transactions.retry.30s.q", "vhost": "/", "durable": true, "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum", "x-message-ttl": 30000, "x-dead-letter-exchange": "", "x-dead-letter-routing-key": "consolidation.transactions.q" } },
+    { "name": "consolidation.transactions.dlq", "vhost": "/", "durable": true, "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum" } }
+  ],
+  "bindings": [
+    { "source": "cashflow.events", "vhost": "/", "destination": "consolidation.transactions.q", "destination_type": "queue", "routing_key": "transaction.recorded", "arguments": {} },
+    { "source": "cashflow.events", "vhost": "/", "destination": "consolidation.transactions.q", "destination_type": "queue", "routing_key": "transaction.reversed", "arguments": {} },
+    { "source": "cashflow.events", "vhost": "/", "destination": "consolidation.transactions.q", "destination_type": "queue", "routing_key": "consolidation.heartbeat", "arguments": {} },
+    { "source": "cashflow.retry", "vhost": "/", "destination": "consolidation.transactions.retry.5s.q", "destination_type": "queue", "routing_key": "5s", "arguments": {} },
+    { "source": "cashflow.retry", "vhost": "/", "destination": "consolidation.transactions.retry.30s.q", "destination_type": "queue", "routing_key": "30s", "arguments": {} },
+    { "source": "cashflow.dlx", "vhost": "/", "destination": "consolidation.transactions.dlq", "destination_type": "queue", "routing_key": "consolidation.transactions", "arguments": {} }
+  ]
+}

@@ -20,17 +20,17 @@
 
 **Purpose**: estrutura dos projetos e ambiente local
 
-- [ ] T001 Criar o POM pai com Java 21, Spring Boot 4.2.1, springdoc 3.3.1, JaCoCo e os cinco módulos em backend/pom.xml
-- [ ] T002 Criar os POMs dos módulos em backend/event-contracts/pom.xml, backend/core-api/pom.xml, backend/consumer-outbox-relay/pom.xml, backend/consumer-consolidation-data/pom.xml e backend/reports-api/pom.xml
-- [ ] T003 Configurar o perfil Maven `openapi`, que gera docs/openapi/{modulo}/swagger.yaml, em backend/pom.xml
-- [ ] T004 [P] Criar o projeto React, TypeScript e Vite, com Vitest, Playwright e lint, em frontend/package.json
-- [ ] T005 [P] Criar .gitignore na raiz, cobrindo builds, certificados e arquivos de ambiente, em .gitignore
-- [ ] T006 [P] Criar o script de certificados TLS de desenvolvimento em infra/scripts/gerar-certificados.sh
-- [ ] T007 Criar o Compose com PostgreSQL, MongoDB em replica set, RabbitMQ, Redis, MinIO e Keycloak, todos com healthcheck, em infra/docker-compose.yml
-- [ ] T008 [P] Criar o realm local com duas empresas, um operador e um gerente em cada, claim `empresa_id` e papéis em infra/keycloak/realm-fluxo-caixa.json
-- [ ] T009 [P] Criar a topologia (exchange, fila de consolidação, retry e DLQ) e um usuário por serviço em infra/rabbitmq/definitions.json
-- [ ] T010 [P] Criar usuários do PostgreSQL com privilégio mínimo por serviço em infra/postgres/init-usuarios.sh
-- [ ] T011 [P] Criar replica set, usuários e papéis do MongoDB, com privilégio mínimo por serviço, em infra/mongo/init-replica-usuarios.sh
+- [x] T001 Criar o POM pai com Java 21, Spring Boot 4.2.1, springdoc 3.3.1, JaCoCo e os cinco módulos em backend/pom.xml
+- [x] T002 Criar os POMs dos módulos em backend/event-contracts/pom.xml, backend/core-api/pom.xml, backend/consumer-outbox-relay/pom.xml, backend/consumer-consolidation-data/pom.xml e backend/reports-api/pom.xml
+- [x] T003 Configurar o perfil Maven `openapi`, que gera docs/openapi/{modulo}/swagger.yaml, em backend/pom.xml
+- [x] T004 [P] Criar o projeto React, TypeScript e Vite, com Vitest, Playwright e lint, em frontend/package.json (lint com oxlint: o typescript-eslint ainda não aceita TypeScript 7)
+- [x] T005 [P] Criar .gitignore na raiz, cobrindo builds, certificados e arquivos de ambiente, em .gitignore
+- [x] T006 [P] Criar o script de certificados TLS de desenvolvimento em infra/scripts/gerar-certificados.sh
+- [x] T007 Criar o Compose com PostgreSQL, MongoDB em replica set, RabbitMQ, Redis, MinIO e Keycloak, todos com healthcheck, em infra/docker-compose.yml
+- [x] T008 [P] Criar o realm local com duas empresas, um operador e um gerente em cada, claim `empresa_id` e papéis em infra/keycloak/realm-fluxo-caixa.json
+- [x] T009 [P] Criar a topologia (exchange, fila de consolidação, retry e DLQ) e um usuário por serviço em infra/rabbitmq/definitions.json
+- [x] T010 [P] Criar usuários do PostgreSQL com privilégio mínimo por serviço em infra/postgres/init-usuarios.sh
+- [x] T011 [P] Criar replica set, usuários e papéis do MongoDB, com privilégio mínimo por serviço, em infra/mongo/init-replica-usuarios.sh
 
 **Checkpoint**: `docker compose up --wait` termina com todos os serviços saudáveis, e `mvn -f backend/pom.xml verify` compila.
 
@@ -40,24 +40,24 @@
 
 **Purpose**: base compartilhada; bloqueia todas as histórias
 
-- [ ] T012 Criar a migration de cadastro em backend/core-api/src/main/resources/db/migration/V1__cadastros.sql, conforme data-model.md: `empresa.documento`, `empresa.fuso_horario`, `empresa_sequencia.ultima_sequencia`, `categoria.empresa_id`, `categoria.nome` e `meio_pagamento.codigo`
-- [ ] T013 Criar a migration de lançamentos em backend/core-api/src/main/resources/db/migration/V2__lancamento_caixa.sql, com a trigger de imutabilidade (D10), conforme data-model.md: `lancamento_caixa.empresa_id`, `lancamento_caixa.categoria_id`, `lancamento_caixa.meio_pagamento_id`, `lancamento_caixa.sequencia`, `lancamento_caixa.tipo`, `lancamento_caixa.status`, `lancamento_caixa.valor`, `lancamento_caixa.data_lancamento`, `lancamento_caixa.descricao`, `lancamento_caixa.estorno_de_id`, `lancamento_caixa.motivo_estorno`, `lancamento_caixa.chave_idempotencia`, `lancamento_caixa.hash_requisicao`, `lancamento_caixa.criado_em` e `lancamento_caixa.criado_por`
-- [ ] T014 Criar a migration de outbox, auditoria e permissões em backend/core-api/src/main/resources/db/migration/V3__outbox_auditoria_permissoes.sql, conforme data-model.md: `outbox_event.status`, `outbox_event.next_attempt_at`, `outbox_event.sequencia` e `log_auditoria.acao`
-- [ ] T015 Criar a carga fixa de meios de pagamento em backend/core-api/src/main/resources/db/migration/V4__meios_pagamento.sql, conforme data-model.md: `meio_pagamento.codigo`
-- [ ] T016 Criar a carga local de empresas e categorias, com os mesmos ids do Keycloak, em backend/core-api/src/main/resources/db/dev/R__empresas_categorias.sql
-- [ ] T017 Testar migrations, trigger de imutabilidade e permissões por usuário em backend/core-api/src/test/java/br/com/fluxocaixa/core/MigrationsIT.java
-- [ ] T018 [P] Criar os tipos das mensagens em backend/event-contracts/src/main/java/br/com/fluxocaixa/events/TransactionEvent.java e backend/event-contracts/src/main/java/br/com/fluxocaixa/events/ConsolidationHeartbeat.java, conforme contracts/events.schema.json
-- [ ] T019 Testar a serialização das mensagens contra contracts/events.schema.json em backend/event-contracts/src/test/java/br/com/fluxocaixa/events/EventSchemaTest.java
-- [ ] T020 [P] Testar a recusa de token adulterado, expirado, de outra audiência, com `alg: none`, e de perfil insuficiente em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/SecurityIT.java
-- [ ] T021 Implementar validação do JWT (somente RS256), papéis e empresa do token na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/security/SecurityConfig.java
+- [x] T012 Criar a migration de cadastro em backend/core-api/src/main/resources/db/migration/V1__cadastros.sql, conforme data-model.md: `empresa.documento`, `empresa.fuso_horario`, `empresa_sequencia.ultima_sequencia`, `categoria.empresa_id`, `categoria.nome` e `meio_pagamento.codigo`
+- [x] T013 Criar a migration de lançamentos em backend/core-api/src/main/resources/db/migration/V2__lancamento_caixa.sql, com a trigger de imutabilidade (D10), conforme data-model.md: `lancamento_caixa.empresa_id`, `lancamento_caixa.categoria_id`, `lancamento_caixa.meio_pagamento_id`, `lancamento_caixa.sequencia`, `lancamento_caixa.tipo`, `lancamento_caixa.status`, `lancamento_caixa.valor`, `lancamento_caixa.data_lancamento`, `lancamento_caixa.descricao`, `lancamento_caixa.estorno_de_id`, `lancamento_caixa.motivo_estorno`, `lancamento_caixa.chave_idempotencia`, `lancamento_caixa.hash_requisicao`, `lancamento_caixa.criado_em` e `lancamento_caixa.criado_por`
+- [x] T014 Criar a migration de outbox, auditoria e permissões em backend/core-api/src/main/resources/db/migration/V3__outbox_auditoria_permissoes.sql, conforme data-model.md: `outbox_event.status`, `outbox_event.next_attempt_at`, `outbox_event.sequencia` e `log_auditoria.acao`
+- [x] T015 Criar a carga fixa de meios de pagamento em backend/core-api/src/main/resources/db/migration/V4__meios_pagamento.sql, conforme data-model.md: `meio_pagamento.codigo`
+- [x] T016 Criar a carga local de empresas e categorias, com os mesmos ids do Keycloak, em backend/core-api/src/main/resources/db/dev/R__empresas_categorias.sql
+- [x] T017 Testar migrations, trigger de imutabilidade e permissões por usuário em backend/core-api/src/test/java/br/com/fluxocaixa/core/MigrationsIT.java
+- [x] T018 [P] Criar os tipos das mensagens em backend/event-contracts/src/main/java/br/com/fluxocaixa/events/TransactionEvent.java e backend/event-contracts/src/main/java/br/com/fluxocaixa/events/ConsolidationHeartbeat.java, conforme contracts/events.schema.json
+- [x] T019 Testar a serialização das mensagens contra contracts/events.schema.json em backend/event-contracts/src/test/java/br/com/fluxocaixa/events/EventSchemaTest.java
+- [x] T020 [P] Testar a recusa de token adulterado, expirado, de outra audiência, com `alg: none`, e de perfil insuficiente em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/SecurityIT.java
+- [x] T021 Implementar validação do JWT (somente RS256), papéis e empresa do token na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/security/SecurityConfig.java
 - [ ] T022 [P] Testar os mesmos casos de token e perfil na reports-api em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/SecurityIT.java
 - [ ] T023 Implementar validação do JWT, exigência de GERENTE e empresa do token na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/security/SecurityConfig.java
-- [ ] T024 [P] Implementar erros RFC 7807 na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/ProblemHandler.java
+- [x] T024 [P] Implementar erros RFC 7807 na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/ProblemHandler.java
 - [ ] T025 [P] Implementar erros RFC 7807 na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ProblemHandler.java
-- [ ] T026 [P] Implementar `correlation_id`, `traceparent` e `Cache-Control: no-store` na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/web/RequestContextFilter.java
+- [x] T026 [P] Implementar `correlation_id`, `traceparent` e `Cache-Control: no-store` na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/web/RequestContextFilter.java
 - [ ] T027 [P] Implementar `correlation_id`, `traceparent` e `Cache-Control: no-store` na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/web/RequestContextFilter.java
-- [ ] T028 Configurar TLS, logs JSON sem dados financeiros, health probes e métricas dos quatro serviços em backend/core-api/src/main/resources/application.yml, backend/consumer-outbox-relay/src/main/resources/application.yml, backend/consumer-consolidation-data/src/main/resources/application.yml e backend/reports-api/src/main/resources/application.yml
-- [ ] T029 [P] Configurar OpenAPI com esquema Bearer JWT em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/openapi/OpenApiConfig.java e backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/openapi/OpenApiConfig.java
+- [ ] T028 Configurar TLS, logs JSON sem dados financeiros, health probes e métricas dos quatro serviços em backend/core-api/src/main/resources/application.yml, backend/consumer-outbox-relay/src/main/resources/application.yml, backend/consumer-consolidation-data/src/main/resources/application.yml e backend/reports-api/src/main/resources/application.yml (core-api pronta; faltam os outros três serviços)
+- [ ] T029 [P] Configurar OpenAPI com esquema Bearer JWT em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/openapi/OpenApiConfig.java e backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/openapi/OpenApiConfig.java (core-api pronta; falta a reports-api)
 - [ ] T030 [P] Implementar login OIDC com PKCE e contexto de perfil em frontend/src/auth/AuthProvider.tsx
 - [ ] T031 [P] Implementar o cliente HTTP com token, erros RFC 7807 e estado "situação não confirmada" em frontend/src/shared/api/httpClient.ts
 - [ ] T032 Implementar a tela de entrada, as rotas e a navegação por perfil em frontend/src/app/App.tsx
@@ -75,26 +75,26 @@
 
 ### Tests for User Story 1
 
-- [ ] T034 [P] [US1] Testar valor, tipo, data e descrição do lançamento em backend/core-api/src/test/java/br/com/fluxocaixa/core/domain/LancamentoTest.java
-- [ ] T035 [P] [US1] Testar contrato e códigos de `/v1/transactions`, `/v1/categories` (GET) e `/v1/payment-methods` contra contracts/core-api.yaml em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/TransactionContractIT.java
-- [ ] T036 [P] [US1] Testar reenvio igual, conflito, envios simultâneos e reenvio após a meia-noite em backend/core-api/src/test/java/br/com/fluxocaixa/core/application/IdempotenciaIT.java
-- [ ] T037 [P] [US1] Testar gravação atômica de lançamento e outbox, com rollback, e sequência sem buracos sob concorrência em backend/core-api/src/test/java/br/com/fluxocaixa/core/application/RegistrarLancamentoIT.java
-- [ ] T038 [P] [US1] Testar isolamento entre empresas e lista de recentes por perfil em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/LancamentosRecentesIT.java
+- [x] T034 [P] [US1] Testar valor, tipo, data e descrição do lançamento em backend/core-api/src/test/java/br/com/fluxocaixa/core/domain/LancamentoTest.java
+- [x] T035 [P] [US1] Testar contrato e códigos de `/v1/transactions`, `/v1/categories` (GET) e `/v1/payment-methods` contra contracts/core-api.yaml em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/TransactionContractIT.java
+- [x] T036 [P] [US1] Testar reenvio igual, conflito, envios simultâneos e reenvio após a meia-noite em backend/core-api/src/test/java/br/com/fluxocaixa/core/application/IdempotenciaIT.java
+- [x] T037 [P] [US1] Testar gravação atômica de lançamento e outbox, com rollback, e sequência sem buracos sob concorrência em backend/core-api/src/test/java/br/com/fluxocaixa/core/application/RegistrarLancamentoIT.java
+- [x] T038 [P] [US1] Testar isolamento entre empresas e lista de recentes por perfil em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/LancamentosRecentesIT.java
 - [ ] T039 [P] [US1] Testar o formulário e o reenvio com a mesma chave em frontend/tests/unit/novo-lancamento.test.tsx
 
 ### Implementation for User Story 1
 
-- [ ] T040 [P] [US1] Implementar a entidade de domínio em backend/core-api/src/main/java/br/com/fluxocaixa/core/domain/Lancamento.java, conforme data-model.md: `lancamento_caixa.valor`, `lancamento_caixa.tipo`, `lancamento_caixa.status` e `lancamento_caixa.descricao`. Nesta fase, aceitar em `lancamento_caixa.data_lancamento` somente a data de hoje no fuso da empresa; a US4 libera os 7 dias
-- [ ] T041 [P] [US1] Implementar entidades JPA e repositórios de empresa, categoria, meio de pagamento e lançamento em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/persistence/
-- [ ] T042 [US1] Implementar a sequência por empresa em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/persistence/SequenciaRepository.java, conforme data-model.md: `empresa_sequencia.ultima_sequencia`
-- [ ] T043 [US1] Implementar a gravação do evento desnormalizado em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/outbox/OutboxWriter.java, conforme data-model.md: `outbox_event.status` e `outbox_event.sequencia`
-- [ ] T044 [US1] Implementar o caso de uso com idempotência (D7) em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/RegistrarLancamento.java, conforme data-model.md: `lancamento_caixa.chave_idempotencia` e `lancamento_caixa.hash_requisicao`
-- [ ] T045 [US1] Implementar a auditoria de lançamentos e acessos negados em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/audit/AuditoriaWriter.java, conforme data-model.md: `log_auditoria.acao`
-- [ ] T046 [US1] Implementar POST e GET `/v1/transactions` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/TransactionController.java
-- [ ] T047 [US1] Implementar GET `/v1/categories` e GET `/v1/payment-methods` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/CadastroController.java
+- [x] T040 [P] [US1] Implementar a entidade de domínio em backend/core-api/src/main/java/br/com/fluxocaixa/core/domain/Lancamento.java, conforme data-model.md: `lancamento_caixa.valor`, `lancamento_caixa.tipo`, `lancamento_caixa.status` e `lancamento_caixa.descricao`. Nesta fase, aceitar em `lancamento_caixa.data_lancamento` somente a data de hoje no fuso da empresa; a US4 libera os 7 dias
+- [x] T041 [P] [US1] Implementar entidades JPA e repositórios de empresa, categoria, meio de pagamento e lançamento em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/persistence/
+- [x] T042 [US1] Implementar a sequência por empresa em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/persistence/SequenciaRepository.java, conforme data-model.md: `empresa_sequencia.ultima_sequencia`
+- [x] T043 [US1] Implementar a gravação do evento desnormalizado em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/outbox/OutboxWriter.java, conforme data-model.md: `outbox_event.status` e `outbox_event.sequencia`
+- [x] T044 [US1] Implementar o caso de uso com idempotência (D7) em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/RegistrarLancamento.java, conforme data-model.md: `lancamento_caixa.chave_idempotencia` e `lancamento_caixa.hash_requisicao`
+- [x] T045 [US1] Implementar a auditoria de lançamentos e acessos negados em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/audit/AuditoriaWriter.java, conforme data-model.md: `log_auditoria.acao`
+- [x] T046 [US1] Implementar POST e GET `/v1/transactions` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/TransactionController.java
+- [x] T047 [US1] Implementar GET `/v1/categories` e GET `/v1/payment-methods` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/CadastroController.java
 - [ ] T048 [US1] Implementar a tela de novo lançamento em frontend/src/features/lancamentos/NovoLancamentoPage.tsx
 - [ ] T049 [US1] Implementar a tela de lançamentos recentes, sem saldo, em frontend/src/features/lancamentos/LancamentosRecentesPage.tsx
-- [ ] T050 [US1] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml
+- [x] T050 [US1] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml
 
 **Checkpoint**: registro completo e utilizável sem nenhum serviço de leitura.
 
