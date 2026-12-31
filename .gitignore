@@ -21,6 +21,8 @@ infra/certs/
 .env.*
 !.env.example
 /credenciais-teste.txt
+*accessKeys*.csv
+*credentials*.csv
 
 # IDE e sistema
 .DS_Store

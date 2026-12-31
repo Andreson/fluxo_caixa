@@ -1,0 +1,11 @@
+# Sem este arquivo, valem os tamanhos da "Produção inicial" de docs/decisoes/custos-aws.md.
+
+# Homologação, com custo menor e sem troca automática em falhas:
+# postgres_multi_az         = false
+# postgres_armazenamento_gb = 20
+# documentdb_instancias     = 1
+# redis_nos                 = 1
+# protecao_exclusao         = false
+
+# Leitura do outbox por CDC:
+# cdc = true
