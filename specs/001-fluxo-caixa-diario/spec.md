@@ -201,8 +201,8 @@ Operador e gerente criam e inativam categorias do comerciante.
 
 **Exportação**
 
-- **FR-020**: O sistema DEVE permitir que o Gerente exporte o extrato detalhado em CSV, com o período e os filtros da consulta, sem bloquear o uso.
-- **FR-021**: O arquivo DEVE ficar disponível por 15 minutos após a conclusão, somente para Gerentes do mesmo comerciante.
+- **FR-020**: O sistema DEVE permitir que o Gerente exporte o extrato detalhado em CSV, com o período e os filtros da consulta, sem bloquear o uso. A [spec 005](../005-exportacao-pdf/spec.md) acrescenta o PDF.
+- **FR-021**: O arquivo DEVE ficar disponível por 15 minutos após a conclusão, somente para Gerentes do mesmo comerciante. No PDF, essa restrição vale para obter o link, que depois dispensa login ([spec 005](../005-exportacao-pdf/spec.md), FR-012 a FR-016).
 - **FR-022**: O sistema DEVE neutralizar, no arquivo, textos interpretáveis como fórmula.
 
 **Acesso e cadastro**

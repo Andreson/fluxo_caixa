@@ -27,7 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -241,9 +241,9 @@ class ExportacaoPdfIT extends IntegracaoBase {
         pedir(",\"format\":\"XLSX\"").andExpect(status().isBadRequest());
     }
 
-    /** SC-002: até 60 s. O limite menor aqui denuncia uma regressão antes de ela chegar ao usuário. */
+    /** SC-002: 95% em até 60 s. O limite menor aqui denuncia uma regressão antes de ela chegar ao usuário. */
     @Test
-    void cincoMilLancamentosFicamProntosEmMenosDe20Segundos() throws Exception {
+    void cincoMilLancamentosFicamProntosEmMenosDe20SegundosEm95PorCentoDasVezes() throws Exception {
         PROJECOES.insert(IntStream.range(0, 5_000).mapToObj(i -> new Document("_id", UUID.randomUUID().toString())
                 .append("empresaId", empresa.toString()).append("sequencia", (long) i)
                 .append("categoria", new Document("id", VENDAS.toString()).append("nome", "Vendas"))
@@ -252,14 +252,20 @@ class ExportacaoPdfIT extends IntegracaoBase {
                 .append("valor", Decimal128.parse("0.10")).append("dataLancamento", "2026-12-10")
                 .append("criadoEm", java.util.Date.from(Instant.parse("2026-12-10T12:00:00Z")))
                 .append("criadoPor", "operador.a")).toList(), "extrato_lancamentos");
-        String job = solicitar(PDF);
-        Instant inicio = Instant.now();
-        processar.processarProximo();
-        Duration tempo = Duration.between(inicio, Instant.now());
+        List<Long> tempos = new ArrayList<>();
+        String job = null;
+        for (int i = 0; i < 20; i++) {
+            job = solicitar(PDF);
+            Instant inicio = Instant.now();
+            processar.processarProximo();
+            tempos.add(Duration.between(inicio, Instant.now()).toMillis());
+        }
+        tempos.sort(null);
 
         assertThat(texto(abrir(obter(job).get("url").asString()).body())).contains("R$ 500,00", "Venda número 4999");
-        assertThat(tempo).isLessThan(Duration.ofSeconds(20));
-        System.out.println("PDF de 5.000 lançamentos: " + tempo.truncatedTo(ChronoUnit.MILLIS).toMillis() + " ms");
+        assertThat(tempos.get(18)).as("19 de 20 gerações").isLessThan(20_000);
+        System.out.println("PDF de 5.000 lançamentos, 20 gerações: mediana " + tempos.get(9) + " ms, 95% em até "
+                + tempos.get(18) + " ms, pior " + tempos.get(19) + " ms");
     }
 
     private String solicitar(String extra) throws Exception {

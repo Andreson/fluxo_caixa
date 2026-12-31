@@ -67,6 +67,12 @@ for _ in range(30):
 link = gravar(f"{pdf}/download-link", {})["url"]
 with urllib.request.urlopen(link, context=contexto, timeout=30) as r:
     assert r.read(5) == b"%PDF-"
+# Gravar pelo link é recusado, e a recusa também não pode levar o endereço assinado aos logs.
+try:
+    urllib.request.urlopen(urllib.request.Request(link, data=b"x", method="PUT"), context=contexto, timeout=30)
+    raise SystemExit("o link aceitou gravação")
+except urllib.error.HTTPError as e:
+    assert e.code == 403, e.code
 assinatura = urllib.parse.parse_qs(urllib.parse.urlsplit(link).query)["X-Amz-Signature"][0]
 time.sleep(5)
 with open(sys.argv[2], "w") as f:

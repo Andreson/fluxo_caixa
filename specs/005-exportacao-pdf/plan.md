@@ -34,17 +34,20 @@ O pedido de exportação passa a aceitar o formato `PDF`, e o CSV continua sendo
 | :--- | :---: | :--- |
 | I. Imutabilidade | Passa | Só leitura de lançamentos |
 | II. Registro disponível | Passa | Nenhuma chamada da `core-api`; a geração roda em segundo plano |
-| III. Segregação | Passa | O nome da empresa chega pelo heartbeat, e não por consulta ao PostgreSQL (P3) |
+| III. Segregação | Passa | O nome da empresa chega pelo heartbeat, e não por consulta ao PostgreSQL (P3). `controle_consolidacao` é dado de controle da consolidação, já alimentado pelo heartbeat; as projeções continuam vindo só do outbox |
 | IV. Idempotência | Passa | Reserva atômica do job, como no CSV; `BigDecimal` nos totais |
 | V. Testes | Passa | MinIO e MongoDB reais; cobertura mínima de 80% |
 | VI. Acesso mínimo | **Exceção** | O link do PDF dispensa login; ver abaixo |
 | VII. Contratos e operação | Passa | OpenAPI regenerado, RFC 7807 e auditoria do pedido e do link |
 
-### Exceção justificada: link sem login
+### Exceção justificada: PDF baixado do bucket por URL pré-assinada
 
-O Princípio VI exige JWT em toda chamada REST. O link não é uma chamada às APIs: é uma leitura direta no armazenamento, pedida pelo solicitante. Obter o link continua exigindo JWT de Gerente da mesma empresa.
+O navegador baixa o PDF direto do bucket, por decisão do solicitante. Isso afasta duas regras do Princípio VI:
 
-**Limites:** um só objeto, só leitura, no máximo 15 minutos após a conclusão, bucket privado, TLS e registro de quem obteve. **Alternativa recusada:** download pela API, como no CSV, que não atende ao pedido.
+- **JWT em toda chamada REST:** o download não é uma chamada às APIs e dispensa login. Obter o link continua exigindo JWT de Gerente da mesma empresa.
+- **Só as APIs e o frontend expostos:** o armazenamento também passa a responder ao navegador, mas apenas a uma URL assinada e ainda válida. Sem assinatura, a resposta é `403`.
+
+**Limites:** um só objeto, só leitura, no máximo 15 minutos após a conclusão, bucket privado, TLS, resposta com `no-store` e registro de quem obteve. **Alternativa recusada:** download pela API, como no CSV, que não atende ao pedido.
 
 ## Project Structure
 
@@ -96,5 +99,5 @@ infra/ecs/terraform/exportacoes.tf                                         # ida
 ## Dependências e riscos
 
 - **Ordem de implantação:** `core-api` (permissão), relay, consumidor e `reports-api`. O campo do heartbeat é opcional, então versões misturadas funcionam.
-- **Métricas:** `Exportacoes` e `ProcessarExportacoes` receberam métricas de outro trabalho, ainda sem commit. As mudanças preservam essas linhas.
+- **Métricas:** `Exportacoes` e `ProcessarExportacoes` também têm métricas de negócio, que devem ser preservadas.
 - **Link compartilhado:** quem receber o link abre o arquivo durante o prazo (risco aceito na spec).

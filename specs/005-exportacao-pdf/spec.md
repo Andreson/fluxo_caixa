@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-31
 
-**Status**: Ready for Plan
+**Status**: Implementada
 
 **Input**: User description: "Crie uma feature para gerar e exportar os arquivos também no formato PDF. Use URL pré-assinada para gerar os PDFs, com TTL de 15 minutos."
 
@@ -74,7 +74,7 @@ O contador ou o Gerente entende o documento sem precisar abrir o sistema.
 
 ### Edge Cases
 
-- **Descrição longa, acentos ou símbolos:** o texto quebra de linha e aparece completo, sem cortar nem invadir outra coluna.
+- **Descrição longa, acentos ou símbolos:** o texto quebra de linha e aparece completo, sem cortar nem invadir outra coluna. Um símbolo que a fonte do documento não tem, como um emoji, aparece como `?`, para que a falta seja visível.
 - **Extrato grande:** o PDF nunca omite lançamentos. Se não puder ser gerado por inteiro, a exportação falha com mensagem clara.
 - **Falha na geração:** nenhum arquivo parcial fica disponível, e é possível tentar de novo.
 - **Dados desatualizados:** o documento informa até quando os dados estão atualizados, como na tela.
@@ -97,7 +97,7 @@ O contador ou o Gerente entende o documento sem precisar abrir o sistema.
 **Conteúdo**
 
 - **FR-006**: O cabeçalho DEVE trazer empresa, período, filtros aplicados, "atualizado até", data e hora de emissão no fuso da empresa e nome de quem emitiu.
-- **FR-007**: O documento DEVE mostrar o total de entradas, o total de saídas e o resultado do recorte. NÃO DEVE mostrar saldo quando houver filtro por tipo, categoria ou meio de pagamento.
+- **FR-007**: O documento DEVE mostrar o total de entradas, o total de saídas e o resultado do recorte. NÃO DEVE mostrar saldo, com ou sem filtros.
 - **FR-008**: Cada lançamento DEVE trazer data, tipo, categoria, meio de pagamento, descrição, valor e situação.
 - **FR-009**: Valores e datas DEVEM seguir o padrão brasileiro, com saídas negativas. O sinal DEVE aparecer no texto, e não só pela cor.
 - **FR-010**: O documento DEVE ser em A4, com cabeçalho da tabela repetido e páginas numeradas.
@@ -151,4 +151,4 @@ O contador ou o Gerente entende o documento sem precisar abrir o sistema.
 
 - O link é uma URL pré-assinada do armazenamento de exportações, com TTL de até 15 minutos.
 - A credencial que assina a URL precisa valer por todo o prazo; se for temporária e vencer antes, o link também vence.
-- A decisão D8 da spec 001 e o RF-006 do PRD, que preveem só CSV com download autenticado, precisam ser atualizados.
+- A decisão D8 da spec 001 e o RF-006 do PRD já preveem o PDF com link temporário.
