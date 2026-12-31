@@ -113,6 +113,17 @@ class EcsObservabilidadeTest(unittest.TestCase):
             renderizado = renderizado.replace("${" + chave + "}", valor)
 
         self.assertIsNone(re.search(r"\$\{[^}]+\}", renderizado))
+        tamanho = len(renderizado.encode("utf-8"))
+        self.assertLessEqual(tamanho, 8192, "Configuração do ADOT excede o limite de 8 KB do SSM Advanced")
+        if tamanho > 4096:
+            adot_tf = (RAIZ_OBS / "adot.tf").read_text(encoding="utf-8")
+            bloco = re.search(r'resource "aws_ssm_parameter" "adot_config" \{.*?\n\}', adot_tf, re.S)
+            self.assertIsNotNone(bloco)
+            self.assertRegex(
+                bloco.group(0),
+                r'(?m)^\s*tier\s*=\s*"Advanced"',
+                'Configuração acima de 4 KB exige tier = "Advanced" no aws_ssm_parameter.adot_config',
+            )
         self.assertRegex(renderizado, r"(?m)^  ecs_observer:\n(?:    .*\n)*?    task_definitions:\n")
         self.assertNotRegex(renderizado, r"(?m)^    services:\n")
         self.assertEqual(renderizado.count("container_name_pattern: '^app$'"), 4)

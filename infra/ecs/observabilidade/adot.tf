@@ -29,6 +29,7 @@ resource "aws_cloudwatch_log_group" "emf" {
 resource "aws_ssm_parameter" "adot_config" {
   name = "/${local.nome}/observabilidade/adot-config"
   type = "String"
+  tier = "Advanced"
   value = templatefile("${path.module}/adot-config.yaml.tpl", {
     cluster            = local.nome
     regiao             = local.plataforma.regiao
