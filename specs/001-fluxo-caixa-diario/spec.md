@@ -26,6 +26,16 @@
 | Consultar saldo e relatórios | Não | Sim |
 | Exportar extrato | Não | Sim |
 
+## Clarifications
+
+### Session 2026-12-31
+
+- Q: O que deve acontecer quando o usuário recarrega a página ou perde a sessão com um lançamento em "situação não confirmada"? → A: Avisar antes de sair da página e, na volta, pedir que confira os lançamentos recentes antes de registrar de novo; nenhum valor ou descrição fica guardado no navegador.
+- Q: Em quais tamanhos de tela o sistema precisa funcionar por completo? → A: Celular e computador: todas as telas funcionam a partir de 360 px de largura, sem perder funções.
+- Q: Qual período a tela de saldo deve mostrar assim que o gerente a abre? → A: Hoje e os 7 dias anteriores, a mesma janela dos lançamentos retroativos.
+- Q: Depois de quanto tempo sem uso o sistema deve encerrar a sessão do usuário? → A: 30 minutos, com aviso 1 minuto antes.
+- Q: Que nível de acessibilidade as telas precisam atender? → A: WCAG 2.2 nível AA, com verificação automática em todas as telas e teste das ações principais só com o teclado.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Registrar crédito ou débito (Priority: P1)
@@ -61,6 +71,7 @@ O gerente consulta, por período, saldo de abertura, créditos, débitos e saldo
 3. **Given** qualquer consulta, **When** o resultado é exibido, **Then** mostra "atualizado até HH:MM" no fuso do comerciante.
 4. **Given** lançamentos que não puderam ser consolidados, **When** o saldo é consultado, **Then** o relatório indica "saldo incompleto" e o horário não avança além do último ponto totalmente aplicado.
 5. **Given** um operador, **When** tenta acessar o saldo, **Then** o acesso é negado.
+6. **Given** um gerente autenticado, **When** abre a tela de saldo, **Then** vê, sem escolher nada, hoje e os 7 dias anteriores.
 
 ---
 
@@ -145,7 +156,9 @@ Operador e gerente criam e inativam categorias do comerciante.
 ### Edge Cases
 
 - **Resposta perdida na rede:** a interface mostra "situação não confirmada" e reenvia com a mesma chave, nunca com uma nova.
+- **Saída da página ou perda da sessão com situação não confirmada:** a interface avisa antes de sair e, na volta, pede que o usuário confira os lançamentos recentes antes de registrar de novo.
 - **Reenvio após a meia-noite ou após o prazo retroativo:** a chave é verificada antes da data, e o registro original é devolvido.
+- **Várias abas abertas:** o uso em uma aba mantém a sessão das demais, e o encerramento vale para todas.
 - **Dois envios simultâneos iguais:** um único lançamento, com a mesma resposta para ambos.
 - **Dois gerentes estornando ao mesmo tempo:** só um estorno é aceito.
 - **Estorno de lançamento com categoria inativa:** permitido; herda categoria e meio de pagamento do original.
@@ -183,7 +196,7 @@ Operador e gerente criam e inativam categorias do comerciante.
 - **FR-015**: Um lançamento retroativo DEVE recalcular o saldo do dia e de todos os seguintes.
 - **FR-016**: O sistema DEVE sinalizar dias encerrados cujo saldo mudou por lançamento retroativo e listar os lançamentos causadores.
 - **FR-017**: O sistema DEVE exibir até que horário os lançamentos foram totalmente consolidados e indicar saldo incompleto quando houver pendência.
-- **FR-018**: O sistema DEVE permitir consultas de até 90 dias, com filtros por tipo, categoria e meio de pagamento, combináveis, e agrupamento por dia, semana ou mês.
+- **FR-018**: O sistema DEVE permitir consultas de até 90 dias, com filtros por tipo, categoria e meio de pagamento, combináveis, e agrupamento por dia, semana ou mês. Ao abrir, a tela de saldo DEVE mostrar hoje e os 7 dias anteriores, no fuso do comerciante, por dia e sem filtros.
 - **FR-019**: Com filtro por tipo, categoria ou meio de pagamento, o sistema DEVE exibir apenas os totais e o resultado do recorte, sem saldo de abertura ou fechamento.
 
 **Exportação**
@@ -199,6 +212,8 @@ Operador e gerente criam e inativam categorias do comerciante.
 - **FR-025**: O sistema DEVE permitir que Operador e Gerente criem e inativem categorias, com nome único por comerciante e sem exclusão ou renomeação.
 - **FR-026**: O sistema DEVE registrar autor e horário de lançamentos, estornos, exportações e acessos negados.
 - **FR-027**: O sistema DEVE oferecer interface web com quatro telas: entrada, novo lançamento, lançamentos recentes e saldo diário com filtros e exportação. A manutenção de categorias fica na tela de novo lançamento.
+- **FR-028**: Enquanto houver lançamento em situação não confirmada, a interface DEVE avisar antes de sair da página. Se a página for recarregada ou a sessão terminar, DEVE orientar, na volta, a conferência dos lançamentos recentes. O navegador PODE guardar apenas a indicação de que há uma pendência, nunca valor, descrição ou outro dado do lançamento.
+- **FR-029**: O sistema DEVE encerrar a sessão após 30 minutos sem uso, para os dois perfis, e avisar 1 minuto antes, com opção de continuar. Renovação automática da credencial NÃO conta como uso. Depois do encerramento, os dados financeiros DEVEM sair da tela e uma nova autenticação DEVE ser exigida.
 
 ### Non-Functional Requirements
 
@@ -212,6 +227,8 @@ Operador e gerente criam e inativam categorias do comerciante.
 - **NFR-008**: Metas operacionais mensais: 99,9% das tentativas válidas de registro e 99,5% das consultas válidas atendidas. Não são critério de aceite local.
 - **NFR-009**: Valores, descrições e o conteúdo das solicitações NÃO DEVEM aparecer em registros de operação, e respostas financeiras NÃO DEVEM ficar armazenadas em intermediários ou no navegador.
 - **NFR-010** *(opcional, última etapa)*: O conteúdo do registro de lançamento DEVE poder ser cifrado do navegador até o serviço, de modo que intermediários não o leiam. Não se aplica a consultas nem respostas.
+- **NFR-011**: Todas as telas DEVEM funcionar por completo no navegador do celular e do computador, a partir de 360 px de largura, sem perda de funções nem rolagem horizontal da página. Tabelas largas PODEM rolar dentro da própria área.
+- **NFR-012**: Todas as telas DEVEM atender à WCAG 2.2 nível AA. Os testes DEVEM incluir verificação automática em cada tela e a conclusão, só com o teclado, de entrada, registro, estorno, consulta e exportação.
 
 ### Key Entities
 
@@ -234,6 +251,7 @@ Operador e gerente criam e inativam categorias do comerciante.
 - **SC-005**: Reenviar 1.000 solicitações já confirmadas não cria nenhum lançamento adicional.
 - **SC-006**: 100% das tentativas de acesso a outro comerciante ou a função não permitida ao perfil são negadas.
 - **SC-007**: Um usuário treinado registra um lançamento em até 30 segundos.
+- **SC-008**: Nas quatro telas, em 360 px e em 1280 px de largura, a verificação automática não encontra nenhuma violação de WCAG 2.2 nível AA.
 
 ## Assumptions & Out-of-Scope
 
@@ -262,5 +280,5 @@ Operador e gerente criam e inativam categorias do comerciante.
 - Saldo inicial configurável e fechamento formal de dia.
 - Autocadastro, gestão de usuários e cadastro de comerciantes pela interface.
 - Várias lojas, várias moedas, conciliação bancária, integração com PDV e importação em lote.
-- Gráficos, notificações, aplicativo móvel e uso offline.
+- Gráficos, notificações, aplicativo móvel instalável e uso offline.
 - Provisionamento real em nuvem e histórico analítico acima de 1 ano.
