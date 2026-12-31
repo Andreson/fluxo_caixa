@@ -23,6 +23,8 @@ infra/certs/
 /credenciais-teste*.txt
 *accessKeys*.csv
 *credentials*.csv
+temp.sh
+
 
 # Terraform: endereço do state, gerado em cada máquina
 backend_override.tf
