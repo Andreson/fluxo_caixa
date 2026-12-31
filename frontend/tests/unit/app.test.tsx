@@ -1,8 +1,111 @@
-import { render, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { App } from '../../src/app/App'
+import { AuthContext, destinoSeguro, perfilDe, type Autenticacao, type Perfil } from '../../src/auth/sessao'
 
-test('exibe o nome do sistema', () => {
-  render(<App />)
-  expect(screen.getByRole('heading', { name: 'Fluxo de Caixa' })).toBeTruthy()
+afterEach(cleanup)
+
+function abrir(caminho: string, parcial: Partial<Autenticacao> = {}) {
+  const auth: Autenticacao = {
+    estado: 'anonimo',
+    entrar: vi.fn(async () => {}),
+    sair: vi.fn(async () => {}),
+    obterToken: () => undefined,
+    sessaoExpirada: () => {},
+    ...parcial,
+  }
+  render(
+    <MemoryRouter initialEntries={[caminho]}>
+      <AuthContext value={auth}>
+        <App />
+      </AuthContext>
+    </MemoryRouter>,
+  )
+  return auth
+}
+
+const como = (perfil: Perfil | undefined): Partial<Autenticacao> => ({
+  estado: 'autenticado',
+  sessao: { nome: 'maria', perfil },
+})
+const titulo = (name: string) => screen.queryByRole('heading', { name })
+const links = () => screen.queryAllByRole('link').map((l) => l.textContent)
+
+describe('sem sessão', () => {
+  test.each(['/', '/lancamentos', '/saldo', '/qualquer'])('%s leva à entrada', (caminho) => {
+    abrir(caminho)
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+    expect(links()).toEqual([])
+  })
+
+  test('depois da entrada, volta à tela pedida', async () => {
+    const auth = abrir('/saldo?de=2026-01-01')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(auth.entrar).toHaveBeenCalledWith('/saldo?de=2026-01-01')
+  })
+
+  test('mostra por que a sessão terminou', () => {
+    abrir('/entrar', { aviso: 'Sua sessão expirou.' })
+    expect(screen.getByRole('alert').textContent).toBe('Sua sessão expirou.')
+  })
+
+  test('não mostra a entrada enquanto a sessão carrega', () => {
+    abrir('/lancamentos', { estado: 'carregando' })
+    expect(screen.getByRole('status')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Entrar' })).toBeNull()
+  })
+})
+
+describe('operador', () => {
+  test('não vê nem abre o saldo', () => {
+    abrir('/saldo', como('OPERADOR'))
+    expect(links()).toEqual(['Novo lançamento', 'Lançamentos recentes'])
+    expect(titulo('Acesso não permitido')).toBeTruthy()
+    expect(titulo('Saldo diário')).toBeNull()
+  })
+
+  test.each([
+    ['/', 'Novo lançamento'],
+    ['/lancamentos', 'Lançamentos recentes'],
+  ])('%s abre %s', (caminho, esperado) => {
+    abrir(caminho, como('OPERADOR'))
+    expect(titulo(esperado)).toBeTruthy()
+  })
+})
+
+describe('gerente', () => {
+  test('vê as três telas e abre o saldo pelo menu', async () => {
+    abrir('/', como('GERENTE'))
+    expect(links()).toEqual(['Novo lançamento', 'Lançamentos recentes', 'Saldo diário'])
+    await userEvent.click(screen.getByRole('link', { name: 'Saldo diário' }))
+    expect(titulo('Saldo diário')).toBeTruthy()
+  })
+
+  test('sai', async () => {
+    const auth = abrir('/', como('GERENTE'))
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    expect(auth.sair).toHaveBeenCalled()
+  })
+})
+
+test('usuário sem perfil não abre nenhuma tela', () => {
+  abrir('/lancamentos', como(undefined))
+  expect(links()).toEqual([])
+  expect(titulo('Usuário sem perfil')).toBeTruthy()
+})
+
+test('perfil vem dos papéis do token', () => {
+  expect(perfilDe(['OPERADOR', 'GERENTE'])).toBe('GERENTE')
+  expect(perfilDe(['OPERADOR'])).toBe('OPERADOR')
+  expect(perfilDe(['outro'])).toBeUndefined()
+  expect(perfilDe('GERENTE')).toBeUndefined()
+})
+
+test('o destino do login nunca é outro site', () => {
+  expect(destinoSeguro('/saldo')).toBe('/saldo')
+  for (const externo of ['https://x.com', '//x.com', '/\\x.com', undefined, 1]) {
+    expect(destinoSeguro(externo)).toBe('/')
+  }
 })

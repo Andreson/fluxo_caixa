@@ -11,6 +11,15 @@ const https = existsSync(cert)
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, strictPort: true, https },
+  server: {
+    port: 5173,
+    strictPort: true,
+    https,
+    // Mesmos caminhos do Ingress, para o navegador ver uma só origem. O certificado local é autoassinado.
+    proxy: {
+      '/api/core': { target: 'https://localhost:8443', secure: false },
+      '/api/reports': { target: 'https://localhost:8444', secure: false },
+    },
+  },
   test: { environment: 'jsdom', include: ['tests/unit/**/*.test.{ts,tsx}'] },
 })

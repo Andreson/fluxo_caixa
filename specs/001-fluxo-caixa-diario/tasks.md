@@ -58,10 +58,10 @@
 - [X] T027 [P] Implementar `correlation_id`, `traceparent` e `Cache-Control: no-store` na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/web/RequestContextFilter.java
 - [X] T028 Configurar TLS, logs JSON sem dados financeiros, health probes e métricas dos quatro serviços em backend/core-api/src/main/resources/application.yml, backend/producer-outbox-relay/src/main/resources/application.yml, backend/consumer-consolidation-data/src/main/resources/application.yml e backend/reports-api/src/main/resources/application.yml
 - [X] T029 [P] Configurar OpenAPI com esquema Bearer JWT em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/openapi/OpenApiConfig.java e backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/openapi/OpenApiConfig.java
-- [ ] T030 [P] Implementar login OIDC com PKCE e contexto de perfil em frontend/src/auth/AuthProvider.tsx
-- [ ] T031 [P] Implementar o cliente HTTP com token, erros RFC 7807 e estado "situação não confirmada" em frontend/src/shared/api/httpClient.ts
-- [ ] T032 Implementar a tela de entrada, as rotas e a navegação por perfil em frontend/src/app/App.tsx
-- [ ] T033 Testar navegação e bloqueio de rotas por perfil em frontend/tests/unit/app.test.tsx
+- [X] T030 [P] Implementar login OIDC com PKCE e contexto de perfil em frontend/src/auth/AuthProvider.tsx
+- [X] T031 [P] Implementar o cliente HTTP com token, erros RFC 7807 e estado "situação não confirmada" em frontend/src/shared/api/httpClient.ts
+- [X] T032 Implementar a tela de entrada, as rotas e a navegação por perfil em frontend/src/app/App.tsx
+- [X] T033 Testar navegação e bloqueio de rotas por perfil em frontend/tests/unit/app.test.tsx
 
 **Checkpoint**: login funciona, APIs recusam tokens inválidos e o banco impede alterar ou apagar lançamentos.
 
