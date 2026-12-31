@@ -6,6 +6,7 @@ import br.com.fluxocaixa.core.application.dto.UsuarioAutenticado;
 import br.com.fluxocaixa.core.application.exceptions.EmpresaIndisponivelException;
 import br.com.fluxocaixa.core.domain.exceptions.RegraNegocioException;
 import br.com.fluxocaixa.core.domain.model.Lancamento;
+import br.com.fluxocaixa.core.domain.model.TipoLancamento;
 import br.com.fluxocaixa.core.infrastructure.audit.AuditoriaWriter;
 import br.com.fluxocaixa.core.infrastructure.outbox.OutboxWriter;
 import br.com.fluxocaixa.core.infrastructure.persistence.entities.CategoriaEntity;
@@ -17,6 +18,8 @@ import br.com.fluxocaixa.core.infrastructure.persistence.repositories.EmpresaRep
 import br.com.fluxocaixa.core.infrastructure.persistence.repositories.LancamentoRepository;
 import br.com.fluxocaixa.core.infrastructure.persistence.repositories.MeioPagamentoRepository;
 import br.com.fluxocaixa.core.infrastructure.persistence.repositories.SequenciaRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -40,11 +43,12 @@ public class RegistrarLancamento {
     private final OutboxWriter outbox;
     private final AuditoriaWriter auditoria;
     private final Clock relogio;
+    private final MeterRegistry metricas;
 
     public RegistrarLancamento(
             EmpresaRepository empresas, CategoriaRepository categorias, MeioPagamentoRepository meios,
             LancamentoRepository lancamentos, SequenciaRepository sequencias, Idempotencia idempotencia,
-            OutboxWriter outbox, AuditoriaWriter auditoria, Clock relogio) {
+            OutboxWriter outbox, AuditoriaWriter auditoria, Clock relogio, MeterRegistry metricas) {
         this.empresas = empresas;
         this.categorias = categorias;
         this.meios = meios;
@@ -54,6 +58,7 @@ public class RegistrarLancamento {
         this.outbox = outbox;
         this.auditoria = auditoria;
         this.relogio = relogio;
+        this.metricas = metricas;
     }
 
     @Transactional
@@ -67,6 +72,7 @@ public class RegistrarLancamento {
         Optional<ResultadoRegistro> repetido =
                 idempotencia.buscarRepetido(empresa.getId(), comando.chaveIdempotencia(), hash);
         if (repetido.isPresent()) {
+            contabilizar(comando.tipo(), true);
             return repetido.get();
         }
 
@@ -85,6 +91,7 @@ public class RegistrarLancamento {
         sequencias.bloquear(empresa.getId());
         repetido = idempotencia.buscarRepetido(empresa.getId(), comando.chaveIdempotencia(), hash);
         if (repetido.isPresent()) {
+            contabilizar(comando.tipo(), true);
             return repetido.get();
         }
 
@@ -93,7 +100,17 @@ public class RegistrarLancamento {
                 null, null, comando.chaveIdempotencia(), hash, agora, usuario.nome()));
         outbox.gravar(lancamento, empresa.getFuso());
         auditoria.lancamentoRegistrado(empresa.getId(), lancamento.getId(), usuario.nome());
+        contabilizar(comando.tipo(), false);
         return new ResultadoRegistro(lancamento, true);
+    }
+
+    private void contabilizar(TipoLancamento tipo, boolean idempotente) {
+        Counter.builder("lancamentos.registrados")
+                .description("Lançamentos registrados por tipo e idempotência")
+                .tag("tipo", tipo.name())
+                .tag("idempotente", String.valueOf(idempotente))
+                .register(metricas)
+                .increment();
     }
 
     /** Representação canônica: "100.0" e "100.00" são a mesma solicitação. */

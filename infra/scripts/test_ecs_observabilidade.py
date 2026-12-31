@@ -150,6 +150,20 @@ class EcsObservabilidadeTest(unittest.TestCase):
                 f"Métrica {metrica} não casou com nenhum seletor do awsemf",
             )
 
+    def test_manifestos_java_enviam_traces_para_o_adot(self):
+        raiz = Path(__file__).resolve().parents[1] / "ecs" / "manifestos"
+        for app in ("core-api", "producer-outbox-relay", "consumer-consolidation-data", "reports-api"):
+            td = json.loads((raiz / app / "task-definition.json").read_text(encoding="utf-8"))
+            app_container = next(c for c in td["containerDefinitions"] if c["name"] == "app")
+            env = {item["name"]: item["value"] for item in app_container["environment"]}
+            self.assertEqual(env.get("OTEL_TRACING_ENABLED"), "true", app)
+            self.assertEqual(
+                env.get("OTEL_EXPORTER_OTLP_ENDPOINT"),
+                "http://adot.observabilidade.${PREFIXO}.interno:4317",
+                app,
+            )
+            self.assertEqual(env.get("OTEL_SAMPLING_PROBABILITY"), "0.1", app)
+
     def test_metricas_em_alarmes_e_dashboards_casam_com_adot(self):
         tpl = (RAIZ_OBS / "adot-config.yaml.tpl").read_text(encoding="utf-8")
         seletores = re.findall(r"-\s+'(\^[^']+\$)'", tpl)

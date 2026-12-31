@@ -13,6 +13,8 @@ import br.com.fluxocaixa.core.infrastructure.persistence.entities.LancamentoEnti
 import br.com.fluxocaixa.core.infrastructure.persistence.repositories.EmpresaRepository;
 import br.com.fluxocaixa.core.infrastructure.persistence.repositories.LancamentoRepository;
 import br.com.fluxocaixa.core.infrastructure.persistence.repositories.SequenciaRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -33,10 +35,13 @@ public class EstornarLancamento {
     private final OutboxWriter outbox;
     private final AuditoriaWriter auditoria;
     private final Clock relogio;
+    private final Counter estornosNovos;
+    private final Counter estornosRepetidos;
 
     public EstornarLancamento(
             EmpresaRepository empresas, LancamentoRepository lancamentos, SequenciaRepository sequencias,
-            Idempotencia idempotencia, OutboxWriter outbox, AuditoriaWriter auditoria, Clock relogio) {
+            Idempotencia idempotencia, OutboxWriter outbox, AuditoriaWriter auditoria, Clock relogio,
+            MeterRegistry metricas) {
         this.empresas = empresas;
         this.lancamentos = lancamentos;
         this.sequencias = sequencias;
@@ -44,6 +49,14 @@ public class EstornarLancamento {
         this.outbox = outbox;
         this.auditoria = auditoria;
         this.relogio = relogio;
+        this.estornosNovos = Counter.builder("lancamentos.estornados")
+                .description("Lançamentos estornados por idempotência")
+                .tag("idempotente", "false")
+                .register(metricas);
+        this.estornosRepetidos = Counter.builder("lancamentos.estornados")
+                .description("Lançamentos estornados por idempotência")
+                .tag("idempotente", "true")
+                .register(metricas);
     }
 
     @Transactional
@@ -58,6 +71,7 @@ public class EstornarLancamento {
         Optional<ResultadoRegistro> repetido =
                 idempotencia.buscarRepetido(empresa.getId(), comando.chaveIdempotencia(), hash);
         if (repetido.isPresent()) {
+            estornosRepetidos.increment();
             return repetido.get();
         }
 
@@ -75,6 +89,7 @@ public class EstornarLancamento {
         original.marcarEstornado();
         outbox.gravar(lancamento, empresa.getFuso());
         auditoria.lancamentoEstornado(empresa.getId(), lancamento.getId(), usuario.nome());
+        estornosNovos.increment();
         return new ResultadoRegistro(lancamento, true);
     }
 }

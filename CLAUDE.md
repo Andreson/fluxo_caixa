@@ -124,7 +124,7 @@ Pontos que atravessam os módulos:
 - **Corte diário:** segue o timezone do comerciante (padrão `America/Sao_Paulo`), não o do servidor.
 - **Exportação de relatórios:** assíncrona (`202` + polling do job), válida por 15 min. O CSV tem download autenticado; o PDF sai por URL pré-assinada, que não renova o prazo e nunca vai para log (spec 005).
 - **Usuários:** existem só no provedor de identidade; o PostgreSQL guarda validade e aviso (`senha_provisoria`), nunca a senha. Só a `core-api` usa a API administrativa, e nunca dentro do registro de lançamentos.
-- **Rastreamento:** `correlation_id`/`traceparent` é propagado de HTTP até o MongoDB e também nos headers AMQP.
+- **Rastreamento:** `correlation_id`/`traceparent` é propagado de HTTP até o MongoDB e também nos headers AMQP. O envio ao coletor é ligado por `OTEL_TRACING_ENABLED` (desligado por padrão, ligado no ECS). Métrica nova só aparece se entrar na lista de `ObservabilidadeConfig` do serviço.
 
 ## Regras de negócio decididas
 

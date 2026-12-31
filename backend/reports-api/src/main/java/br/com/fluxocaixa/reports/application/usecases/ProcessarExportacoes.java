@@ -10,6 +10,9 @@ import br.com.fluxocaixa.reports.infrastructure.mongo.repositories.ProjecoesLeit
 import br.com.fluxocaixa.reports.infrastructure.pdf.ExtratoPdf;
 import br.com.fluxocaixa.reports.infrastructure.pdf.model.CabecalhoPdf;
 import br.com.fluxocaixa.reports.infrastructure.storage.ArquivoStorage;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -40,14 +43,26 @@ public class ProcessarExportacoes {
     private final ProjecoesLeituraRepository projecoes;
     private final ArquivoStorage arquivos;
     private final Clock relogio;
+    private final MeterRegistry metricas;
+    private final Counter concluidas;
+    private final Counter falhas;
+    private final Counter abandonadas;
+    private final Timer duracao;
 
     public ProcessarExportacoes(
             JobExportacaoRepository jobs, ProjecoesLeituraRepository projecoes, ArquivoStorage arquivos,
-            Clock relogio) {
+            Clock relogio, MeterRegistry metricas) {
         this.jobs = jobs;
         this.projecoes = projecoes;
         this.arquivos = arquivos;
         this.relogio = relogio;
+        this.metricas = metricas;
+        this.concluidas = contador(metricas, "concluida");
+        this.falhas = contador(metricas, "falha");
+        this.abandonadas = contador(metricas, "abandonada");
+        this.duracao = Timer.builder("exportacoes.duracao")
+                .description("Tempo de geração e envio do arquivo de exportação")
+                .register(metricas);
     }
 
     /** @return verdadeiro se havia um job para processar */
@@ -68,10 +83,12 @@ public class ProcessarExportacoes {
 
     private void processar(JobExportacao job) {
         if (job.tentativas() > TENTATIVAS) {
+            abandonadas.increment();
             LOG.error("Exportação {} abandonada após {} tentativas", job.id(), TENTATIVAS);
             jobs.falhar(job);
             return;
         }
+        Timer.Sample amostra = Timer.start(metricas);
         Path temporario = null;
         try {
             // O envio só começa com o arquivo completo: nunca há arquivo parcial.
@@ -85,16 +102,26 @@ public class ProcessarExportacoes {
             arquivos.gravar(job.chaveArquivo(), job.formato().tipoDeConteudo(), temporario);
             Instant concluido = agora();
             if (jobs.concluir(job, controle.atualizadoAte(), concluido, concluido.plus(VALIDADE))) {
+                concluidas.increment();
                 LOG.info("Exportação concluída: {}", job.id());
             } else {
                 LOG.warn("Exportação {} já foi assumida por outra instância", job.id());
             }
         } catch (IOException | RuntimeException e) {
+            falhas.increment();
             LOG.error("Exportação {} falhou: {}", job.id(), e.getClass().getName());
             jobs.falhar(job);
         } finally {
+            amostra.stop(duracao);
             apagarTemporario(temporario);
         }
+    }
+
+    private static Counter contador(MeterRegistry metricas, String resultado) {
+        return Counter.builder("exportacoes.processadas")
+                .description("Exportações processadas por resultado")
+                .tag("resultado", resultado)
+                .register(metricas);
     }
 
     private void escreverCsv(JobExportacao job, String fuso, Path destino) throws IOException {

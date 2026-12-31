@@ -12,6 +12,8 @@ import br.com.fluxocaixa.reports.domain.model.Periodo;
 import br.com.fluxocaixa.reports.infrastructure.audit.AuditoriaLeituraWriter;
 import br.com.fluxocaixa.reports.infrastructure.mongo.repositories.JobExportacaoRepository;
 import br.com.fluxocaixa.reports.infrastructure.storage.ArquivoStorage;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.InputStream;
 import java.time.Clock;
 import java.time.Duration;
@@ -27,13 +29,18 @@ public class Exportacoes {
     private final ArquivoStorage arquivos;
     private final AuditoriaLeituraWriter auditoria;
     private final Clock relogio;
+    private final Counter solicitadas;
 
     public Exportacoes(
-            JobExportacaoRepository jobs, ArquivoStorage arquivos, AuditoriaLeituraWriter auditoria, Clock relogio) {
+            JobExportacaoRepository jobs, ArquivoStorage arquivos, AuditoriaLeituraWriter auditoria, Clock relogio,
+            MeterRegistry metricas) {
         this.jobs = jobs;
         this.arquivos = arquivos;
         this.auditoria = auditoria;
         this.relogio = relogio;
+        this.solicitadas = Counter.builder("exportacoes.solicitadas")
+                .description("Exportações solicitadas")
+                .register(metricas);
     }
 
     public JobExportacao solicitar(
@@ -43,6 +50,7 @@ public class Exportacoes {
         // Auditoria antes do job: nenhuma exportação existe sem registro.
         auditoria.registrar(usuario.empresaId(), usuario.nome(), "EXPORTACAO_SOLICITADA");
         jobs.criar(job, relogio.instant());
+        solicitadas.increment();
         return job;
     }
 
