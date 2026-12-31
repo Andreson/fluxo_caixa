@@ -1,0 +1,113 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Estado atual
+
+O repositório ainda **não tem código**, build nem git inicializado: contém apenas a especificação de um sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). Atualize este arquivo quando os módulos forem criados.
+
+- `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.
+- `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.
+- `specs/001-fluxo-caixa-diario/spec.md`: spec única do MVP (requisitos `FR-xxx`). Na mesma pasta: `plan.md`, `research.md` (decisões D1 a D12), `data-model.md`, `contracts/` e `quickstart.md`. Tarefas em `tasks.md`; próximo passo: `/speckit-implement`.
+- `.claude/hooks/guardas.py`: hooks que bloqueiam violações da constituição e cobram testes e `swagger.yaml` ao encerrar. Se uma regra mudar, ajuste-o e rode `python3 .claude/hooks/test_guardas.py`; não contorne o bloqueio.
+- `docs/diagrams/`: C1, C2 e modelos de dados (`dados-*-mvp` e `dados-*-final`) em PlantUML. Implementar o `mvp`; o `final` é evolução. Regenerar os SVG com `plantuml -tsvg docs/diagrams/*.puml`.
+- `propmt_build_PRD.md`: prompt que originou o PRD. **Está desatualizado e contradiz o PRD**: descreve CQRS em um único PostgreSQL (`read_schema`) e um workload `publisher-outbox-relay`. Vale o PRD: MongoDB no read side e `consumer-outbox-relay`.
+- `harness_sdd_migra_o_cqrs_postgresql_mongodb.md`: origem da separação PostgreSQL/MongoDB. O modelo de dados dele é maior que o MVP; vale o recorte do PRD §5.
+- `schema.sql`: **não usar como migration**. Traz o modelo completo e ainda mantém `saldo_diario_consolidado` no PostgreSQL.
+
+## Estrutura do repositório (planejada)
+
+- `infra/`: `docker-compose.yml`, `k8s/`, `k6/`, configuração de mensageria
+- `backend/`: projeto Maven multi-módulo com os quatro workloads Java
+- `frontend/`: interface web em React + TypeScript + Vite
+
+## Comandos (planejados)
+
+Baseados no PRD, para o projeto Maven multi-módulo; nenhum funciona até a Fase 1 (fundação) existir.
+
+```bash
+docker-compose -f infra/docker-compose.yml up  # PostgreSQL, MongoDB, RabbitMQ, Redis
+
+# A partir de backend/
+mvn test                       # testes unitários (*Test.java)
+mvn verify                     # inclui integração (*IT.java, Testcontainers; exige Docker)
+mvn verify -Popenapi           # regenera swagger.yaml em docs/openapi/{modulo}
+
+# A partir da raiz
+k6 run infra/k6/load-test-reports.js # carga na reports-api: 50 req/s, perda <= 5%
+
+# Um único teste, a partir de backend/ (sintaxe padrão do Surefire/Failsafe)
+mvn test -pl core-api -Dtest=NomeDaClasseTest#metodo
+mvn verify -pl core-api -Dit.test=NomeDaClasseIT
+```
+
+## Arquitetura
+
+Stack: Java 21, Spring Boot 4.2.1, Flyway, Springdoc OpenAPI 3.3.x (exemplos da linha 3.x do Boot podem não valer: starters renomeados e Jackson 3). São quatro workloads, com CQRS em bancos físicos distintos:
+
+```
+ESCRITA   core-api ──(mesma transação)──> PostgreSQL: lancamento_caixa + outbox_event
+                                               │
+          consumer-outbox-relay (polling) <────┘
+                    │
+          RabbitMQ: exchange cashflow.events ──> consolidation.transactions.q (+ retry e DLQ)
+                                               │
+LEITURA   consumer-consolidation-data <────────┘
+                    │ (uma transação)
+          MongoDB: saldo_diario_consolidado, totais_diarios, extrato_lancamentos, controle
+                    │
+          reports-api <──> Redis
+```
+
+Há **um único caminho** do PostgreSQL ao MongoDB: outbox + RabbitMQ. Não há Kafka nem Debezium.
+
+- **Fronteira dos bancos:** `core-api` e `consumer-outbox-relay` só acessam PostgreSQL; `consumer-consolidation-data` e `reports-api` só acessam MongoDB.
+- **Evento desnormalizado:** o payload leva nomes de categoria e meio de pagamento, para o consumidor nunca consultar o lado de escrita.
+- **Atualidade:** sequência contígua por empresa mais heartbeat do relay; é assim que a `reports-api` detecta eventos faltantes (research D1).
+- **Ordem não garantida:** a consolidação precisa ser comutativa, inclusive quando o estorno chega antes do original.
+- **Nomes:** tabelas, collections e valores em português (`ENTRADA`/`SAIDA`, `LIQUIDADO`/`ESTORNADO`); rotas REST e eventos em inglês. O "comerciante" da spec é a tabela `empresa`.
+
+Pontos que atravessam os módulos:
+
+- **Isolamento de falhas:** a `core-api` precisa continuar disponível com `reports-api`, `consumer-consolidation-data` ou Redis fora do ar.
+- **Idempotência nas duas pontas:** `Idempotency-Key` única por comerciante na `core-api`; `eventos_processados` no consumidor. As projeções e esse registro são gravados na mesma transação MongoDB, e o `ack` só sai após o commit. Por isso o MongoDB precisa ser replica set, inclusive localmente e nos testes.
+- **Corte diário:** segue o timezone do comerciante (padrão `America/Sao_Paulo`), não o do servidor.
+- **Exportação de relatórios:** assíncrona (`202` + polling do job), com download autenticado por 15 min (sem URL pré-assinada).
+- **Rastreamento:** `correlation_id`/`traceparent` é propagado de HTTP até o MongoDB e também nos headers AMQP.
+
+## Regras de negócio decididas
+
+- **Perfis:** o Operador cadastra categorias e faz lançamentos, sem acesso a saldo ou relatórios. O Gerente faz o mesmo e também estorna, acessa relatórios e exporta. Validar sempre no servidor.
+- **Estorno:** conta no dia em que é feito; o original continua somando no próprio dia. É sempre total e não pode ser estornado.
+- **Retroativo:** até 7 dias corridos, recalculando os saldos seguintes; data futura é recusada.
+- **Saldo:** começa em zero e pode ficar negativo. Com filtro por tipo, categoria ou meio de pagamento, mostrar só os totais do recorte.
+- **Atraso:** 95% dos lançamentos visíveis em até 60 s, incluindo o tempo em cache; exibir "atualizado até HH:MM".
+- **Exportação:** somente CSV no MVP; no ambiente local, o arquivo vai para o MinIO (compatível com S3).
+
+## Restrições obrigatórias (PRD §8)
+
+- Toda chamada REST exige JWT assinado em JWS (somente RS256; `alg: none` recusado) e trafega por TLS 1.2+. JWS só assina; quem criptografa é o TLS.
+- JWE existe só no corpo do `POST /v1/transactions`, como última etapa opcional (research D14). Não ampliar sem nova decisão.
+- Nunca registrar em log corpo de requisição, valores ou descrições; respostas financeiras levam `Cache-Control: no-store`.
+- Nunca fazer `DELETE` nem alterar valor em `lancamento_caixa`; a única mudança permitida é `status` para `ESTORNADO`. O estorno cria um lançamento inverso com `estorno_de_id`.
+- Dinheiro sempre em `BigDecimal` (`NUMERIC` no PostgreSQL, `Decimal128` no MongoDB); nunca `Double` ou `Float`.
+- Sem dual-write da `core-api` para o MongoDB, sem leitura do PostgreSQL pela `reports-api` e sem referências entre os dois bancos.
+- Sem chamadas HTTP síncronas da `core-api` para a `reports-api`.
+- Apenas `core-api` (`/api/core`) e `reports-api` (`/api/reports`) são expostas no Ingress, além do frontend.
+- Todo endpoint criado ou alterado exige anotações OpenAPI completas (`@Tag`, `@Operation`, `@ApiResponses`, `@Schema`) e o `swagger.yaml` regenerado. Erros seguem RFC 7807.
+- Uma tarefa só está concluída com testes automatizados escritos e passando; bug corrigido exige teste de regressão. Cobertura mínima de 80% no domínio e casos de uso; a integração usa Testcontainers com os serviços reais.
+
+## Ordem de implementação
+
+1. Fundação (multi-módulo Maven, `docker-compose.yml`, Flyway, Springdoc)
+2. `core-api`
+3. `consumer-outbox-relay` e topologia RabbitMQ
+4. `consumer-consolidation-data` e `reports-api`
+5. `frontend/`
+6. Manifestos `infra/k8s/`, carga k6 e `README.md`
+
+## Decisões em aberto
+
+Confirme com o usuário antes de implementar as partes afetadas (PRD §9):
+
+- Estimativa de instâncias RDS/EKS para a tabela de custos (FinOps) do `README.md`; fica para a última fase.

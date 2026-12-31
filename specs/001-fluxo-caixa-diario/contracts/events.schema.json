@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mensagens do exchange cashflow.events",
+  "description": "Routing keys: transaction.recorded, transaction.reversed e consolidation.heartbeat. Todas chegam a consolidation.transactions.q. Headers AMQP: correlation_id e traceparent.",
+  "oneOf": [{ "$ref": "#/$defs/transactionEvent" }, { "$ref": "#/$defs/heartbeat" }],
+  "$defs": {
+    "transactionEvent": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["eventId", "eventType", "schemaVersion", "correlationId", "empresaId", "fusoHorario", "sequencia", "lancamentoId", "estornoDeId", "categoria", "meioPagamento", "tipo", "status", "valor", "dataLancamento", "criadoEm", "criadoPor"],
+      "properties": {
+        "eventId": { "type": "string", "format": "uuid" },
+        "eventType": { "enum": ["TransactionRecorded", "TransactionReversed"] },
+        "schemaVersion": { "const": 1 },
+        "correlationId": { "type": "string" },
+        "empresaId": { "type": "string", "format": "uuid" },
+        "fusoHorario": { "type": "string", "examples": ["America/Sao_Paulo"] },
+        "sequencia": { "type": "integer", "minimum": 1 },
+        "lancamentoId": { "type": "string", "format": "uuid" },
+        "estornoDeId": { "type": ["string", "null"], "format": "uuid", "description": "Preenchido somente em TransactionReversed" },
+        "categoria": {
+          "type": "object", "required": ["id", "nome"],
+          "properties": { "id": { "type": "string", "format": "uuid" }, "nome": { "type": "string" } }
+        },
+        "meioPagamento": {
+          "type": "object", "required": ["codigo", "descricao"],
+          "properties": { "codigo": { "type": "string" }, "descricao": { "type": "string" } }
+        },
+        "tipo": { "enum": ["ENTRADA", "SAIDA"] },
+        "status": { "const": "LIQUIDADO" },
+        "descricao": { "type": ["string", "null"] },
+        "valor": { "type": "string", "pattern": "^[0-9]{1,13}\\.[0-9]{2}$", "description": "Texto, para não perder precisão" },
+        "dataLancamento": { "type": "string", "format": "date" },
+        "criadoEm": { "type": "string", "format": "date-time" },
+        "criadoPor": { "type": "string" }
+      }
+    },
+    "heartbeat": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["eventType", "schemaVersion", "empresaId", "ultimaSequencia", "capturadoEm"],
+      "properties": {
+        "eventType": { "const": "ConsolidationHeartbeat" },
+        "schemaVersion": { "const": 1 },
+        "empresaId": { "type": "string", "format": "uuid" },
+        "ultimaSequencia": { "type": "integer", "minimum": 0 },
+        "capturadoEm": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

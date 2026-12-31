@@ -1,0 +1,195 @@
+@startuml dados-postgres-final
+!include _estilo.iuml
+title PostgreSQL (escrita) - Implementação final
+legend right
+  Azul: tabela do MVP (campos com [+] são futuros)
+  Laranja: tabela futura
+endlegend
+
+entity empresa {
+  * id : UUID <<PK>>
+  --
+  * razao_social : VARCHAR(200)
+  nome_fantasia : VARCHAR(200) [+]
+  * documento : VARCHAR(20) <<UK>>
+  * fuso_horario : VARCHAR(50)
+  * moeda : CHAR(3) [+]
+  * ativo : BOOLEAN
+  * criado_em : TIMESTAMPTZ
+}
+entity empresa_sequencia {
+  * empresa_id : UUID <<PK, FK>>
+  --
+  * ultima_sequencia : BIGINT
+}
+entity conta <<futuro>> {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  * nome : VARCHAR(120)
+  * tipo : CAIXA | CORRENTE | POUPANCA |
+  CARTEIRA_DIGITAL | CARTAO_CREDITO
+  codigo_banco : VARCHAR(10)
+  agencia : VARCHAR(20)
+  numero_conta : VARCHAR(30)
+  * saldo_inicial : NUMERIC(15,2)
+  * data_saldo_inicial : DATE
+  * ativo : BOOLEAN
+  * criado_em : TIMESTAMPTZ
+}
+entity categoria {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  categoria_pai_id : UUID <<FK>> [+]
+  codigo : VARCHAR(30) [+]
+  * nome : VARCHAR(120)
+  * tipo : ENTRADA | SAIDA [+]
+  * grupo_fluxo_caixa : OPERACIONAL |
+  INVESTIMENTO | FINANCIAMENTO [+]
+  * ativo : BOOLEAN
+  ..
+  UK (empresa_id, lower(nome))
+  UK (empresa_id, codigo) [+]
+}
+entity centro_custo <<futuro>> {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  * codigo : VARCHAR(30)
+  * nome : VARCHAR(120)
+  * ativo : BOOLEAN
+  ..
+  UK (empresa_id, codigo)
+}
+entity parceiro_negocio <<futuro>> {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  * tipo : CLIENTE | FORNECEDOR |
+  FUNCIONARIO | OUTRO
+  * nome : VARCHAR(200)
+  documento : VARCHAR(20)
+  email : VARCHAR(150)
+  telefone : VARCHAR(30)
+  * ativo : BOOLEAN
+}
+entity meio_pagamento {
+  * id : UUID <<PK>>
+  --
+  * codigo : VARCHAR(30) <<UK>>
+  * descricao : VARCHAR(100)
+  * prazo_recebimento_dias : INT [+]
+  * taxa_padrao_percentual : NUMERIC(5,2) [+]
+}
+entity regra_recorrencia <<futuro>> {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  * categoria_id : UUID <<FK>>
+  parceiro_negocio_id : UUID <<FK>>
+  * conta_id : UUID <<FK>>
+  * descricao : VARCHAR(255)
+  * tipo : ENTRADA | SAIDA
+  * valor_previsto : NUMERIC(15,2)
+  * frequencia : DIARIA | SEMANAL | MENSAL | ANUAL
+  dia_mes : INT
+  * data_inicio : DATE
+  data_fim : DATE
+  * ativo : BOOLEAN
+}
+entity lancamento_caixa {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  * conta_id : UUID <<FK>> [+]
+  * categoria_id : UUID <<FK>>
+  centro_custo_id : UUID <<FK>> [+]
+  parceiro_negocio_id : UUID <<FK>> [+]
+  * meio_pagamento_id : UUID <<FK>>
+  regra_recorrencia_id : UUID <<FK>> [+]
+  estorno_de_id : UUID <<FK, UK>>
+  par_transferencia_id : UUID <<FK>> [+]
+  * sequencia : BIGINT
+  * tipo : ENTRADA | SAIDA
+  * status : LIQUIDADO | ESTORNADO |
+  PREVISTO [+] | CANCELADO [+]
+  * valor_bruto : NUMERIC(15,2) (MVP: valor)
+  * valor_taxa : NUMERIC(15,2) [+]
+  * valor_liquido : NUMERIC(15,2) [+]
+  * data_emissao : DATE [+]
+  * data_vencimento : DATE [+]
+  data_liquidacao : DATE (MVP: data_lancamento)
+  descricao : VARCHAR(255)
+  motivo_estorno : VARCHAR(200)
+  referencia_externa : VARCHAR(120) [+]
+  * chave_idempotencia : VARCHAR(100)
+  * hash_requisicao : VARCHAR(64)
+  * criado_em : TIMESTAMPTZ
+  * criado_por : VARCHAR(120)
+  ..
+  UK (empresa_id, sequencia)
+  UK (empresa_id, chave_idempotencia)
+}
+entity anexo <<futuro>> {
+  * id : UUID <<PK>>
+  --
+  * lancamento_id : UUID <<FK>>
+  * nome_arquivo : VARCHAR(255)
+  * tipo_conteudo : VARCHAR(100)
+  * chave_armazenamento : VARCHAR(500)
+  * enviado_em : TIMESTAMPTZ
+}
+entity outbox_event {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  * sequencia : BIGINT
+  * aggregate_type : VARCHAR(50)
+  * aggregate_id : UUID
+  * event_type : VARCHAR(60)
+  * payload : JSONB
+  correlation_id : VARCHAR(100)
+  traceparent : VARCHAR(55)
+  * status : PENDING | PUBLISHED | FAILED
+  * retry_count : INT
+  * next_attempt_at : TIMESTAMPTZ
+  * created_at : TIMESTAMPTZ
+  published_at : TIMESTAMPTZ
+}
+entity log_auditoria {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  * nome_entidade : VARCHAR(80)
+  entidade_id : UUID
+  * acao : VARCHAR(30)
+  estado_anterior : JSONB [+]
+  estado_posterior : JSONB [+]
+  * executado_por : VARCHAR(120)
+  * executado_em : TIMESTAMPTZ
+}
+
+empresa ||--|| empresa_sequencia
+empresa ||--o{ conta
+empresa ||--o{ categoria
+empresa ||--o{ centro_custo
+empresa ||--o{ parceiro_negocio
+empresa ||--o{ regra_recorrencia
+empresa ||--o{ lancamento_caixa
+empresa ||--o{ outbox_event
+empresa ||--o{ log_auditoria
+categoria |o--o{ categoria : pai
+categoria ||--o{ regra_recorrencia
+conta ||--o{ regra_recorrencia
+parceiro_negocio |o--o{ regra_recorrencia
+conta ||--o{ lancamento_caixa
+categoria ||--o{ lancamento_caixa
+centro_custo |o--o{ lancamento_caixa
+parceiro_negocio |o--o{ lancamento_caixa
+meio_pagamento ||--o{ lancamento_caixa
+regra_recorrencia |o--o{ lancamento_caixa
+lancamento_caixa |o--o| lancamento_caixa : "estorna ou\npar de transferência"
+lancamento_caixa ||--o{ anexo
+lancamento_caixa ||..o{ outbox_event : "aggregate_id (sem FK)"
+@enduml

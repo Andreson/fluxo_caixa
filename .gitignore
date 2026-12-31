@@ -1,0 +1,31 @@
+# Builds
+target/
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+
+# Certificados e chaves
+infra/certs/
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+
+# Ambiente
+.env
+.env.*
+!.env.example
+
+# IDE e sistema
+.DS_Store
+.idea/
+.vscode/
+*.iml
+__pycache__/
+.claude/settings.local.json
+.github/modernize/.runtime/

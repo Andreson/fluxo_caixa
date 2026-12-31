@@ -1,0 +1,18 @@
+@startuml c1-contexto
+!include <C4/C4_Context>
+
+LAYOUT_WITH_LEGEND()
+title C1 - Contexto: Controle de Fluxo de Caixa Diário
+
+Person(operador, "Operador", "Cadastra categorias e faz lançamentos")
+Person(gerente, "Gerente", "Faz o mesmo que o Operador, estorna, consulta relatórios e exporta")
+
+System(sistema, "Fluxo de Caixa Diário", "Registra créditos e débitos e mostra o saldo diário consolidado")
+System_Ext(idp, "Provedor de Identidade", "Keycloak no ambiente local; Amazon Cognito na AWS")
+
+Rel(operador, sistema, "Registra lançamentos e categorias", "HTTPS")
+Rel(gerente, sistema, "Registra, estorna, consulta e exporta CSV", "HTTPS")
+Rel(operador, idp, "Entra", "OIDC")
+Rel(gerente, idp, "Entra", "OIDC")
+Rel(sistema, idp, "Valida identidade, perfil e empresa", "OIDC / JWT")
+@enduml

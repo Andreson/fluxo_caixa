@@ -1,0 +1,48 @@
+@startuml c2-containers
+!include <C4/C4_Container>
+
+LAYOUT_TOP_DOWN()
+LAYOUT_WITH_LEGEND()
+title C2 - Containers: Controle de Fluxo de Caixa Diário
+
+Person(operador, "Operador", "Cadastra categorias e faz lançamentos")
+Person(gerente, "Gerente", "Também estorna, consulta e exporta")
+System_Ext(idp, "Provedor de Identidade", "Keycloak local; Amazon Cognito na AWS")
+
+System_Boundary(sistema, "Fluxo de Caixa Diário") {
+  Container(web, "Frontend", "React, TypeScript, Vite", "Entrada, novo lançamento, lançamentos recentes e saldo diário")
+
+  Boundary(escrita, "Escrita") {
+    Container(core, "core-api", "Java 21, Spring Boot", "Lançamentos, estornos e categorias")
+    ContainerDb(pg, "Banco de escrita", "PostgreSQL", "Fonte de verdade: lancamento_caixa e outbox_event")
+    Container(relay, "consumer-outbox-relay", "Java 21, Spring Boot", "Publica o outbox e o heartbeat de consolidação")
+  }
+
+  ContainerQueue(mq, "Mensageria", "RabbitMQ", "cashflow.events, fila de consolidação, retry e DLQ")
+
+  Boundary(leitura, "Leitura") {
+    Container(consumer, "consumer-consolidation-data", "Java 21, Spring Boot", "Atualiza as projeções sem duplicar eventos")
+    ContainerDb(mongo, "Banco de leitura", "MongoDB (replica set)", "Saldos, totais, extrato e controle da consolidação")
+    Container(reports, "reports-api", "Java 21, Spring Boot", "Saldo, filtros e exportação CSV")
+    ContainerDb(redis, "Cache", "Redis", "Consultas de relatório, TTL de 10 s")
+    ContainerDb(s3, "Arquivos exportados", "MinIO local; Amazon S3 na AWS", "CSV disponível por 15 min")
+  }
+}
+
+Rel(operador, web, "Usa", "HTTPS")
+Rel(gerente, web, "Usa", "HTTPS")
+Rel(web, idp, "Autentica o usuário", "OIDC com PKCE")
+Rel(web, core, "Registra, estorna e lista recentes", "HTTPS (TLS), JWT assinado em JWS")
+Rel(web, reports, "Consulta e exporta (Gerente)", "HTTPS (TLS), JWT assinado em JWS")
+Rel(core, idp, "Obtém chaves para validar o JWT", "HTTPS")
+Rel(reports, idp, "Obtém chaves para validar o JWT", "HTTPS")
+
+Rel(core, pg, "Grava lançamento e evento na mesma transação", "JDBC")
+Rel(relay, pg, "Lê e marca eventos pendentes", "JDBC")
+Rel(relay, mq, "Publica eventos e heartbeat", "AMQP")
+Rel(mq, consumer, "Entrega eventos (ao menos uma vez)", "AMQP")
+Rel(consumer, mongo, "Atualiza projeções em uma transação", "MongoDB")
+Rel(reports, mongo, "Lê projeções e controla exportações", "MongoDB")
+Rel(reports, redis, "Lê e grava cache", "RESP")
+Rel(reports, s3, "Grava, lê e apaga CSV", "API S3")
+@enduml

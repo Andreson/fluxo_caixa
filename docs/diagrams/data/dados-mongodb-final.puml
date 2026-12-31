@@ -1,0 +1,180 @@
+@startuml dados-mongodb-final
+!include _estilo.iuml
+title MongoDB (leitura) - Implementação final
+legend right
+  Azul: collection   |   Cinza: documento embutido   |   Laranja: embutido futuro
+  [+]: campo futuro, fora do MVP
+  Linha cheia: embutido   |   Tracejada: relação lógica, sem integridade referencial
+endlegend
+
+entity controle_consolidacao {
+  * _id : empresaId
+  --
+  * sequenciaContigua : Long
+  * sequenciasAdiantadas : Long[]
+  ultimoHeartbeat : Heartbeat
+  atualizadoAte : Date
+}
+entity Heartbeat <<embutido>> {
+  * sequencia : Long
+  * capturadoEm : Date
+}
+entity saldo_diario_consolidado {
+  * _id : empresaId#data#(contaId | GERAL)
+  --
+  * empresaId : UUID
+  contaId : UUID (nulo = geral) [+]
+  * dataReferencia : data ISO
+  * saldoAbertura : Decimal128
+  * entradasRealizadas : Decimal128 (MVP: totalEntradas)
+  * saidasRealizadas : Decimal128 (MVP: totalSaidas)
+  * entradasPrevistas : Decimal128 [+]
+  * saidasPrevistas : Decimal128 [+]
+  * saldoFechamentoRealizado : Decimal128 (MVP: saldoFechamento)
+  * saldoFechamentoProjetado : Decimal128 [+]
+  * quantidadeLancamentos : Int
+  * conciliado : Boolean [+]
+  ..
+  UK (empresaId, dataReferencia, contaId)
+}
+entity totais_diarios {
+  * _id : empresaId#data#dimensões
+  --
+  * empresaId : UUID
+  * dataReferencia : data ISO
+  contaId : UUID [+]
+  * tipo : ENTRADA | SAIDA
+  * status : LIQUIDADO | PREVISTO [+]
+  * categoriaId : UUID
+  * categoriaNome : String
+  * grupoFluxoCaixa : String [+]
+  centroCustoId : UUID [+]
+  * meioPagamentoCodigo : String
+  * total : Decimal128
+  * quantidade : Int
+  ..
+  IDX (empresaId, dataReferencia)
+  IDX (empresaId, categoriaId, dataReferencia) [+]
+}
+entity extrato_lancamentos {
+  * _id : id do lançamento
+  --
+  * empresaId : UUID
+  * sequencia : Long
+  * conta : Conta [+]
+  * categoria : Categoria
+  centroCusto : CentroCusto [+]
+  parceiroNegocio : ParceiroNegocio [+]
+  * meioPagamento : MeioPagamento
+  * tipo : ENTRADA | SAIDA
+  * status : LIQUIDADO | ESTORNADO |
+  PREVISTO [+] | CANCELADO [+]
+  descricao : String
+  * valorBruto : Decimal128 (MVP: valor)
+  * valorTaxa : Decimal128 [+]
+  * valorLiquido : Decimal128 [+]
+  * dataEmissao : data ISO [+]
+  * dataVencimento : data ISO [+]
+  dataLiquidacao : data ISO (MVP: dataLancamento)
+  * dataRegistro : data ISO
+  * retroativo : Boolean
+  estornoDeId : UUID
+  parTransferenciaId : UUID [+]
+  regraRecorrenciaId : UUID [+]
+  anexos : Anexo[] [+]
+  * criadoEm : Date
+  * criadoPor : String
+  ..
+  IDX (empresaId, dataLiquidacao, sequencia)
+  IDX (empresaId, retroativo, dataLiquidacao)
+  IDX (empresaId, status, dataVencimento) [+]
+  IDX (estornoDeId)
+}
+entity Conta <<futuro>> {
+  * id : UUID
+  * nome : String
+}
+entity Categoria <<embutido>> {
+  * id : UUID
+  * nome : String
+  * grupoFluxoCaixa : String [+]
+}
+entity CentroCusto <<futuro>> {
+  * id : UUID
+  * codigo : String
+  * nome : String
+}
+entity ParceiroNegocio <<futuro>> {
+  * id : UUID
+  * nome : String
+  * tipo : String
+}
+entity MeioPagamento <<embutido>> {
+  * codigo : String
+  * descricao : String
+}
+entity Anexo <<futuro>> {
+  * id : UUID
+  * nomeArquivo : String
+  * tipoConteudo : String
+}
+entity eventos_processados {
+  * _id : id do evento
+  --
+  * tipoEvento : String
+  * processadoEm : Date (TTL 90 dias)
+}
+entity jobs_exportacao {
+  * _id : UUID
+  --
+  * empresaId : UUID
+  * solicitadoPor : String
+  * formato : CSV | XLSX | PDF [+]
+  * status : PENDENTE | PROCESSANDO |
+  CONCLUIDA | FALHOU | EXPIRADA
+  * filtros : Filtros
+  chaveArquivo : String
+  atualizadoAte : Date
+  posseAte : Date
+  * criadoEm : Date
+  concluidoEm : Date
+  expiraEm : Date
+  ..
+  IDX (status, posseAte)
+}
+entity Filtros <<embutido>> {
+  * dataInicio : data ISO
+  * dataFim : data ISO
+  tipo : ENTRADA | SAIDA
+  categoriaId : UUID
+  meioPagamentoCodigo : String
+  contaId : UUID [+]
+  centroCustoId : UUID [+]
+}
+entity auditoria_leitura {
+  * _id : UUID
+  --
+  * empresaId : UUID
+  * usuario : String
+  * acao : String
+  * ocorridoEm : Date
+  ..
+  IDX (empresaId, ocorridoEm)
+}
+
+controle_consolidacao *-- Heartbeat
+extrato_lancamentos *-- Conta
+extrato_lancamentos *-- Categoria
+extrato_lancamentos *-- CentroCusto
+extrato_lancamentos *-- ParceiroNegocio
+extrato_lancamentos *-- MeioPagamento
+extrato_lancamentos *-- Anexo
+jobs_exportacao *-- Filtros
+controle_consolidacao ||..o{ saldo_diario_consolidado : empresaId
+controle_consolidacao ||..o{ extrato_lancamentos : empresaId
+saldo_diario_consolidado ||..|{ totais_diarios : "empresaId + data"
+extrato_lancamentos }|..|| totais_diarios : "soma por dia e dimensões"
+extrato_lancamentos ||..|{ eventos_processados : "eventos do lançamento"
+jobs_exportacao }o..o{ extrato_lancamentos : "seleciona por filtro"
+eventos_processados -[hidden]- auditoria_leitura
+@enduml

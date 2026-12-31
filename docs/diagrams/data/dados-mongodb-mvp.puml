@@ -1,0 +1,130 @@
+@startuml dados-mongodb-mvp
+!include _estilo.iuml
+title MongoDB (leitura) - MVP
+legend right
+  Azul: collection   |   Cinza: documento embutido
+  Linha cheia: embutido   |   Tracejada: relação lógica, sem integridade referencial
+endlegend
+
+entity controle_consolidacao {
+  * _id : empresaId
+  --
+  * sequenciaContigua : Long
+  * sequenciasAdiantadas : Long[]
+  ultimoHeartbeat : Heartbeat
+  atualizadoAte : Date
+}
+entity Heartbeat <<embutido>> {
+  * sequencia : Long
+  * capturadoEm : Date
+}
+entity saldo_diario_consolidado {
+  * _id : empresaId#data
+  --
+  * empresaId : UUID
+  * dataReferencia : data ISO
+  * saldoAbertura : Decimal128
+  * totalEntradas : Decimal128
+  * totalSaidas : Decimal128
+  * saldoFechamento : Decimal128
+  * quantidadeLancamentos : Int
+  ..
+  UK (empresaId, dataReferencia)
+}
+entity totais_diarios {
+  * _id : empresaId#data#tipo#categoriaId#meio
+  --
+  * empresaId : UUID
+  * dataReferencia : data ISO
+  * tipo : ENTRADA | SAIDA
+  * categoriaId : UUID
+  * categoriaNome : String
+  * meioPagamentoCodigo : String
+  * total : Decimal128
+  * quantidade : Int
+  ..
+  IDX (empresaId, dataReferencia)
+}
+entity extrato_lancamentos {
+  * _id : id do lançamento
+  --
+  * empresaId : UUID
+  * sequencia : Long
+  * categoria : Categoria
+  * meioPagamento : MeioPagamento
+  * tipo : ENTRADA | SAIDA
+  * status : LIQUIDADO | ESTORNADO
+  descricao : String
+  * valor : Decimal128
+  * dataLancamento : data ISO
+  * dataRegistro : data ISO
+  * retroativo : Boolean
+  estornoDeId : UUID
+  * criadoEm : Date
+  * criadoPor : String
+  ..
+  IDX (empresaId, dataLancamento, sequencia)
+  IDX (empresaId, retroativo, dataLancamento)
+  IDX (estornoDeId)
+}
+entity Categoria <<embutido>> {
+  * id : UUID
+  * nome : String
+}
+entity MeioPagamento <<embutido>> {
+  * codigo : String
+  * descricao : String
+}
+entity eventos_processados {
+  * _id : id do evento
+  --
+  * tipoEvento : String
+  * processadoEm : Date (TTL 90 dias)
+}
+entity jobs_exportacao {
+  * _id : UUID
+  --
+  * empresaId : UUID
+  * solicitadoPor : String
+  * status : PENDENTE | PROCESSANDO |
+  CONCLUIDA | FALHOU | EXPIRADA
+  * filtros : Filtros
+  chaveArquivo : String
+  atualizadoAte : Date
+  posseAte : Date
+  * criadoEm : Date
+  concluidoEm : Date
+  expiraEm : Date
+  ..
+  IDX (status, posseAte)
+}
+entity Filtros <<embutido>> {
+  * dataInicio : data ISO
+  * dataFim : data ISO
+  tipo : ENTRADA | SAIDA
+  categoriaId : UUID
+  meioPagamentoCodigo : String
+}
+entity auditoria_leitura {
+  * _id : UUID
+  --
+  * empresaId : UUID
+  * usuario : String
+  * acao : String
+  * ocorridoEm : Date
+  ..
+  IDX (empresaId, ocorridoEm)
+}
+
+controle_consolidacao *-- Heartbeat
+extrato_lancamentos *-- Categoria
+extrato_lancamentos *-- MeioPagamento
+jobs_exportacao *-- Filtros
+controle_consolidacao ||..o{ saldo_diario_consolidado : empresaId
+controle_consolidacao ||..o{ extrato_lancamentos : empresaId
+saldo_diario_consolidado ||..|{ totais_diarios : "empresaId + data"
+extrato_lancamentos }|..|| totais_diarios : "soma por dia e dimensões"
+extrato_lancamentos ||..|| eventos_processados : "um evento por lançamento"
+jobs_exportacao }o..o{ extrato_lancamentos : "seleciona por filtro"
+eventos_processados -[hidden]- auditoria_leitura
+@enduml

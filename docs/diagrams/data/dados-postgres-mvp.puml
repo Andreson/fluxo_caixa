@@ -1,0 +1,93 @@
+@startuml dados-postgres-mvp
+!include _estilo.iuml
+title PostgreSQL (escrita) - MVP
+
+entity empresa {
+  * id : UUID <<PK>>
+  --
+  * razao_social : VARCHAR(200)
+  * documento : VARCHAR(20) <<UK>>
+  * fuso_horario : VARCHAR(50)
+  * ativo : BOOLEAN
+  * criado_em : TIMESTAMPTZ
+}
+entity empresa_sequencia {
+  * empresa_id : UUID <<PK, FK>>
+  --
+  * ultima_sequencia : BIGINT
+}
+entity categoria {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  * nome : VARCHAR(120)
+  * ativo : BOOLEAN
+  ..
+  UK (empresa_id, lower(nome))
+}
+entity meio_pagamento {
+  * id : UUID <<PK>>
+  --
+  * codigo : VARCHAR(30) <<UK>>
+  * descricao : VARCHAR(100)
+}
+entity lancamento_caixa {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  * categoria_id : UUID <<FK>>
+  * meio_pagamento_id : UUID <<FK>>
+  estorno_de_id : UUID <<FK, UK>>
+  * sequencia : BIGINT
+  * tipo : ENTRADA | SAIDA
+  * status : LIQUIDADO | ESTORNADO
+  * valor : NUMERIC(15,2) > 0
+  * data_lancamento : DATE
+  descricao : VARCHAR(200)
+  motivo_estorno : VARCHAR(200)
+  * chave_idempotencia : VARCHAR(100)
+  * hash_requisicao : VARCHAR(64)
+  * criado_em : TIMESTAMPTZ
+  * criado_por : VARCHAR(120)
+  ..
+  UK (empresa_id, sequencia)
+  UK (empresa_id, chave_idempotencia)
+}
+entity outbox_event {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  * sequencia : BIGINT
+  * aggregate_type : VARCHAR(50)
+  * aggregate_id : UUID
+  * event_type : VARCHAR(60)
+  * payload : JSONB
+  correlation_id : VARCHAR(100)
+  traceparent : VARCHAR(55)
+  * status : PENDING | PUBLISHED | FAILED
+  * retry_count : INT
+  * next_attempt_at : TIMESTAMPTZ
+  * created_at : TIMESTAMPTZ
+  published_at : TIMESTAMPTZ
+}
+entity log_auditoria {
+  * id : UUID <<PK>>
+  --
+  * empresa_id : UUID <<FK>>
+  * nome_entidade : VARCHAR(80)
+  entidade_id : UUID
+  * acao : VARCHAR(30)
+  * executado_por : VARCHAR(120)
+  * executado_em : TIMESTAMPTZ
+}
+
+empresa ||--|| empresa_sequencia
+empresa ||--o{ categoria
+empresa ||--o{ lancamento_caixa
+empresa ||--o{ outbox_event
+empresa ||--o{ log_auditoria
+categoria ||--o{ lancamento_caixa
+meio_pagamento ||--o{ lancamento_caixa
+lancamento_caixa |o--o| lancamento_caixa : estorna
+lancamento_caixa ||..|| outbox_event : "aggregate_id (sem FK)"
+@enduml
