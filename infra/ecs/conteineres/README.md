@@ -1,6 +1,6 @@
 # Bancos em contêineres (homologação)
 
-PostgreSQL, MongoDB, RabbitMQ, Redis e Keycloak no ECS Fargate, no lugar dos serviços gerenciados de [`../dados`](../dados). **Ainda não foi executado em uma conta AWS.** Os cinco contêineres, criados a partir destes manifestos, e as quatro aplicações Java foram testados no Docker, com TLS, do lançamento ao relatório. O EFS, o ALB e os nomes internos só poderão ser testados na AWS.
+PostgreSQL, MongoDB, RabbitMQ, Redis e Keycloak no ECS Fargate, no lugar dos serviços gerenciados de [`../dados`](../dados). **No ar desde 2026-12-31**, em Ohio, e testado do lançamento ao relatório ([resultados](../../../docs/validacao-mvp.md#homologação-na-aws)).
 
 > **Só para homologação.** Há uma tarefa de cada serviço, sem réplica: uma atualização ou falha deixa o serviço fora do ar por alguns minutos. Os dados ficam no EFS, um disco de rede que o MongoDB não recomenda. Em produção, use `../dados`.
 
@@ -38,7 +38,7 @@ O Terraform não cria nem altera contêineres.
 
 ## Usuários de teste
 
-São os de `infra/keycloak/README.md`, com uma senha gerada, igual para todos. Para vê-la:
+São os de `infra/keycloak/README.md`, com uma senha inicial gerada, igual para todos. Ela deixa de valer para quem a trocar. Para vê-la:
 
 ```bash
 aws secretsmanager get-secret-value --secret-id fluxo-caixa/conteineres/keycloak --query SecretString --output text | jq -r .SENHA_USUARIOS

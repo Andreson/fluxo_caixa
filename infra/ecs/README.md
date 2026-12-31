@@ -1,6 +1,6 @@
 # ECS com Fargate
 
-Alternativa ao Kubernetes, com as mesmas imagens, portas, variáveis e limites de escala de `infra/k8s`, que continua valendo. **Ainda não foi testado em uma conta AWS.**
+Alternativa ao Kubernetes, com as mesmas imagens, portas, variáveis e limites de escala de `infra/k8s`, que continua valendo. **A homologação está no ar desde 2026-12-31**, com `terraform/` e `conteineres/`. Os serviços gerenciados de `dados/` ainda não foram testados em uma conta AWS.
 
 | Pasta | Conteúdo |
 | :--- | :--- |

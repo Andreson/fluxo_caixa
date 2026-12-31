@@ -4,7 +4,7 @@
 
 > **Os valores são de São Paulo e ainda não foram refeitos para Ohio (`us-east-2`),** a região que `infra/` passou a usar em 2026-12-31.
 
-É uma estimativa de projeto, não um orçamento: nada foi implantado em uma conta AWS.
+É uma estimativa de projeto, não um orçamento. A homologação que está no ar usa Fargate com os bancos em contêineres (`infra/ecs/conteineres`), arranjo que **não está nas tabelas abaixo**; o custo real dela ainda não foi medido.
 
 | Serviço | Homologação | US$ | **Produção inicial** | US$ | Crescimento | US$ |
 | :--- | :--- | ---: | :--- | ---: | :--- | ---: |
@@ -66,7 +66,7 @@ O Fargate troca o cluster e os nós por cobrança por tarefa. Bancos, RabbitMQ, 
 | Partida do Java | Pode usar CPU livre do nó | Limitada à CPU da tarefa; com 0,25 vCPU, tende a ser mais lenta |
 | Escala do relay por pendentes | KEDA | Métrica própria no CloudWatch |
 | Portabilidade | Mesmos manifestos no `kind` e em outras nuvens | Só na AWS |
-| Situação no projeto | Manifestos prontos e testados no `kind` | Terraform, manifestos e script prontos em `infra/ecs`; não testados em uma conta AWS |
+| Situação no projeto | Manifestos prontos e testados no `kind` | Terraform, manifestos e script em uso na homologação (`infra/ecs`), com bancos em contêineres |
 
 **Recomendação:** manter o EKS como arquitetura de referência atual, porque o PRD prevê Kubernetes e os manifestos estão prontos. Para uma produção real só com este sistema e sem equipe de Kubernetes, o Fargate é a melhor escolha inicial. As imagens são as mesmas, então a troca não exige mudar o código Java.
 

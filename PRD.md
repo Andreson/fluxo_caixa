@@ -226,6 +226,8 @@ Permitir que o Gerente cadastre Operadores e Gerentes, os desabilite e reabilite
 
 ## 6. Arquitetura de Implantação (AWS + Kubernetes)
 
+Esta seção descreve a arquitetura alvo de produção. A homologação, no ar desde 2026-12-31, usa ECS Fargate com os bancos em contêineres: `infra/ecs/README.md`.
+
 ### 6.1 Serviços Gerenciados na AWS
 
 Todos na região `us-east-2` (RNF-011).

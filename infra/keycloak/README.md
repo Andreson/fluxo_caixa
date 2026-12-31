@@ -1,6 +1,6 @@
 # Usuários de desenvolvimento
 
-Valem somente no ambiente local. O realm é importado só na primeira vez.
+São só para desenvolvimento e teste: nunca os use em produção. O realm é importado só na primeira vez.
 
 | Usuário | Senha | Perfil | Empresa |
 | :--- | :--- | :--- | :--- |

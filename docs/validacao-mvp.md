@@ -36,7 +36,23 @@ Com esse volume, o cache não trouxe ganho mensurável. Os números são de uma 
 | `reconstruir-projecoes.sh` | Apagar e refazer 6.445 lançamentos | 42 s; saldos, totais e extrato idênticos aos anteriores |
 | `verificar-logs.sh` | Cenário 13 | Sem ocorrências |
 
+## Homologação na AWS
+
+Teste em 2026-12-31, em ECS Fargate (Ohio), com os bancos em contêineres e a versão `b145a7e`.
+
+| Teste | Resultado |
+| :--- | :--- |
+| Login dos quatro usuários de teste | Aceito, com perfil e empresa corretos |
+| Lançamento de R$ 1,00 até aparecer no saldo | 8 s, com situação `ATUALIZADO` |
+| Reenvio com a mesma chave | `200`, sem duplicar |
+| Estorno | Saldo voltou a R$ 0,00 em 8 s |
+| Exportação em CSV e PDF | Os dois arquivos baixados; o PDF, por link temporário do S3 |
+| Operador no relatório; chamada sem login | `403`; `401` |
+
+Houve uma falha isolada de conexão com o Redis logo após a implantação; a consulta foi respondida sem o cache.
+
 ## Não medido
 
 - **SC-007** (registrar em até 30 s): depende de um teste com usuários.
-- Comportamento na AWS: os manifestos foram validados, mas não implantados.
+- Carga, falhas e capacidade na AWS.
+- EKS e serviços gerenciados da AWS: os manifestos foram validados, mas não implantados.
