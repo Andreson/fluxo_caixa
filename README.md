@@ -50,6 +50,7 @@ São usuários só do ambiente local. Outras formas de executar:
 | :--- | :--- |
 | Desenvolver, com os serviços fora de contêiner | `docker compose -f infra/docker-compose.yml up -d --wait`, depois `infra/scripts/run-backend.sh` e `npm --prefix frontend run dev` |
 | Kubernetes local com `kind` | `infra/scripts/k8s-local.sh` ([detalhes](infra/k8s/README.md)) |
+| Deploy em minikube pelo GitHub Actions | Botão no repositório de deploy ([passo a passo](infra/deploy/README.md)) |
 | Outbox por CDC | Acrescentar `OUTBOX_TYPE=CDC` antes do comando do Compose ou do `run-backend.sh` |
 | Relatórios sem cache | Acrescentar `CACHE_HABILITADO=false` antes do comando do Compose |
 

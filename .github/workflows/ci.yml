@@ -1,0 +1,86 @@
+# Testa tudo a cada envio. Na main, publica as mesmas imagens que passaram no teste do sistema.
+# O deploy fica em um repositório privado (infra/deploy): um runner próprio ligado a este, que é
+# público, permitiria que um pull request de terceiros executasse código na máquina.
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency:
+  group: ci-${{ github.ref }}
+  # Na main, cada commit precisa terminar para ter as próprias imagens.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - name: Testes unitários, de integração e cobertura
+        run: mvn -B -ntp -f backend/pom.xml verify -Popenapi
+      - name: Contrato OpenAPI atualizado
+        run: git diff --exit-code -- docs/openapi
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  manifestos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 infra/scripts/test_k8s.py
+      - name: Regras de alerta
+        run: >-
+          docker run --rm --entrypoint promtool -v "$PWD/infra/observabilidade:/r:ro"
+          prom/prometheus:v3.17.0 test rules /r/alertas.test.yml
+
+  # Sobe o sistema inteiro e o percorre no navegador. Usa ARM porque é a arquitetura do cluster de destino.
+  sistema:
+    needs: [backend, frontend, manifestos]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: infra/scripts/preparar-ambiente.sh
+      - run: docker compose -f infra/docker-compose.yml --profile apps up -d --build --wait --wait-timeout 600
+      - name: Testes de ponta a ponta
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - name: Registros, se falhar
+        if: failure()
+        run: docker compose -f infra/docker-compose.yml --profile apps logs --tail=200
+      - name: Publicar as imagens testadas
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for app in core-api producer-outbox-relay consumer-consolidation-data reports-api frontend; do
+            imagem="ghcr.io/${GITHUB_REPOSITORY,,}/$app:$GITHUB_SHA"
+            docker tag "fluxo-caixa/$app:latest" "$imagem"
+            docker push "$imagem"
+          done

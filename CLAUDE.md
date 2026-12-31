@@ -42,6 +42,7 @@ docker compose -f infra/docker-compose.yml --profile apps rm -sf core-api produc
 
 # O mesmo em um cluster kind; também usa a porta 5173. "remover" apaga só o cluster
 infra/scripts/k8s-local.sh
+CLUSTER=minikube VERSAO=<commit> infra/scripts/k8s-local.sh   # imagens do GHCR, com volta automática; é o que o deploy executa
 python3 infra/scripts/test_k8s.py          # ao mudar infra/k8s
 
 mvn -f backend/pom.xml test                # unitários (*Test.java)
@@ -61,6 +62,7 @@ PW_CHANNEL=chrome npm --prefix frontend run e2e   # usa o Chrome instalado; exig
 - Toda tela nova entra em `tests/e2e/acessibilidade.spec.ts` (WCAG 2.2 AA em 360 e 1280 px). O navegador só pode guardar indicadores, nunca dado financeiro (research D16 a D18).
 - Usuários de desenvolvimento: `infra/keycloak/README.md`. Swagger UI: `https://localhost:8443/api/core/swagger-ui/index.html` e `https://localhost:8444/api/reports/swagger-ui/index.html`. Saúde e métricas: portas internas 9081 (core), 9082 (relay), 9083 (consolidação) e 9084 (reports).
 - Identidade visual: `frontend/src/estilo.css` e o tema de login em `infra/keycloak/tema` usam as mesmas cores e fonte; mude os dois juntos.
+- CI em `.github/workflows/ci.yml`: testa tudo e, na `main`, publica as imagens. O deploy fica em repositório privado (`infra/deploy/README.md`): nunca ligar um runner próprio a este repositório, que é público.
 - Operação: `infra/scripts/` tem `reprocessar-dlq.sh`, `reconstruir-projecoes.sh`, `verificar-logs.sh`, `conferir_saldos.py` e `teste-isolamento.sh` (usam `ambiente.sh` ou o Compose). Alertas: `infra/observabilidade/`.
 - Os testes de integração usam contêineres reais com os usuários e permissões de `infra/`; nas APIs, estendem `IntegracaoBase`.
 - O Keycloak guarda tudo no volume `keycloak-dados`: mudar `realm-fluxo-caixa.json` não altera um volume existente (ver `infra/keycloak/README.md`).

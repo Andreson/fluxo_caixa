@@ -1,0 +1,19 @@
+# O overlay local com imagens publicadas pelo GitHub Actions, uma etiqueta por commit.
+# Aplicado por infra/scripts/k8s-local.sh, que troca VERSAO pelo commit.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../local
+images:
+  - { name: fluxo-caixa/core-api, newName: ghcr.io/andreson/fluxo_caixa/core-api, newTag: VERSAO }
+  - { name: fluxo-caixa/reports-api, newName: ghcr.io/andreson/fluxo_caixa/reports-api, newTag: VERSAO }
+  - { name: fluxo-caixa/producer-outbox-relay, newName: ghcr.io/andreson/fluxo_caixa/producer-outbox-relay, newTag: VERSAO }
+  - { name: fluxo-caixa/consumer-consolidation-data, newName: ghcr.io/andreson/fluxo_caixa/consumer-consolidation-data, newTag: VERSAO }
+  - { name: fluxo-caixa/frontend, newName: ghcr.io/andreson/fluxo_caixa/frontend, newTag: VERSAO }
+patches:
+  # Só retira o pod antigo quando o novo está pronto: uma versão com defeito não derruba a atual.
+  - target: { kind: Deployment, namespace: fluxo-caixa }
+    patch: |
+      - op: replace
+        path: /spec/strategy/rollingUpdate
+        value: { maxUnavailable: 0, maxSurge: 1 }

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Testa os manifestos de infra/k8s sem precisar de cluster: python3 infra/scripts/test_k8s.py"""
 import json
+import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -28,7 +30,7 @@ def montar(camada):
 class ManifestosTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.camadas = {c: montar(c) for c in ("base", "overlays/local", "overlays/aws")}
+        cls.camadas = {c: montar(c) for c in ("base", "overlays/local", "overlays/homologacao", "overlays/aws")}
 
     def do_tipo(self, camada, tipo):
         return {o["metadata"]["name"]: o for o in self.camadas[camada]
@@ -85,6 +87,45 @@ class ManifestosTest(unittest.TestCase):
                       if o["kind"] == "Deployment" and o["metadata"]["name"] == "traefik"]
         self.assertIn("--providers.kubernetesIngress.allowEmptyServices=true",
                       traefik["spec"]["template"]["spec"]["containers"][0]["args"])
+
+    def test_homologacao_usa_imagens_publicadas_sem_derrubar_a_versao_atual(self):
+        for nome, d in self.do_tipo("overlays/homologacao", "Deployment").items():
+            self.assertEqual(d["spec"]["template"]["spec"]["containers"][0]["image"],
+                             f"ghcr.io/andreson/fluxo_caixa/{nome}:VERSAO")
+            self.assertEqual(d["spec"]["strategy"]["rollingUpdate"], {"maxUnavailable": 0, "maxSurge": 1})
+
+
+class ScriptNoMinikubeTest(unittest.TestCase):
+    """Roda k8s-local.sh com comandos simulados: nenhum cluster é acessado."""
+
+    def executar(self, docker, **ambiente):
+        with tempfile.TemporaryDirectory() as pasta:
+            registro = Path(pasta, "chamadas")
+            for nome in ("docker", "minikube", "kubectl", "kind", "curl"):
+                corpo = docker if nome == "docker" else "exit 1"
+                Path(pasta, nome).write_text(f'#!/bin/bash\necho "{nome} $*" >> "{registro}"\n{corpo}\n')
+                Path(pasta, nome).chmod(0o755)
+            r = subprocess.run(["bash", str(K8S.parent / "scripts/k8s-local.sh")], capture_output=True, text=True,
+                               env={**os.environ, "PATH": f"{pasta}:/usr/bin:/bin", "CLUSTER": "minikube", **ambiente})
+            return r.returncode, r.stderr, registro.read_text() if registro.exists() else ""
+
+    def test_sem_cluster_para_e_nao_cria_um(self):
+        codigo, erro, chamadas = self.executar('[ "$1" = info ]')
+        self.assertEqual(codigo, 1)
+        self.assertIn("não cria um", erro)
+        self.assertNotIn("minikube ", chamadas.replace("inspect minikube", ""))
+        self.assertNotIn("compose", chamadas)
+
+    def test_cluster_com_pouca_memoria_nao_e_alterado(self):
+        codigo, erro, chamadas = self.executar('[ "$1" = info ] || echo 2054160384')
+        self.assertEqual(codigo, 1)
+        self.assertIn("1959 MB", erro)
+        self.assertNotIn("compose", chamadas)
+
+    def test_versao_precisa_ser_um_commit_completo(self):
+        codigo, erro, chamadas = self.executar("exit 0", VERSAO="main; id")
+        self.assertEqual((codigo, chamadas), (1, ""))
+        self.assertIn("commit completo", erro)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,41 @@
+# Copie para .github/workflows/deploy.yml do repositório PRIVADO de deploy (ver README.md desta pasta).
+name: Deploy
+run-name: Deploy ${{ inputs.versao || 'da última versão da main' }}
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Commit de fluxo_caixa a implantar (vazio = último da main)
+        required: false
+permissions: {}
+concurrency: { group: deploy, cancel-in-progress: false }
+
+jobs:
+  homologacao:
+    runs-on: [self-hosted, macOS, ARM64, minikube]
+    timeout-minutes: 45
+    defaults: { run: { shell: bash } }
+    env:
+      # Fora da pasta do runner: guarda também as senhas (infra/.env) e os certificados deste computador.
+      PASTA: fluxo_caixa_homologacao
+      VERSAO: ${{ inputs.versao }}
+      # Variável do repositório, opcional: nome do perfil, se não for "minikube".
+      PERFIL_MINIKUBE: ${{ vars.PERFIL_MINIKUBE }}
+    steps:
+      - name: Buscar a versão
+        run: |
+          pasta="$HOME/$PASTA"
+          [ -d "$pasta/.git" ] || git clone https://github.com/Andreson/fluxo_caixa.git "$pasta"
+          cd "$pasta"
+          git fetch origin main
+          [[ -z "$VERSAO" || "$VERSAO" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::Versão inválida"; exit 1; }
+          commit="$(git rev-parse --verify "${VERSAO:-origin/main}^{commit}")"
+          git merge-base --is-ancestor "$commit" origin/main || { echo "::error::O commit não está na main"; exit 1; }
+          git checkout --detach "$commit"
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+      - name: Implantar, conferir e voltar à anterior se falhar
+        run: |
+          cd "$HOME/$PASTA"
+          infra/scripts/preparar-ambiente.sh
+          CLUSTER=minikube VERSAO="$COMMIT" infra/scripts/k8s-local.sh
+          echo "Implantado: \`$COMMIT\`" >> "$GITHUB_STEP_SUMMARY"

@@ -4,6 +4,7 @@
 | :--- | :--- |
 | `base/` | Os cinco workloads, Ingress e regras de rede, sem endereços nem segredos |
 | `overlays/local/` | Cluster kind com Traefik; bancos, RabbitMQ e Keycloak continuam no Compose |
+| `overlays/homologacao/` | O `local` com as imagens publicadas pelo GitHub Actions; usado no deploy em um minikube que já existe ([passo a passo](../deploy/README.md)) |
 | `overlays/aws/` | Modelo para o EKS com ALB e WAF. **Ainda não foi testado em uma conta AWS** |
 
 ## Cluster local

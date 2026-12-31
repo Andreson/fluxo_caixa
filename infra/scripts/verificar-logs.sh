@@ -61,7 +61,7 @@ for servico in "${SERVICOS[@]}"; do registros "$servico" 10m > "$pasta/$servico.
 for servico in postgres mongo rabbitmq redis minio keycloak; do
   dc logs --no-log-prefix --since 10m "$servico" > "$pasta/$servico.log" 2>&1
 done
-[ "$ambiente" = Compose ] || kubectl --context kind-fluxo-caixa -n traefik logs deploy/traefik --since=10m > "$pasta/ingress.log"
+[ "$ambiente" = Compose ] || kubectl --context "$contexto" -n traefik logs deploy/traefik --since=10m > "$pasta/ingress.log"
 
 # Sem isto, um erro na coleta pareceria sucesso: o id do lançamento é registrado pela consolidação.
 grep -qF -f "$pasta/id" "$pasta/consumer-consolidation-data.log" || falhar "os logs não foram coletados"

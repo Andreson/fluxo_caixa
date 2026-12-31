@@ -1,15 +1,17 @@
 # Funções comuns aos scripts de operação e teste. Uso: source ambiente.sh
-# Descobre se as aplicações estão no cluster kind (k8s-local.sh) ou no Compose (--profile apps).
+# Descobre se as aplicações estão no cluster kind ou minikube (k8s-local.sh) ou no Compose (--profile apps).
 infra="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-k() { kubectl --context kind-fluxo-caixa -n fluxo-caixa "$@"; }
+contexto=kind-fluxo-caixa
+kubectl --context "$contexto" --request-timeout=5s -n fluxo-caixa get deployment core-api >/dev/null 2>&1 || contexto="${PERFIL_MINIKUBE:-minikube}"
+k() { kubectl --context "$contexto" -n fluxo-caixa "$@"; }
 dc() { docker compose -f "$infra/docker-compose.yml" --profile apps "$@"; }
 falhar() { echo "FALHOU: $*" >&2; exit 1; }
 sql() { dc exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d fluxo_caixa -Atc "$1"; }
 mongo() { dc exec -T mongo sh -c 'mongosh --quiet -u root -p "$MONGO_INITDB_ROOT_PASSWORD" fluxo_caixa --authenticationDatabase admin --eval "$1"' sh "$1"; }
 
 if k get deployment core-api >/dev/null 2>&1; then
-  ambiente="cluster kind"
+  ambiente="cluster ($contexto)"
   seletor() { local IFS=,; echo "app.kubernetes.io/name in ($*)"; }
   parar() { k scale "${@/#/deployment/}" --replicas=0 >/dev/null
             k wait --for=delete pod -l "$(seletor "$@")" --timeout=90s >/dev/null; }
