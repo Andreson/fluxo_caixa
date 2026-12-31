@@ -10,6 +10,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # Homologação: roda sem aprovação. Produção exige o ambiente "producao", com aprovação (infra/ecs/GITHUB.md).
     environment: aws
     permissions: { contents: read, id-token: write }
     steps:

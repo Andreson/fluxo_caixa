@@ -11,7 +11,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    environment: aws
+    # Os serviços gerenciados são só da produção: exige aprovação.
+    environment: producao
     permissions: { contents: read, id-token: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,7 +25,7 @@ jobs:
           AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
         run: |
           for nome in ECS_SAIDAS ECS_SAIDAS_DADOS ECS_AMBIENTE AWS_ROLE_ARN; do
-            [ -n "${!nome}" ] || { echo "::error::Falta o segredo $nome no ambiente aws (infra/ecs/GITHUB.md)"; exit 1; }
+            [ -n "${!nome}" ] || { echo "::error::Falta o segredo $nome no ambiente producao (infra/ecs/GITHUB.md)"; exit 1; }
           done
           printf '%s' "$ECS_SAIDAS" > infra/ecs/saidas.json
           printf '%s' "$ECS_SAIDAS_DADOS" > infra/ecs/saidas-dados.json

@@ -1,6 +1,8 @@
 # Deploy no ECS pelo GitHub Actions
 
-Todo deploy de contêiner no ECS sai daqui, pelo botão *Run workflow*. O Terraform cria só a infraestrutura. **Ainda não foi executado em uma conta AWS.**
+Todo deploy de contêiner no ECS sai daqui, pelo botão *Run workflow*. O Terraform cria só a infraestrutura.
+
+**O ambiente atual é o de homologação: o deploy roda assim que você clica, sem aprovação.** Em produção, a aprovação manual é obrigatória.
 
 **Regra: cada contêiner tem o próprio workflow, que implanta só ele.** Não crie opções como "todos", listas de escolha nem `matrix`. Contêiner novo exige `deploy-ecs-<nome>.yml`; `infra/scripts/test_workflows_ecs.py` confere isso no CI. Os passos comuns ficam em `_ecs-app.yml` e `_ecs-conteiner.yml`, que não têm botão.
 
@@ -30,7 +32,7 @@ Antes, crie a infraestrutura e grave as senhas, conforme o [README](README.md).
 | `ECS_SAIDAS` | GitHub, ambiente `aws` | `terraform output -json deploy` |
 | `ECS_AMBIENTE` | GitHub, ambiente `aws` | Conteúdo de `ambiente.env`: só endereços |
 | `ECS_SAIDAS_CONTEINERES` | GitHub, ambiente `aws`; só para homologação em contêineres | Em `conteineres/`: `terraform output -json conteineres` |
-| `ECS_SAIDAS_DADOS` | GitHub, ambiente `aws`; só para produção, com serviços gerenciados | Em `dados/`: `terraform output -json preparo` |
+| `ECS_SAIDAS_DADOS` | GitHub, ambiente `producao`; só para produção, com serviços gerenciados | Em `dados/`: `terraform output -json preparo` |
 | `ECS_SAIDAS_OBSERVABILIDADE` | GitHub, ambiente `aws`; só para o coletor | Em `observabilidade/`: `terraform output -json deploy` |
 | Senhas das aplicações (tabela abaixo) | AWS Secrets Manager | `infra/scripts/ecs.py segredos --dados`, na sua máquina |
 | Domínio e certificado | `terraform.tfvars`, fora do Git | `infra/jwe` |
@@ -46,10 +48,22 @@ Os certificados internos (`TLS_CERTIFICADO` e `TLS_CHAVE`) são gerados pelo scr
 
 ## Configurar o GitHub
 
-1. Em *Settings → Environments → New environment*, crie `aws`.
+O repositório usa três ambientes, todos restritos à `main`:
+
+| Ambiente | Uso | Aprovação manual |
+| :--- | :--- | :--- |
+| `aws` | Deploy na homologação | Não |
+| `producao` | Deploy na produção, ainda não criada | **Sim** |
+| `aws-infra` | Terraform ([detalhes](../../docs/terraform-actions.md)) | **Sim** |
+
+Em *Settings → Environments → New environment*, para cada um:
+
+1. Crie o ambiente **antes** de rodar um workflow que o use: o GitHub cria os que faltam sem proteção nenhuma.
 2. Em *Deployment branches and tags*, permita só a `main`. **Não pule:** sem isso, outro branch poderia usar o acesso à AWS.
-3. Em *Required reviewers*, inclua quem aprova os deploys.
-4. Em *Environment secrets*, crie `AWS_ROLE_ARN`, `ECS_SAIDAS`, `ECS_AMBIENTE` e, conforme o caso, `ECS_SAIDAS_CONTEINERES` ou `ECS_SAIDAS_DADOS`.
+3. Em `producao` e `aws-infra`, inclua em *Required reviewers* quem aprova. Em `aws`, deixe vazio.
+4. Em *Environment secrets* do `aws`, crie `AWS_ROLE_ARN`, `ECS_SAIDAS`, `ECS_AMBIENTE` e `ECS_SAIDAS_CONTEINERES`.
+
+**Quando houver produção:** crie workflows próprios que usem o ambiente `producao`, com os segredos dela (`ECS_SAIDAS_DADOS` no lugar de `ECS_SAIDAS_CONTEINERES`) e uma role que aceite só esse ambiente (`terraform/github.tf` hoje aceita só o `aws`). Nunca aponte o ambiente `aws` para a produção.
 
 Se a plataforma mudar no Terraform, atualize `ECS_SAIDAS`.
 

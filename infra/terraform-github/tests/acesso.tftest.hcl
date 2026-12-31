@@ -7,13 +7,13 @@ mock_provider "aws" {
   }
 }
 
-run "so_o_ambiente_aws_do_repositorio" {
+run "so_o_ambiente_aws_infra_do_repositorio" {
   assert {
     condition = (
       jsondecode(aws_iam_role.terraform.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]
-      == "repo:Andreson@3244260/fluxo_caixa@1519155093:environment:aws"
+      == "repo:Andreson@3244260/fluxo_caixa@1519155093:environment:aws-infra"
     )
-    error_message = "Só o ambiente aws deste repositório pode assumir a role."
+    error_message = "Só o ambiente aws-infra deste repositório pode assumir a role."
   }
 }
 

@@ -41,7 +41,7 @@ class Falha(Exception):
 
 
 def exigir_actions():
-    """O GitHub Actions é o único caminho de deploy: tudo sai da main, com registro e aprovação."""
+    """O GitHub Actions é o único caminho de deploy: tudo sai da main, com registro; em produção, também com aprovação."""
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise Falha("o deploy é feito só pelo GitHub Actions. Veja infra/ecs/GITHUB.md")
 

@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 60
     # Contêineres diferentes não esperam um pelo outro.
     concurrency: { group: "deploy-ecs-${{ inputs.servico }}", cancel-in-progress: false }
+    # Homologação: roda sem aprovação. Produção exige o ambiente "producao", com aprovação (infra/ecs/GITHUB.md).
     environment: aws
     permissions: { contents: read, id-token: write }
     env:

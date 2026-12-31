@@ -1,6 +1,6 @@
 # Provisionar a infraestrutura AWS pelo GitHub Actions
 
-Cada pasta com Terraform tem o próprio workflow, disparado só pelo botão *Run workflow* na `main`. Todos usam o ambiente `aws` (com aprovação), entram na AWS por OIDC com credencial temporária e guardam o state no S3.
+Cada pasta com Terraform tem o próprio workflow, disparado só pelo botão *Run workflow* na `main`. Todos usam o ambiente `aws-infra` (com aprovação), entram na AWS por OIDC com credencial temporária e guardam o state no S3.
 
 | Workflow | Pasta | State (`S3`) | Depende de |
 | :--- | :--- | :--- | :--- |
@@ -15,14 +15,14 @@ Cada pasta com Terraform tem o próprio workflow, disparado só pelo botão *Run
 
 ## Pré-requisitos (uma vez)
 
-1. **Ambiente `aws` no GitHub:** já é o usado pelo deploy do ECS. Mantenha em *Deployment branches and tags* só a `main` e *Required reviewers* com quem aprova.
+1. **Ambiente `aws-infra` no GitHub:** é só do Terraform. O deploy da homologação usa o `aws`, sem aprovação. Mantenha em *Deployment branches and tags* só a `main` e *Required reviewers* com quem aprova.
 2. **Bucket do state e role do Terraform:** ficam em `infra/terraform-github`. Aplique uma vez, na sua máquina, com um usuário **administrador** da conta; os workflows dependem deles e não podem criá-los. O provedor OIDC do GitHub precisa existir (é criado por `infra/ecs/terraform`).
    ```bash
    terraform -chdir=infra/terraform-github init
    terraform -chdir=infra/terraform-github apply
    ```
    O state deste módulo fica só na sua máquina: guarde-o.
-3. **Segredos no ambiente `aws`:**
+3. **Segredos no ambiente `aws-infra`:**
 
    | Segredo | Valor |
    | :--- | :--- |
@@ -32,7 +32,7 @@ Cada pasta com Terraform tem o próprio workflow, disparado só pelo botão *Run
    Não reutilize `AWS_ROLE_ARN`, que é do deploy e só publica imagens e serviços. Não crie chaves fixas (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`).
 4. **Levar o state atual para o S3:** obrigatório para tudo que já foi criado na sua máquina. Sem isso, o Terraform tentaria criar tudo de novo. Veja a próxima seção.
 
-A role só aceita o ambiente `aws` deste repositório. Repositórios criados depois de 15/07/2026 usam o formato com números; para outro repositório, mude `github_sujeito` com o valor de `gh api repos/DONO/REPO/actions/oidc/customization/sub`.
+A role só aceita o ambiente `aws-infra` deste repositório. Repositórios criados depois de 15/07/2026 usam o formato com números; para outro repositório, mude `github_sujeito` com o valor de `gh api repos/DONO/REPO/actions/oidc/customization/sub`.
 
 ## Levar o state para o S3
 
@@ -66,7 +66,7 @@ Depois, rode o workflow com a ação `plan`. O esperado é *No changes*. O `back
 
 ## Variáveis
 
-As variáveis não sensíveis ficam em *Environment variables* do ambiente `aws`; o nome é `TF_` + o nome da variável do Terraform em maiúsculas (ex.: `dominio` → `TF_DOMINIO`). Listas, números, booleanos e objetos seguem a sintaxe HCL, em uma linha:
+As variáveis não sensíveis ficam em *Environment variables* do ambiente `aws-infra`; o nome é `TF_` + o nome da variável do Terraform em maiúsculas (ex.: `dominio` → `TF_DOMINIO`). Listas, números, booleanos e objetos seguem a sintaxe HCL, em uma linha:
 
 ```text
 TF_JWE_KIDS            = ["2027-01"]
@@ -75,7 +75,7 @@ TF_PROTECAO_EXCLUSAO  = false
 TF_LIMIARES            = { erro_5xx_pct = 1.0, outbox_espera_max_s = 30 }
 ```
 
-Variável vazia ou ausente usa o padrão do Terraform. As marcadas como obrigatórias precisam existir no ambiente `aws`; o workflow falha antes do `terraform plan` se faltarem.
+Variável vazia ou ausente usa o padrão do Terraform. As marcadas como obrigatórias precisam existir no ambiente `aws-infra`; o workflow falha antes do `terraform plan` se faltarem.
 
 | Workflow | Obrigatórias | Opcionais |
 | :--- | :--- | :--- |
@@ -92,7 +92,7 @@ Variável vazia ou ausente usa o padrão do Terraform. As marcadas como obrigat�
 
 **JWE:** deixe `TF_JWE_KIDS` e `TF_JWE_KID_ATIVO` vazias para criar só o certificado; as chaves são do segundo MVP. Depois de criá-las, não esvazie essas variáveis: isso agendaria a exclusão das chaves.
 
-Segredos opcionais do ambiente `aws`. Não os crie como variáveis, porque o repositório e os logs são públicos:
+Segredos opcionais do ambiente `aws-infra`. Não os crie como variáveis, porque o repositório e os logs são públicos:
 
 | Segredo | Uso |
 | :--- | :--- |
@@ -112,7 +112,7 @@ Segredos opcionais do ambiente `aws`. Não os crie como variáveis, porque o rep
      | O state está vazio (primeira criação, ou o state não foi levado para o S3) | `CRIAR <recurso>` |
      | O plano exclui ou recria algo | `EXCLUIR <recurso>` |
    - **`destroy`**: exige digitar `DESTRUIR <recurso>` no campo *confirmar* (ex.: `DESTRUIR ecs-dados`).
-3. Aprove o job no ambiente `aws`, quando solicitado.
+3. Aprove o job no ambiente `aws-infra`, quando solicitado.
 4. Depois de `apply`, as saídas aparecem no log do passo *Mostrar as saídas*, com o número da conta mascarado.
 5. Se a plataforma, os contêineres, os dados ou a observabilidade mudaram, atualize os segredos `ECS_SAIDAS*` usados pelo deploy ([GITHUB.md](../infra/ecs/GITHUB.md)).
 
@@ -126,7 +126,7 @@ Para destruir, faça o inverso: dependentes primeiro, plataforma depois. Antes d
 - Rodam `terraform fmt -check`, `init`, `validate`, `plan` e `apply` do plano salvo, depois da trava `infra/scripts/conferir_plano.py`, com `TF_IN_AUTOMATION` e `TF_INPUT=false`.
 - Nos stacks que dependem da plataforma (`dados`, `conteineres`, `api-gateway`, `observabilidade`), leem `terraform output -json dados` do state da plataforma e gravam `plataforma.json` na pasta do stack — não é mais preciso copiar o arquivo à mão.
 - Usam `concurrency` por recurso, sem cancelar uma execução em andamento, e só rodam na `main`.
-- Não registram variáveis sensíveis: os valores vêm de `vars`/`secrets` do ambiente `aws` e são passados como `TF_VAR_*` apenas para o processo do Terraform.
+- Não registram variáveis sensíveis: os valores vêm de `vars`/`secrets` do ambiente `aws-infra` e são passados como `TF_VAR_*` apenas para o processo do Terraform.
 
 Se algum arquivo `.tf` estiver fora do padrão, o passo de formatação falha; rode `terraform fmt -recursive infra` e faça commit.
 

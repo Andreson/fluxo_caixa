@@ -1,6 +1,6 @@
 # Provisiona a observabilidade (ADOT Collector, SNS, alarmes, logs e dashboards) em infra/ecs/observabilidade com Terraform pelo botão "Run workflow".
-# Só roda na main, pelo ambiente "aws" (com aprovação), com credencial temporária via OIDC.
-# O state fica no S3 (bucket no segredo TF_STATE_BUCKET do ambiente aws); o backend é gerado no runner.
+# Só roda na main, pelo ambiente "aws-infra" (com aprovação), com credencial temporária via OIDC.
+# O state fica no S3 (bucket no segredo TF_STATE_BUCKET do ambiente aws-infra); o backend é gerado no runner.
 name: Terraform ECS - observabilidade
 run-name: Terraform ECS - observabilidade ${{ inputs.acao }}
 on:
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # A role da AWS só aceita este ambiente. Restrinja-o à main e exija aprovação.
-    environment: aws
+    environment: aws-infra
     permissions:
       contents: read
       id-token: write
@@ -55,8 +55,8 @@ jobs:
             echo "::error::Para destroy, digite \"DESTRUIR $RECURSO\" no campo confirmar."
             exit 1
           fi
-          [ -n "$TF_AWS_ROLE_ARN" ] || { echo "::error::Falta o segredo TF_AWS_ROLE_ARN no ambiente aws."; exit 1; }
-          [ -n "$TF_STATE_BUCKET" ] || { echo "::error::Falta o segredo TF_STATE_BUCKET no ambiente aws."; exit 1; }
+          [ -n "$TF_AWS_ROLE_ARN" ] || { echo "::error::Falta o segredo TF_AWS_ROLE_ARN no ambiente aws-infra."; exit 1; }
+          [ -n "$TF_STATE_BUCKET" ] || { echo "::error::Falta o segredo TF_STATE_BUCKET no ambiente aws-infra."; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
@@ -88,7 +88,7 @@ jobs:
           TF_LIMIARES: ${{ vars.TF_LIMIARES }}
         run: |
           exigir() {
-            [ -n "$2" ] || { echo "::error::Defina $1 no ambiente aws."; exit 1; }
+            [ -n "$2" ] || { echo "::error::Defina $1 no ambiente aws-infra."; exit 1; }
           }
           exportar() {
             [ -n "$2" ] || return 0

@@ -70,7 +70,7 @@ class WorkflowsTest(unittest.TestCase):
             with self.subTest(nome):
                 ordem = [texto.index(p) for p in ("name: Planejar", "conferir_plano.py", "name: Aplicar")]
                 self.assertEqual(ordem, sorted(ordem))
-                self.assertIn("environment: aws", texto)
+                self.assertIn("environment: aws-infra\n", texto)
                 self.assertIn("github.ref == 'refs/heads/main'", texto)
 
     def test_dados_sensiveis_so_em_segredos(self):  # o repositório e os logs são públicos

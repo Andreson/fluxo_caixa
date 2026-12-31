@@ -41,13 +41,21 @@ class UmWorkflowPorConteinerTest(unittest.TestCase):
             with self.subTest(nome):
                 self.assertNotRegex(texto, r"type: choice|options:|matrix:|\btod[ao]s\b")
 
-    def test_bases_sem_botao_com_aprovacao_e_fila_por_conteiner(self):
+    def test_bases_sem_botao_em_homologacao_e_com_fila_por_conteiner(self):
         for base, entrada in (("_ecs-app", "app"), ("_ecs-conteiner", "servico")):
             texto = (PASTA / f"{base}.yml").read_text()
             self.assertNotIn("workflow_dispatch", texto)
-            self.assertIn("environment: aws", texto)
+            self.assertIn("environment: aws\n", texto)
             self.assertIn("github.ref == 'refs/heads/main'", texto)
             self.assertIn(f'group: "deploy-ecs-${{{{ inputs.{entrada} }}}}"', texto)
+
+    def test_infraestrutura_e_producao_fora_do_ambiente_sem_aprovacao(self):
+        # O ambiente "aws" é a homologação e não pede aprovação.
+        protegidos = {p.name: "aws-infra" for p in PASTA.glob("terraform-*.yml")} | {"deploy-ecs-preparar-dados.yml": "producao"}
+        for nome, ambiente in protegidos.items():
+            with self.subTest(nome):
+                texto = (PASTA / nome).read_text()
+                self.assertEqual(re.findall(r"^\s*environment: (\S+)$", texto, re.M), [ambiente])
 
 
 if __name__ == "__main__":

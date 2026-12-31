@@ -8,16 +8,16 @@ resource "aws_iam_role" "terraform" {
       Effect    = "Allow"
       Action    = "sts:AssumeRoleWithWebIdentity"
       Principal = { Federated = local.provedor }
-      # Só o ambiente "aws" do repositório: outro fluxo, um fork ou um pull request não entram.
+      # Só o ambiente "aws-infra" do repositório: outro fluxo, um fork ou um pull request não entram.
       Condition = { StringEquals = {
         "${local.github_oidc}:aud" = "sts.amazonaws.com"
-        "${local.github_oidc}:sub" = "${var.github_sujeito}:environment:aws"
+        "${local.github_oidc}:sub" = "${var.github_sujeito}:environment:aws-infra"
       } }
     }]
   })
 }
 
-# Esta role cria outras roles, então quem a usa pode ampliar o próprio acesso. A proteção é o ambiente "aws":
+# Esta role cria outras roles, então quem a usa pode ampliar o próprio acesso. A proteção é o ambiente "aws-infra":
 # só a main, e com aprovação.
 resource "aws_iam_role_policy" "terraform" {
   name = "administrar-infraestrutura"

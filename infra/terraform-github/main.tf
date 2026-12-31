@@ -114,11 +114,11 @@ resource "aws_s3_bucket_policy" "state" {
 }
 
 output "bucket_state" {
-  description = "Segredo TF_STATE_BUCKET do ambiente aws no GitHub."
+  description = "Segredo TF_STATE_BUCKET do ambiente aws-infra no GitHub."
   value       = aws_s3_bucket.state.id
 }
 
 output "role_arn" {
-  description = "Segredo TF_AWS_ROLE_ARN do ambiente aws no GitHub."
+  description = "Segredo TF_AWS_ROLE_ARN do ambiente aws-infra no GitHub."
   value       = aws_iam_role.terraform.arn
 }

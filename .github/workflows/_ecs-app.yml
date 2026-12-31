@@ -18,7 +18,8 @@ jobs:
     timeout-minutes: 60
     # Contêineres diferentes não esperam um pelo outro.
     concurrency: { group: "deploy-ecs-${{ inputs.app }}", cancel-in-progress: false }
-    # A role da AWS só aceita este ambiente. Restrinja-o à main e exija aprovação.
+    # A role da AWS só aceita este ambiente, restrito à main.
+    # Homologação: roda sem aprovação. Produção exige o ambiente "producao", com aprovação (infra/ecs/GITHUB.md).
     environment: aws
     permissions: { contents: read, id-token: write, packages: read }
     env:
