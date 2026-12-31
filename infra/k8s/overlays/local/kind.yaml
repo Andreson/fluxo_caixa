@@ -1,0 +1,8 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: fluxo-caixa
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # Mesmo endereço do Compose: é o único que o Keycloak local aceita como retorno.
+      - { containerPort: 443, hostPort: 5173, listenAddress: 127.0.0.1 }

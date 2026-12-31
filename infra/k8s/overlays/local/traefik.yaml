@@ -1,0 +1,86 @@
+# Controlador de Ingress do cluster local. Na AWS, o papel é do ALB com WAF.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: traefik
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: traefik, namespace: traefik }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: traefik
+rules:
+  - { apiGroups: [""], resources: [services, secrets, nodes, namespaces], verbs: [get, list, watch] }
+  - { apiGroups: [discovery.k8s.io], resources: [endpointslices], verbs: [get, list, watch] }
+  - { apiGroups: [networking.k8s.io], resources: [ingresses, ingressclasses], verbs: [get, list, watch] }
+  - { apiGroups: [networking.k8s.io], resources: [ingresses/status], verbs: [update] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: traefik
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: traefik }
+subjects: [{ kind: ServiceAccount, name: traefik, namespace: traefik }]
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: traefik
+spec:
+  controller: traefik.io/ingress-controller
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: traefik, namespace: traefik }
+data:
+  dinamica.yaml: |
+    http:
+      middlewares:
+        # Por endereço de origem. A meta de carga é de 50 consultas por segundo.
+        limite:
+          rateLimit: { average: 100, burst: 200 }
+      # TLS conferido também entre o Ingress e os serviços.
+      serversTransports:
+        core-api: { serverName: core-api, rootCAs: [/ca/ca.crt] }
+        reports-api: { serverName: reports-api, rootCAs: [/ca/ca.crt] }
+        frontend: { serverName: frontend, rootCAs: [/ca/ca.crt] }
+    tls:
+      options:
+        default: { minVersion: VersionTLS12 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: traefik, namespace: traefik }
+spec:
+  strategy: { type: Recreate } # a porta do nó só atende um pod
+  selector: { matchLabels: { app: traefik } }
+  template:
+    metadata: { labels: { app: traefik } }
+    spec:
+      serviceAccountName: traefik
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: traefik
+          image: traefik:v3.8.3
+          args:
+            - --entryPoints.websecure.address=:8443
+            - --entryPoints.websecure.http.tls=true
+            - --providers.kubernetesIngress.ingressClass=traefik
+            # API sem pods responde 503. Sem isto, a rota some e o frontend responde 200 no lugar dela.
+            - --providers.kubernetesIngress.allowEmptyServices=true
+            - --providers.file.filename=/config/dinamica.yaml
+            - --global.checkNewVersion=false
+            - --global.sendAnonymousUsage=false
+          ports: [{ name: https, containerPort: 8443, hostPort: 443 }]
+          readinessProbe: { tcpSocket: { port: https } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+          volumeMounts:
+            - { name: config, mountPath: /config }
+            - { name: ca, mountPath: /ca }
+      volumes:
+        - { name: config, configMap: { name: traefik } }
+        - { name: ca, configMap: { name: ca-interna } }

@@ -1,0 +1,89 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: fluxo-caixa
+resources:
+  - ../../../base
+  - infraestrutura.yaml
+images:
+  - { name: fluxo-caixa/core-api, newTag: local }
+  - { name: fluxo-caixa/reports-api, newTag: local }
+  - { name: fluxo-caixa/producer-outbox-relay, newTag: local }
+  - { name: fluxo-caixa/consumer-consolidation-data, newTag: local }
+  - { name: fluxo-caixa/frontend, newTag: local }
+configMapGenerator:
+  - name: core-api
+    behavior: merge
+    literals:
+      - CORE_API_DB_URL=jdbc:postgresql://postgres:5432/fluxo_caixa
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/dev
+      - IDP_EMISSOR=https://localhost:9443/realms/fluxo-caixa
+      - APP_SEGURANCA_JWKSURI=https://keycloak:9443/realms/fluxo-caixa/protocol/openid-connect/certs
+  - name: reports-api
+    behavior: merge
+    literals:
+      - REDIS_HOST=redis
+      - S3_ENDPOINT=http://minio:9000
+      - S3_BUCKET=fluxo-caixa-exportacoes
+      - APP_ARMAZENAMENTO_USUARIO=minio
+      - APP_ARMAZENAMENTO_CRIARBUCKET=true
+      - IDP_EMISSOR=https://localhost:9443/realms/fluxo-caixa
+      - APP_SEGURANCA_JWKSURI=https://keycloak:9443/realms/fluxo-caixa/protocol/openid-connect/certs
+  - name: producer-outbox-relay
+    behavior: merge
+    literals:
+      - OUTBOX_TYPE=CDC
+      - OUTBOX_RELAY_DB_URL=jdbc:postgresql://postgres:5432/fluxo_caixa
+      - RABBITMQ_HOST=rabbitmq
+  - name: consumer-consolidation-data
+    behavior: merge
+    literals:
+      - RABBITMQ_HOST=rabbitmq
+patches:
+  # Cabe em uma máquina de 4 GB: menos reserva, sem pod extra na atualização e réplicas fixas,
+  # porque o kind não traz o servidor de métricas que o HPA usa. O relay fica com duas.
+  - target: { kind: Deployment }
+    patch: |
+      - op: replace
+        path: /spec/strategy/rollingUpdate
+        value: { maxUnavailable: 1, maxSurge: 0 }
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: { requests: { cpu: 25m, memory: 128Mi }, limits: { memory: 512Mi } }
+  - target: { kind: Deployment, name: producer-outbox-relay }
+    patch: |
+      - { op: add, path: /spec/replicas, value: 2 }
+  - target: { kind: HorizontalPodAutoscaler }
+    patch: |
+      $patch: delete
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata: { name: todos }
+  - target: { kind: Service, name: core-api }
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          traefik.ingress.kubernetes.io/service.serversscheme: https
+          traefik.ingress.kubernetes.io/service.serverstransport: core-api@file
+  - target: { kind: Service, name: reports-api }
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          traefik.ingress.kubernetes.io/service.serversscheme: https
+          traefik.ingress.kubernetes.io/service.serverstransport: reports-api@file
+  - target: { kind: Service, name: frontend }
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          traefik.ingress.kubernetes.io/service.serversscheme: https
+          traefik.ingress.kubernetes.io/service.serverstransport: frontend@file
+  - target: { kind: Ingress, name: fluxo-caixa }
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value: { traefik.ingress.kubernetes.io/router.middlewares: limite@file }
+      - { op: add, path: /spec/ingressClassName, value: traefik }
+      - { op: add, path: /spec/tls, value: [{ hosts: [localhost], secretName: borda-tls }] }
+      - { op: replace, path: /spec/rules/0/host, value: localhost }

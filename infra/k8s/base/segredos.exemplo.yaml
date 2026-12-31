@@ -1,0 +1,33 @@
+# Modelo: fica fora do kustomization. Não preencha este arquivo no Git; em produção, use um cofre
+# (External Secrets, instalado por infra/jwe). No cluster local, infra/scripts/k8s-local.sh cria os Secrets.
+apiVersion: v1
+kind: Secret
+metadata: { name: core-api, namespace: fluxo-caixa }
+stringData:
+  CORE_API_DB_PASSWORD: ""
+  CORE_MIGRACAO_PASSWORD: ""
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: producer-outbox-relay, namespace: fluxo-caixa }
+stringData:
+  OUTBOX_RELAY_DB_PASSWORD: ""
+  OUTBOX_CDC_DB_PASSWORD: "" # só em OUTBOX_TYPE=CDC
+  OUTBOX_RELAY_RABBITMQ_PASSWORD: ""
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: consumer-consolidation-data, namespace: fluxo-caixa }
+stringData:
+  CONSOLIDATION_MONGO_URI: "" # inclui usuário e senha
+  CONSOLIDATION_RABBITMQ_PASSWORD: ""
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: reports-api, namespace: fluxo-caixa }
+stringData:
+  REPORTS_MONGO_URI: "" # inclui usuário e senha
+  REDIS_PASSWORD: ""
+# Também são necessários:
+# - Secrets TLS core-api-tls, reports-api-tls e frontend-tls (tls.crt e tls.key), criados pelo cert-manager;
+# - ConfigMap idp-ca, com a CA do provedor de identidade em ca.crt.

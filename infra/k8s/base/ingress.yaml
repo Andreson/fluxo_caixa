@@ -1,0 +1,20 @@
+# Únicas entradas do sistema. O consolidador, o relay e as portas de gestão não entram aqui.
+# Classe, certificado e limite de requisições dependem do controlador e ficam em cada overlay.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: fluxo-caixa
+spec:
+  rules:
+    - host: fluxo-caixa.example.com
+      http:
+        paths:
+          - path: /api/core
+            pathType: Prefix
+            backend: { service: { name: core-api, port: { name: https } } }
+          - path: /api/reports
+            pathType: Prefix
+            backend: { service: { name: reports-api, port: { name: https } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: frontend, port: { name: https } } }

@@ -1,0 +1,6 @@
+# Aplicado por infra/scripts/k8s-local.sh, que também cria os Secrets a partir de infra/.env.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - traefik.yaml
+  - app

@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: fluxo-caixa
+labels:
+  - pairs: { app.kubernetes.io/part-of: fluxo-caixa }
+resources:
+  - namespace.yaml
+  - rede.yaml
+  - core-api.yaml
+  - producer-outbox-relay.yaml
+  - consumer-consolidation-data.yaml
+  - reports-api.yaml
+  - frontend.yaml
+  - ingress.yaml
+patches:
+  - path: comum.yaml
+    target: { kind: Deployment }
+# O nome gerado muda com o conteúdo, e isso reinicia os pods quando a configuração muda.
+# Endereços: cada overlay informa os seus.
+configMapGenerator:
+  - name: core-api
+    literals:
+      - TLS_CERTIFICADO=file:/etc/tls/tls.crt
+      - TLS_CHAVE=file:/etc/tls/tls.key
+      - TLS_CA=file:/etc/idp/ca.crt
+  - name: reports-api
+    literals:
+      - TLS_CERTIFICADO=file:/etc/tls/tls.crt
+      - TLS_CHAVE=file:/etc/tls/tls.key
+      - TLS_CA=file:/etc/idp/ca.crt
+  - name: producer-outbox-relay
+    literals:
+      - OUTBOX_TYPE=SCHEDULE
+  - name: consumer-consolidation-data
+    literals: []

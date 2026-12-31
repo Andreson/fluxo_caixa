@@ -267,9 +267,9 @@
 
 - [x] T111 [P] Criar as imagens dos serviços e do frontend, com Java 21 e usuário não root, em backend/Dockerfile e frontend/Dockerfile
 - [x] T112 Adicionar os quatro serviços e o frontend ao ambiente em infra/docker-compose.yml
-- [ ] T113 Criar os manifestos dos workloads (Deployment, Service, ConfigMap, Secret de exemplo, probes, HPA e PDB) em infra/k8s/base/
-- [ ] T114 Criar o Ingress com TLS, limite de requisições e somente frontend e APIs expostos em infra/k8s/base/ingress.yaml
-- [ ] T115 Criar a variação para cluster local em infra/k8s/overlays/local/kustomization.yaml
+- [x] T113 Criar os manifestos dos workloads (Deployment, Service, ConfigMap, Secret de exemplo, probes, HPA e PDB) em infra/k8s/base/
+- [x] T114 Criar o Ingress com TLS, limite de requisições e somente frontend e APIs expostos em infra/k8s/base/ingress.yaml
+- [x] T115 Criar a variação para cluster local em infra/k8s/overlays/local/kustomization.yaml
 - [ ] T116 Criar o teste de falha: 30 min sem leitura, retorno e diferença de R$ 0,00 em até 15 min (SC-001 e SC-002), em infra/scripts/teste-isolamento.sh
 - [ ] T117 [P] Criar o teste de carga dos relatórios (50 consultas/s, 10 min, valores conferidos) em infra/k6/load-test-reports.js
 - [ ] T118 [P] Criar o teste de carga do registro, medindo o bloqueio por empresa, em infra/k6/load-test-transactions.js

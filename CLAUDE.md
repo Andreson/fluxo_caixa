@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
 
-- **Pronto:** ambiente local (`infra/`) e os quatro serviços Java, exceto JWE; imagens de todos no perfil `apps` do Compose.
+- **Pronto:** ambiente local (`infra/`) e os quatro serviços Java, exceto JWE; imagens de todos no perfil `apps` do Compose e manifestos em `infra/k8s/`.
 - **Pronto no `frontend/`:** todas as telas do MVP.
-- **Em andamento:** fase final (Kubernetes, testes de carga e falha, README).
+- **Em andamento:** fase final (testes de carga e falha, operação, README).
 
 - `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.
 - `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.
@@ -23,7 +23,7 @@ Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de 
 
 ## Estrutura do repositório
 
-- `infra/`: `docker-compose.yml`, `k8s/`, `k6/`, configuração de mensageria
+- `infra/`: `docker-compose.yml`, `k8s/` (Kustomize; ver `infra/k8s/README.md`), `k6/`, configuração de mensageria
 - `backend/`: projeto Maven multi-módulo com os quatro workloads Java
 - `frontend/`: interface web em React + TypeScript + Vite
 - `docs/postman/`: coleção para testes manuais das duas APIs
@@ -39,6 +39,10 @@ OUTBOX_TYPE=CDC infra/scripts/run-backend.sh              # outbox por CDC; o pa
 # Sistema inteiro em contêineres, no lugar de run-backend.sh e do Vite (usa as mesmas portas); abre em https://localhost:5173
 docker compose -f infra/docker-compose.yml --profile apps up -d --build --wait
 docker compose -f infra/docker-compose.yml --profile apps rm -sf core-api producer-outbox-relay consumer-consolidation-data reports-api frontend
+
+# O mesmo em um cluster kind; também usa a porta 5173. "remover" apaga só o cluster
+infra/scripts/k8s-local.sh
+python3 infra/scripts/test_k8s.py          # ao mudar infra/k8s
 
 mvn -f backend/pom.xml test                # unitários (*Test.java)
 mvn -f backend/pom.xml verify              # inclui integração (*IT.java, Testcontainers) e cobertura

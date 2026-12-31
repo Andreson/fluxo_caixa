@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fluxo-caixa
+  labels:
+    # O cluster recusa pods com root, privilégios ou volumes do nó.
+    pod-security.kubernetes.io/enforce: restricted

@@ -1,0 +1,26 @@
+# Aplicado a todos os Deployments.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todos
+spec:
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          lifecycle:
+            # Tempo para o balanceador parar de enviar requisições antes do encerramento.
+            preStop: { sleep: { seconds: 5 } }

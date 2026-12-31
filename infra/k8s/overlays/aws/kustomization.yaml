@@ -1,0 +1,84 @@
+# Modelo para o EKS: troque os valores com SUBSTITUIR antes de aplicar. Ainda não foi testado em uma conta AWS.
+# Certificados, CA interna e External Secrets vêm de infra/jwe.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: fluxo-caixa
+resources:
+  - ../../base
+images:
+  - { name: fluxo-caixa/core-api, newName: SUBSTITUIR.dkr.ecr.sa-east-1.amazonaws.com/fluxo-caixa/core-api, newTag: SUBSTITUIR }
+  - { name: fluxo-caixa/reports-api, newName: SUBSTITUIR.dkr.ecr.sa-east-1.amazonaws.com/fluxo-caixa/reports-api, newTag: SUBSTITUIR }
+  - { name: fluxo-caixa/producer-outbox-relay, newName: SUBSTITUIR.dkr.ecr.sa-east-1.amazonaws.com/fluxo-caixa/producer-outbox-relay, newTag: SUBSTITUIR }
+  - { name: fluxo-caixa/consumer-consolidation-data, newName: SUBSTITUIR.dkr.ecr.sa-east-1.amazonaws.com/fluxo-caixa/consumer-consolidation-data, newTag: SUBSTITUIR }
+  - { name: fluxo-caixa/frontend, newName: SUBSTITUIR.dkr.ecr.sa-east-1.amazonaws.com/fluxo-caixa/frontend, newTag: SUBSTITUIR }
+configMapGenerator:
+  - name: core-api
+    behavior: merge
+    literals:
+      - CORE_API_DB_URL=jdbc:postgresql://SUBSTITUIR:5432/fluxo_caixa?sslmode=require
+      - IDP_EMISSOR=https://SUBSTITUIR
+  - name: reports-api
+    behavior: merge
+    literals:
+      - REDIS_HOST=SUBSTITUIR
+      - SPRING_DATA_REDIS_SSL_ENABLED=true
+      - S3_BUCKET=SUBSTITUIR
+      - IDP_EMISSOR=https://SUBSTITUIR
+  - name: producer-outbox-relay
+    behavior: merge
+    literals:
+      - OUTBOX_RELAY_DB_URL=jdbc:postgresql://SUBSTITUIR:5432/fluxo_caixa?sslmode=require
+      - RABBITMQ_HOST=SUBSTITUIR
+      - SPRING_RABBITMQ_PORT=5671
+      - SPRING_RABBITMQ_SSL_ENABLED=true
+  - name: consumer-consolidation-data
+    behavior: merge
+    literals:
+      - RABBITMQ_HOST=SUBSTITUIR
+      - SPRING_RABBITMQ_PORT=5671
+      - SPRING_RABBITMQ_SSL_ENABLED=true
+patches:
+  # Acesso ao bucket sem chave fixa.
+  - target: { kind: ServiceAccount, name: reports-api }
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value: { eks.amazonaws.com/role-arn: SUBSTITUIR }
+  # As quatro primeiras anotações são a saída anotacoes_ingress de infra/jwe.
+  # O limite de requisições é uma regra por endereço de origem na ACL do WAF.
+  - target: { kind: Ingress, name: fluxo-caixa }
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          alb.ingress.kubernetes.io/certificate-arn: SUBSTITUIR
+          alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+          alb.ingress.kubernetes.io/backend-protocol: HTTPS
+          alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+          alb.ingress.kubernetes.io/wafv2-acl-arn: SUBSTITUIR
+          alb.ingress.kubernetes.io/scheme: internet-facing
+          alb.ingress.kubernetes.io/target-type: ip
+      - { op: add, path: /spec/ingressClassName, value: alb }
+      - { op: replace, path: /spec/rules/0/host, value: substituir.example.com }
+  - target: { kind: Service, name: core-api }
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          alb.ingress.kubernetes.io/healthcheck-protocol: HTTP
+          alb.ingress.kubernetes.io/healthcheck-port: "9081"
+          alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
+  - target: { kind: Service, name: reports-api }
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          alb.ingress.kubernetes.io/healthcheck-protocol: HTTP
+          alb.ingress.kubernetes.io/healthcheck-port: "9084"
+          alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
+  # O ALB consulta a saúde das APIs na porta de gestão; restrinja a origem às sub-redes dele.
+  - target: { kind: NetworkPolicy, name: metricas }
+    patch: |
+      - op: add
+        path: /spec/ingress/0/from/-
+        value: { ipBlock: { cidr: 10.0.0.0/16 } }
