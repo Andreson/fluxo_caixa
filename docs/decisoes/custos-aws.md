@@ -37,6 +37,7 @@ Preços sob demanda da lista pública da AWS, consultados em 2026-12-31, com 730
 
 - **EKS, 3 nós pequenos:** as réplicas mínimas reservam 1,7 vCPU e 4,6 GB. Três nós (6 vCPU, 24 GB) ficam em zonas distintas e suportam a perda de um. O máximo do HPA não cabe neles: é preciso um escalador de nós, e o custo sobe durante os picos.
 - **RDS Multi-AZ:** é a fonte da verdade, e perder um lançamento confirmado não é aceitável. A classe `t4g` tem CPU limitada por créditos; mude para `m7g` se o saldo de créditos cair de forma contínua.
+- **RabbitMQ na homologação:** o `mq.t3.micro` da tabela saiu de suporte em outubro de 2026 e não roda o RabbitMQ 4. `infra/ecs/dados` usa `mq.m7g.medium`, que soma cerca de US$ 127 por mês à homologação.
 - **RabbitMQ com um nó:** se ele parar, os eventos esperam no outbox e o registro continua; só o relatório atrasa. O cluster de três nós custa mais US$ 318 por mês e passa a valer quando esse atraso não for aceitável.
 - **DocumentDB com duas instâncias:** a segunda assume se a primeira falhar.
 
@@ -63,7 +64,7 @@ O Fargate troca o cluster e os nós por cobrança por tarefa. Bancos, RabbitMQ, 
 | Partida do Java | Pode usar CPU livre do nó | Limitada à CPU da tarefa; com 0,25 vCPU, tende a ser mais lenta |
 | Escala do relay por pendentes | KEDA | Métrica própria no CloudWatch |
 | Portabilidade | Mesmos manifestos no `kind` e em outras nuvens | Só na AWS |
-| Situação no projeto | Manifestos prontos e testados no `kind` | A fazer: definições de tarefa e entrega dos certificados TLS, hoje feita pelo cert-manager |
+| Situação no projeto | Manifestos prontos e testados no `kind` | Terraform, manifestos e script prontos em `infra/ecs`; não testados em uma conta AWS |
 
 **Recomendação:** manter o EKS nesta entrega, porque o PRD pede Kubernetes e os manifestos estão prontos. Para uma produção real só com este sistema e sem equipe de Kubernetes, o Fargate é a melhor escolha inicial. As imagens são as mesmas, então a troca não exige mudar o código Java.
 

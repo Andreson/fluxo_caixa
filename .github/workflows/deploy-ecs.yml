@@ -1,0 +1,89 @@
+# Implanta as aplicações no ECS Fargate (infra/ecs). Só roda pelo botão "Run workflow".
+# Entra na AWS por OIDC, com credencial temporária: não há chave da AWS no GitHub.
+# As senhas das aplicações ficam no Secrets Manager e não passam por aqui.
+name: Deploy AWS ECS
+run-name: ECS ${{ inputs.app }} ${{ inputs.versao || '(última da main)' }}
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Aplicação
+        type: choice
+        default: todas
+        options: [todas, core-api, producer-outbox-relay, consumer-consolidation-data, reports-api, frontend]
+      versao:
+        description: Commit da main a implantar (vazio = último)
+        required: false
+permissions: {}
+concurrency: { group: deploy-ecs, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    # ARM, como as tarefas do Fargate.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    # A role da AWS só aceita este ambiente. Restrinja-o à main e exija aprovação.
+    environment: aws
+    permissions: { contents: read, id-token: write }
+    env:
+      APP: ${{ inputs.app }}
+      VERSAO: ${{ inputs.versao }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Escolher a versão
+        run: |
+          [[ -z "$VERSAO" || "$VERSAO" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::Versão inválida"; exit 1; }
+          commit="$(git rev-parse --verify "${VERSAO:-origin/main}^{commit}")"
+          git merge-base --is-ancestor "$commit" origin/main || { echo "::error::O commit não está na main"; exit 1; }
+          git checkout --detach "$commit"
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+          if [ "$APP" = todas ]; then APP="core-api producer-outbox-relay consumer-consolidation-data reports-api frontend"; fi
+          echo "APPS=$APP" >> "$GITHUB_ENV"
+      - name: Ler a configuração
+        env:
+          ECS_SAIDAS: ${{ secrets.ECS_SAIDAS }}
+          ECS_AMBIENTE: ${{ secrets.ECS_AMBIENTE }}
+          AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+        run: |
+          for nome in ECS_SAIDAS ECS_AMBIENTE AWS_ROLE_ARN; do
+            [ -n "${!nome}" ] || { echo "::error::Falta o segredo $nome no ambiente aws (infra/ecs/GITHUB.md)"; exit 1; }
+          done
+          printf '%s' "$ECS_SAIDAS" > infra/ecs/saidas.json
+          printf '%s\n' "$ECS_AMBIENTE" > infra/ecs/ambiente.env
+          echo "REGIAO=$(jq -er .REGIAO infra/ecs/saidas.json)" >> "$GITHUB_ENV"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.REGIAO }}
+          role-duration-seconds: 7200
+          mask-aws-account-id: true
+      - name: Copiar para o ECR as imagens já testadas
+        run: |
+          origem="ghcr.io/${GITHUB_REPOSITORY,,}"
+          # O CI só publica no GHCR o que passou em todos os testes.
+          for app in $APPS; do
+            docker manifest inspect "$origem/$app:$COMMIT" > /dev/null ||
+              { echo "::error::$app: o CI ainda não aprovou o commit $COMMIT"; exit 1; }
+          done
+          registro="$(jq -er '.apps["core-api"].REPOSITORIO | split("/")[0]' infra/ecs/saidas.json)"
+          aws ecr get-login-password --region "$REGIAO" | docker login --username AWS --password-stdin "$registro"
+          for app in $APPS; do
+            [ "$app" != frontend ] || continue # leva o endereço do login e é construído a seguir
+            destino="$(jq -er --arg app "$app" '.apps[$app].REPOSITORIO' infra/ecs/saidas.json)"
+            # A etiqueta do ECR não pode ser regravada.
+            if docker manifest inspect "$destino:$COMMIT" > /dev/null 2>&1; then continue; fi
+            docker pull -q "$origem/$app:$COMMIT"
+            docker tag "$origem/$app:$COMMIT" "$destino:$COMMIT"
+            docker push -q "$destino:$COMMIT"
+          done
+      - name: Construir o frontend e conferir as demais
+        run: |
+          # shellcheck disable=SC2086 # uma palavra por aplicação
+          python3 infra/scripts/ecs.py imagens --versao "$COMMIT" $APPS
+      - name: Implantar e esperar; se falhar, o ECS volta à versão anterior
+        run: |
+          # shellcheck disable=SC2086 # uma palavra por aplicação
+          python3 infra/scripts/ecs.py deploy --versao "$COMMIT" $APPS
+          echo "Implantado no ECS: \`$APPS\`, versão \`$COMMIT\`" >> "$GITHUB_STEP_SUMMARY"

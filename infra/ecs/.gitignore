@@ -1,0 +1,11 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+ambiente.env
+saidas.json
+plataforma.json
+saidas-dados.json
+# CAs públicas da AWS, não são segredo.
+!ca/*.pem

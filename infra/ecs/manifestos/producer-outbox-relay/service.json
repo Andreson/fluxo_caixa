@@ -1,0 +1,29 @@
+{
+  "cluster": "${CLUSTER}",
+  "serviceName": "producer-outbox-relay",
+  "taskDefinition": "${TASK_DEFINITION_ARN}",
+  "launchType": "FARGATE",
+  "platformVersion": "LATEST",
+  "desiredCount": 2,
+  "deploymentConfiguration": {
+    "minimumHealthyPercent": 100,
+    "maximumPercent": 200,
+    "deploymentCircuitBreaker": {
+      "enable": true,
+      "rollback": true
+    }
+  },
+  "availabilityZoneRebalancing": "ENABLED",
+  "networkConfiguration": {
+    "awsvpcConfiguration": {
+      "subnets": [
+        "${SUBNET_A}",
+        "${SUBNET_B}"
+      ],
+      "securityGroups": [
+        "${SECURITY_GROUP}"
+      ],
+      "assignPublicIp": "DISABLED"
+    }
+  }
+}

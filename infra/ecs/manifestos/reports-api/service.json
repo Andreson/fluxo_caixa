@@ -1,0 +1,37 @@
+{
+  "cluster": "${CLUSTER}",
+  "serviceName": "reports-api",
+  "taskDefinition": "${TASK_DEFINITION_ARN}",
+  "launchType": "FARGATE",
+  "platformVersion": "LATEST",
+  "desiredCount": 2,
+  "deploymentConfiguration": {
+    "minimumHealthyPercent": 100,
+    "maximumPercent": 200,
+    "deploymentCircuitBreaker": {
+      "enable": true,
+      "rollback": true
+    }
+  },
+  "availabilityZoneRebalancing": "ENABLED",
+  "networkConfiguration": {
+    "awsvpcConfiguration": {
+      "subnets": [
+        "${SUBNET_A}",
+        "${SUBNET_B}"
+      ],
+      "securityGroups": [
+        "${SECURITY_GROUP}"
+      ],
+      "assignPublicIp": "DISABLED"
+    }
+  },
+  "loadBalancers": [
+    {
+      "targetGroupArn": "${TARGET_GROUP_ARN}",
+      "containerName": "app",
+      "containerPort": 8444
+    }
+  ],
+  "healthCheckGracePeriodSeconds": 240
+}

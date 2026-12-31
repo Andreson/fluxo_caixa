@@ -1,0 +1,128 @@
+{
+  "family": "${PREFIXO}-frontend",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "${EXECUTION_ROLE_ARN}",
+  "volumes": [
+    {
+      "name": "tmp"
+    },
+    {
+      "name": "certs"
+    }
+  ],
+  "containerDefinitions": [
+    {
+      "name": "preparar",
+      "image": "${IMAGEM}",
+      "essential": false,
+      "user": "0",
+      "readonlyRootFilesystem": true,
+      "entryPoint": [
+        "sh",
+        "-c"
+      ],
+      "command": [
+        "set -eu; chmod 1777 /preparar/tmp; umask 077; printf '%s\\n' \"$TLS_CERTIFICADO\" > /preparar/certs/servidor.crt; printf '%s\\n' \"$TLS_CHAVE\" > /preparar/certs/servidor.key; chown -R 101:101 /preparar/certs"
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "tmp",
+          "containerPath": "/preparar/tmp"
+        },
+        {
+          "sourceVolume": "certs",
+          "containerPath": "/preparar/certs"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "preparar"
+        }
+      },
+      "secrets": [
+        {
+          "name": "TLS_CERTIFICADO",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CERTIFICADO::"
+        },
+        {
+          "name": "TLS_CHAVE",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CHAVE::"
+        }
+      ]
+    },
+    {
+      "name": "app",
+      "image": "${IMAGEM}",
+      "essential": true,
+      "memory": 512,
+      "readonlyRootFilesystem": true,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        }
+      },
+      "dependsOn": [
+        {
+          "containerName": "preparar",
+          "condition": "SUCCESS"
+        }
+      ],
+      "portMappings": [
+        {
+          "containerPort": 8443,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [],
+      "mountPoints": [
+        {
+          "sourceVolume": "tmp",
+          "containerPath": "/tmp"
+        },
+        {
+          "sourceVolume": "certs",
+          "containerPath": "/certs",
+          "readOnly": true
+        }
+      ],
+      "stopTimeout": 45,
+      "healthCheck": {
+        "command": [
+          "CMD",
+          "wget",
+          "-q",
+          "--no-check-certificate",
+          "-O",
+          "/dev/null",
+          "https://127.0.0.1:8443/"
+        ],
+        "interval": 10,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 30
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "app"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+regiao          = "sa-east-1"
+zona_route53    = "suaempresa.com.br"
+dominio         = "app.suaempresa.com.br"
+certificado_arn = "arn:aws:acm:sa-east-1:000000000000:certificate/SUBSTITUIR"
+
+# Homologação, com custo menor:
+# nat_por_zona      = false
+# protecao_exclusao = false

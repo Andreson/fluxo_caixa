@@ -1,0 +1,142 @@
+{
+  "family": "${PREFIXO}-core-api",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "${EXECUTION_ROLE_ARN}",
+  "volumes": [
+    {
+      "name": "tmp"
+    }
+  ],
+  "containerDefinitions": [
+    {
+      "name": "preparar",
+      "image": "${IMAGEM}",
+      "essential": false,
+      "user": "0",
+      "readonlyRootFilesystem": true,
+      "entryPoint": [
+        "sh",
+        "-c"
+      ],
+      "command": [
+        "chmod 1777 /preparar/tmp"
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "tmp",
+          "containerPath": "/preparar/tmp"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "preparar"
+        }
+      }
+    },
+    {
+      "name": "app",
+      "image": "${IMAGEM}",
+      "essential": true,
+      "memory": 1024,
+      "readonlyRootFilesystem": true,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        }
+      },
+      "dependsOn": [
+        {
+          "containerName": "preparar",
+          "condition": "SUCCESS"
+        }
+      ],
+      "portMappings": [
+        {
+          "containerPort": 8443,
+          "protocol": "tcp"
+        },
+        {
+          "containerPort": 9081,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "CORE_API_DB_URL",
+          "value": "jdbc:postgresql://${POSTGRES_HOST}:5432/fluxo_caixa?sslmode=require"
+        },
+        {
+          "name": "TLS_CA",
+          "value": "file:/etc/ssl/certs/ca-certificates.crt"
+        },
+        {
+          "name": "IDP_EMISSOR",
+          "value": "${IDP_EMISSOR}"
+        },
+        {
+          "name": "APP_SEGURANCA_JWKSURI",
+          "value": "${IDP_JWKS_URI}"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "CORE_API_DB_PASSWORD",
+          "valueFrom": "${SEGREDO_ARN}:CORE_API_DB_PASSWORD::"
+        },
+        {
+          "name": "CORE_MIGRACAO_PASSWORD",
+          "valueFrom": "${SEGREDO_ARN}:CORE_MIGRACAO_PASSWORD::"
+        },
+        {
+          "name": "TLS_CERTIFICADO",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CERTIFICADO::"
+        },
+        {
+          "name": "TLS_CHAVE",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CHAVE::"
+        }
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "tmp",
+          "containerPath": "/tmp"
+        }
+      ],
+      "stopTimeout": 45,
+      "healthCheck": {
+        "command": [
+          "CMD",
+          "bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/9081 && printf 'GET /actuator/health/liveness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && read -r linha <&3 && [[ $linha == *' 200'* ]]"
+        ],
+        "interval": 10,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 240
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "app"
+        }
+      }
+    }
+  ]
+}

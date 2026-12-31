@@ -1,0 +1,11 @@
+{
+  "minimo": 2,
+  "maximo": 10,
+  "politicas": [
+    {
+      "nome": "cpu",
+      "metrica": "ECSServiceAverageCPUUtilization",
+      "meta": 65
+    }
+  ]
+}

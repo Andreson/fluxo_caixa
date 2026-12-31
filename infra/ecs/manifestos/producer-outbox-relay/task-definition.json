@@ -1,0 +1,138 @@
+{
+  "family": "${PREFIXO}-producer-outbox-relay",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "cpu": "256",
+  "memory": "1024",
+  "executionRoleArn": "${EXECUTION_ROLE_ARN}",
+  "volumes": [
+    {
+      "name": "tmp"
+    }
+  ],
+  "containerDefinitions": [
+    {
+      "name": "preparar",
+      "image": "${IMAGEM}",
+      "essential": false,
+      "user": "0",
+      "readonlyRootFilesystem": true,
+      "entryPoint": [
+        "sh",
+        "-c"
+      ],
+      "command": [
+        "chmod 1777 /preparar/tmp"
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "tmp",
+          "containerPath": "/preparar/tmp"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "preparar"
+        }
+      }
+    },
+    {
+      "name": "app",
+      "image": "${IMAGEM}",
+      "essential": true,
+      "memory": 1024,
+      "readonlyRootFilesystem": true,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        }
+      },
+      "dependsOn": [
+        {
+          "containerName": "preparar",
+          "condition": "SUCCESS"
+        }
+      ],
+      "portMappings": [
+        {
+          "containerPort": 9082,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "OUTBOX_TYPE",
+          "value": "${OUTBOX_TYPE}"
+        },
+        {
+          "name": "OUTBOX_RELAY_DB_URL",
+          "value": "jdbc:postgresql://${POSTGRES_HOST}:5432/fluxo_caixa?sslmode=require"
+        },
+        {
+          "name": "RABBITMQ_HOST",
+          "value": "${RABBITMQ_HOST}"
+        },
+        {
+          "name": "SPRING_RABBITMQ_PORT",
+          "value": "5671"
+        },
+        {
+          "name": "SPRING_RABBITMQ_SSL_ENABLED",
+          "value": "true"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "OUTBOX_RELAY_DB_PASSWORD",
+          "valueFrom": "${SEGREDO_ARN}:OUTBOX_RELAY_DB_PASSWORD::"
+        },
+        {
+          "name": "OUTBOX_CDC_DB_PASSWORD",
+          "valueFrom": "${SEGREDO_ARN}:OUTBOX_CDC_DB_PASSWORD::"
+        },
+        {
+          "name": "OUTBOX_RELAY_RABBITMQ_PASSWORD",
+          "valueFrom": "${SEGREDO_ARN}:OUTBOX_RELAY_RABBITMQ_PASSWORD::"
+        }
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "tmp",
+          "containerPath": "/tmp"
+        }
+      ],
+      "stopTimeout": 45,
+      "healthCheck": {
+        "command": [
+          "CMD",
+          "bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/9082 && printf 'GET /actuator/health/liveness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && read -r linha <&3 && [[ $linha == *' 200'* ]]"
+        ],
+        "interval": 10,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 240
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "app"
+        }
+      }
+    }
+  ]
+}
