@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 import static org.springframework.data.mongodb.core.query.Query.query;
 
-import br.com.fluxocaixa.consolidation.application.ConsolidarLancamento;
-import br.com.fluxocaixa.consolidation.application.ProcessarHeartbeat;
+import br.com.fluxocaixa.consolidation.application.usecases.ConsolidarLancamento;
+import br.com.fluxocaixa.consolidation.application.usecases.ProcessarHeartbeat;
 import br.com.fluxocaixa.events.ConsolidationHeartbeat;
 import br.com.fluxocaixa.events.TransactionEvent;
 import java.math.BigDecimal;

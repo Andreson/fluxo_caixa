@@ -1,7 +1,7 @@
 package br.com.fluxocaixa.core.infrastructure.outbox;
 
-import br.com.fluxocaixa.core.infrastructure.persistence.LancamentoEntity;
-import br.com.fluxocaixa.core.infrastructure.web.Rastreamento;
+import br.com.fluxocaixa.core.infrastructure.persistence.entities.LancamentoEntity;
+import br.com.fluxocaixa.core.infrastructure.web.model.Rastreamento;
 import br.com.fluxocaixa.events.TransactionEvent;
 import java.time.ZoneId;
 import java.util.UUID;

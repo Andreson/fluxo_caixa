@@ -2,8 +2,8 @@ package br.com.fluxocaixa.relay;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.com.fluxocaixa.relay.application.PublicarHeartbeat;
-import br.com.fluxocaixa.relay.application.PublicarOutbox;
+import br.com.fluxocaixa.relay.application.usecases.PublicarHeartbeat;
+import br.com.fluxocaixa.relay.application.usecases.PublicarOutbox;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;

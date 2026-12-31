@@ -3,6 +3,7 @@ package br.com.fluxocaixa.consolidation.infrastructure.messaging;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.fluxocaixa.consolidation.infrastructure.messaging.exceptions.MensagemInvalidaException;
 import br.com.fluxocaixa.events.ConsolidationHeartbeat;
 import br.com.fluxocaixa.events.TransactionEvent;
 import java.nio.charset.StandardCharsets;

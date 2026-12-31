@@ -1,8 +1,8 @@
 package br.com.fluxocaixa.relay.infrastructure.schedule;
 
-import br.com.fluxocaixa.relay.application.EstrategiaOutbox;
-import br.com.fluxocaixa.relay.application.PublicarOutbox;
-import br.com.fluxocaixa.relay.application.TipoOutbox;
+import br.com.fluxocaixa.relay.application.dto.TipoOutbox;
+import br.com.fluxocaixa.relay.application.usecases.EstrategiaOutbox;
+import br.com.fluxocaixa.relay.application.usecases.PublicarOutbox;
 import java.time.Duration;
 import java.util.concurrent.ScheduledFuture;
 import org.slf4j.Logger;

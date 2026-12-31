@@ -3,9 +3,9 @@ package br.com.fluxocaixa.relay;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import br.com.fluxocaixa.relay.application.TipoOutbox;
-import br.com.fluxocaixa.relay.infrastructure.cdc.CdcProperties;
+import br.com.fluxocaixa.relay.application.dto.TipoOutbox;
 import br.com.fluxocaixa.relay.infrastructure.cdc.OutboxCdc;
+import br.com.fluxocaixa.relay.infrastructure.cdc.model.CdcProperties;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.sql.Connection;
 import java.sql.DriverManager;

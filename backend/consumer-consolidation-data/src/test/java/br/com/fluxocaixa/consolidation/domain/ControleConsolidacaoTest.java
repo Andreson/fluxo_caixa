@@ -2,7 +2,8 @@ package br.com.fluxocaixa.consolidation.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.com.fluxocaixa.consolidation.domain.ControleConsolidacao.Heartbeat;
+import br.com.fluxocaixa.consolidation.domain.model.ControleConsolidacao;
+import br.com.fluxocaixa.consolidation.domain.model.ControleConsolidacao.Heartbeat;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 

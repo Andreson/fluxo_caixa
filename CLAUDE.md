@@ -13,7 +13,8 @@ Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de 
 - `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.
 - `specs/001-fluxo-caixa-diario/spec.md`: spec única do MVP (requisitos `FR-xxx`). Na mesma pasta: `plan.md`, `research.md` (decisões D1 a D12), `data-model.md`, `contracts/` e `quickstart.md`. Tarefas em `tasks.md`; continuar com `/speckit-implement`.
 - `specs/002-outbox-cdc-schedule/`: modos de leitura do outbox (`OUTBOX_TYPE`), com decisões C1 a C11 em `research.md` e a troca de modo em `quickstart.md`. Resultados e recomendações de uso: `docs/decisoes/outbox-cdc.md`.
-- `.claude/hooks/guardas.py`: hooks que bloqueiam violações da constituição e cobram testes e `swagger.yaml` ao encerrar. Se uma regra mudar, ajuste-o e rode `python3 .claude/hooks/test_guardas.py`; não contorne o bloqueio.
+- `specs/003-subpacotes-por-papel/`: regra de subpacotes por papel da classe (tabela em Arquitetura).
+- `.claude/hooks/guardas.py`: hooks que bloqueiam violações da constituição e classes no subpacote errado, e cobram testes e `swagger.yaml` ao encerrar. Se uma regra mudar, ajuste-o e rode `python3 .claude/hooks/test_guardas.py`; não contorne o bloqueio.
 - `docs/diagrams/data/`: C1, C2 e modelos de dados (`dados-*-mvp` e `dados-*-final`) em PlantUML. Implementar o `mvp`; o `final` é evolução. Regenerar os SVG com `plantuml -tsvg docs/diagrams/data/*.puml`.
 - `propmt_build_PRD.md`: prompt que originou o PRD. **Está desatualizado e contradiz o PRD**: descreve CQRS em um único PostgreSQL (`read_schema`). Vale o PRD: MongoDB no read side.
 - `harness_sdd_migra_o_cqrs_postgresql_mongodb.md`: origem da separação PostgreSQL/MongoDB. O modelo de dados dele é maior que o MVP; vale o recorte do PRD §5.
@@ -82,6 +83,20 @@ Há **um único caminho** do PostgreSQL ao MongoDB: outbox + RabbitMQ. Não há 
 - **Atualidade:** sequência contígua por empresa mais heartbeat do relay; é assim que a `reports-api` detecta eventos faltantes (research D1).
 - **Ordem não garantida:** a consolidação precisa ser comutativa, inclusive quando o estorno chega antes do original.
 - **Nomes:** tabelas, collections e valores em português (`ENTRADA`/`SAIDA`, `LIQUIDADO`/`ESTORNADO`); rotas REST e eventos em inglês. O "comerciante" da spec é a tabela `empresa`.
+
+**Subpacotes por papel (obrigatório, verificado pelo hook):** nunca misturar classes de dados com classes de lógica no mesmo pacote.
+
+| Pacote | Dados (DTO, VO, `record`, `enum`, entidade) | Lógica |
+| :--- | :--- | :--- |
+| `api` | `dto` | `controllers`; erros e utilitários em `support` |
+| `application` | `dto` | `usecases` |
+| `domain` | `model` (inclui `record` com regra própria) | `services` |
+| `infrastructure/persistence` e `infrastructure/mongo` | `entities` | `repositories`; conexão, índices e transações em `config` |
+| demais de `infrastructure` | `<pacote>/model` | o próprio pacote técnico |
+
+- Exceções ficam em `exceptions`, dentro do pacote de origem.
+- `record` ou `enum` dentro de classe de lógica só se for `private`.
+- Deixar `public` apenas o que outro subpacote usa. A cobertura mínima do JaCoCo segue os pacotes `domain.*` e `application.*`.
 
 Pontos que atravessam os módulos:
 

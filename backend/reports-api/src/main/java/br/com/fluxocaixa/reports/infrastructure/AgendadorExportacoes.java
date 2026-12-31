@@ -1,6 +1,6 @@
 package br.com.fluxocaixa.reports.infrastructure;
 
-import br.com.fluxocaixa.reports.application.ProcessarExportacoes;
+import br.com.fluxocaixa.reports.application.usecases.ProcessarExportacoes;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;

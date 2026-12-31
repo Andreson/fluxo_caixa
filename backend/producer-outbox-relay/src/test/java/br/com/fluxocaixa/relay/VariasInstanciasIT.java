@@ -2,7 +2,7 @@ package br.com.fluxocaixa.relay;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.com.fluxocaixa.relay.application.TipoOutbox;
+import br.com.fluxocaixa.relay.application.dto.TipoOutbox;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.URI;

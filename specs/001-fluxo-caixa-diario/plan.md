@@ -74,7 +74,7 @@ backend/
 ├── producer-outbox-relay/
 ├── consumer-consolidation-data/
 └── reports-api/
-    # cada serviço: domain/, application/, infrastructure/ (e api/, quando houver REST)
+    # cada serviço: domain/, application/, infrastructure/ (e api/, quando houver REST), com subpacotes por papel (spec 003)
 frontend/
 ├── src/{app,auth,features,shared}/
 └── tests/{unit,e2e}/

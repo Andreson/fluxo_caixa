@@ -1,8 +1,9 @@
 package br.com.fluxocaixa.relay.infrastructure.cdc;
 
-import br.com.fluxocaixa.relay.application.EstrategiaOutbox;
-import br.com.fluxocaixa.relay.application.PublicarOutbox;
-import br.com.fluxocaixa.relay.application.TipoOutbox;
+import br.com.fluxocaixa.relay.application.dto.TipoOutbox;
+import br.com.fluxocaixa.relay.application.usecases.EstrategiaOutbox;
+import br.com.fluxocaixa.relay.application.usecases.PublicarOutbox;
+import br.com.fluxocaixa.relay.infrastructure.cdc.model.CdcProperties;
 import java.nio.ByteBuffer;
 import java.sql.Connection;
 import java.sql.DriverManager;

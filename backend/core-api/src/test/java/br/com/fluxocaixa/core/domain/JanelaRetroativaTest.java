@@ -3,6 +3,9 @@ package br.com.fluxocaixa.core.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.fluxocaixa.core.domain.exceptions.RegraNegocioException;
+import br.com.fluxocaixa.core.domain.model.Lancamento;
+import br.com.fluxocaixa.core.domain.model.TipoLancamento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.params.ParameterizedTest;

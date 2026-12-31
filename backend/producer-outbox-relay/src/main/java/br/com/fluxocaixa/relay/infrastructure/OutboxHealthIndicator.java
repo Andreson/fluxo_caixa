@@ -1,6 +1,6 @@
 package br.com.fluxocaixa.relay.infrastructure;
 
-import br.com.fluxocaixa.relay.application.EstrategiaOutbox;
+import br.com.fluxocaixa.relay.application.usecases.EstrategiaOutbox;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;

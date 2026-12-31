@@ -2,11 +2,11 @@ package br.com.fluxocaixa.relay;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.com.fluxocaixa.relay.application.EstrategiaOutbox;
-import br.com.fluxocaixa.relay.application.PublicarOutbox;
-import br.com.fluxocaixa.relay.application.TipoOutbox;
-import br.com.fluxocaixa.relay.infrastructure.cdc.CdcProperties;
+import br.com.fluxocaixa.relay.application.dto.TipoOutbox;
+import br.com.fluxocaixa.relay.application.usecases.EstrategiaOutbox;
+import br.com.fluxocaixa.relay.application.usecases.PublicarOutbox;
 import br.com.fluxocaixa.relay.infrastructure.cdc.OutboxCdc;
+import br.com.fluxocaixa.relay.infrastructure.cdc.model.CdcProperties;
 import br.com.fluxocaixa.relay.infrastructure.schedule.OutboxSchedule;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;

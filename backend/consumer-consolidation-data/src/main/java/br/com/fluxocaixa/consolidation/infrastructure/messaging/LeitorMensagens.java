@@ -1,5 +1,6 @@
 package br.com.fluxocaixa.consolidation.infrastructure.messaging;
 
+import br.com.fluxocaixa.consolidation.infrastructure.messaging.exceptions.MensagemInvalidaException;
 import br.com.fluxocaixa.events.ConsolidationHeartbeat;
 import br.com.fluxocaixa.events.TransactionEvent;
 import java.time.DateTimeException;

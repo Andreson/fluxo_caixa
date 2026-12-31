@@ -1,5 +1,6 @@
 package br.com.fluxocaixa.core.infrastructure.web;
 
+import br.com.fluxocaixa.core.infrastructure.web.model.Rastreamento;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

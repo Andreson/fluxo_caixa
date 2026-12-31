@@ -1,7 +1,8 @@
 package br.com.fluxocaixa.consolidation.infrastructure.messaging;
 
-import br.com.fluxocaixa.consolidation.application.ConsolidarLancamento;
-import br.com.fluxocaixa.consolidation.application.ProcessarHeartbeat;
+import br.com.fluxocaixa.consolidation.application.usecases.ConsolidarLancamento;
+import br.com.fluxocaixa.consolidation.application.usecases.ProcessarHeartbeat;
+import br.com.fluxocaixa.consolidation.infrastructure.messaging.exceptions.MensagemInvalidaException;
 import br.com.fluxocaixa.events.ConsolidationHeartbeat;
 import br.com.fluxocaixa.events.TransactionEvent;
 import com.mongodb.MongoException;

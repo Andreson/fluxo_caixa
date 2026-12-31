@@ -2,7 +2,7 @@ package br.com.fluxocaixa.consolidation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.com.fluxocaixa.consolidation.application.ConsolidarLancamento;
+import br.com.fluxocaixa.consolidation.application.usecases.ConsolidarLancamento;
 import br.com.fluxocaixa.events.TransactionEvent;
 import java.util.List;
 import java.util.UUID;

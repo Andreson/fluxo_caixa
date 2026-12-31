@@ -2,7 +2,7 @@ package br.com.fluxocaixa.relay;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.com.fluxocaixa.relay.application.TipoOutbox;
+import br.com.fluxocaixa.relay.application.dto.TipoOutbox;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 

@@ -35,15 +35,16 @@ Nenhuma violação.
 ```text
 backend/producer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/
 ├── application/
-│   ├── EstrategiaOutbox.java      # interface dos modos
-│   ├── TipoOutbox.java            # valores de OUTBOX_TYPE
-│   ├── PublicarOutbox.java        # publicação comum, por lotes reservados
-│   └── PublicarHeartbeat.java     # roda nos dois modos; uma instância por ciclo
+│   ├── dto/TipoOutbox.java        # valores de OUTBOX_TYPE
+│   └── usecases/
+│       ├── EstrategiaOutbox.java  # interface dos modos
+│       ├── PublicarOutbox.java    # publicação comum, por lotes reservados
+│       └── PublicarHeartbeat.java # roda nos dois modos; uma instância por ciclo
 └── infrastructure/
     ├── ConfiguracaoOutbox.java    # cria só o modo escolhido
     ├── OutboxHealthIndicator.java # prontidão
     ├── schedule/OutboxSchedule.java
-    └── cdc/{OutboxCdc,CdcProperties,LeitorPgoutput}.java
+    └── cdc/{OutboxCdc,LeitorPgoutput,model/CdcProperties}.java
 backend/core-api/src/main/resources/db/migration/V5__publicacao_outbox_cdc.sql
 backend/core-api/src/main/resources/db/migration/V6__controle_heartbeat.sql
 infra/postgres/usuario-cdc.sh

@@ -1,5 +1,6 @@
 package br.com.fluxocaixa.core.infrastructure.security;
 
+import br.com.fluxocaixa.core.infrastructure.security.model.SegurancaProperties;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.jwk.source.JWKSourceBuilder;

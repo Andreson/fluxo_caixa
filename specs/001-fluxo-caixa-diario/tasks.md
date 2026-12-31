@@ -52,8 +52,8 @@
 - [x] T021 Implementar validação do JWT (somente RS256), papéis e empresa do token na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/security/SecurityConfig.java
 - [X] T022 [P] Testar os mesmos casos de token e perfil na reports-api em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/SecurityIT.java
 - [X] T023 Implementar validação do JWT, exigência de GERENTE e empresa do token na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/security/SecurityConfig.java
-- [x] T024 [P] Implementar erros RFC 7807 na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/ProblemHandler.java
-- [X] T025 [P] Implementar erros RFC 7807 na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ProblemHandler.java
+- [x] T024 [P] Implementar erros RFC 7807 na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/support/ProblemHandler.java
+- [X] T025 [P] Implementar erros RFC 7807 na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/support/ProblemHandler.java
 - [x] T026 [P] Implementar `correlation_id`, `traceparent` e `Cache-Control: no-store` na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/web/RequestContextFilter.java
 - [X] T027 [P] Implementar `correlation_id`, `traceparent` e `Cache-Control: no-store` na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/web/RequestContextFilter.java
 - [X] T028 Configurar TLS, logs JSON sem dados financeiros, health probes e métricas dos quatro serviços em backend/core-api/src/main/resources/application.yml, backend/producer-outbox-relay/src/main/resources/application.yml, backend/consumer-consolidation-data/src/main/resources/application.yml e backend/reports-api/src/main/resources/application.yml
@@ -87,14 +87,14 @@
 
 ### Implementation for User Story 1
 
-- [x] T040 [P] [US1] Implementar a entidade de domínio em backend/core-api/src/main/java/br/com/fluxocaixa/core/domain/Lancamento.java, conforme data-model.md: `lancamento_caixa.valor`, `lancamento_caixa.tipo`, `lancamento_caixa.status` e `lancamento_caixa.descricao`. Nesta fase, aceitar em `lancamento_caixa.data_lancamento` somente a data de hoje no fuso da empresa; a US4 libera os 7 dias
+- [x] T040 [P] [US1] Implementar a entidade de domínio em backend/core-api/src/main/java/br/com/fluxocaixa/core/domain/model/Lancamento.java, conforme data-model.md: `lancamento_caixa.valor`, `lancamento_caixa.tipo`, `lancamento_caixa.status` e `lancamento_caixa.descricao`. Nesta fase, aceitar em `lancamento_caixa.data_lancamento` somente a data de hoje no fuso da empresa; a US4 libera os 7 dias
 - [x] T041 [P] [US1] Implementar entidades JPA e repositórios de empresa, categoria, meio de pagamento e lançamento em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/persistence/
-- [x] T042 [US1] Implementar a sequência por empresa em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/persistence/SequenciaRepository.java, conforme data-model.md: `empresa_sequencia.ultima_sequencia`
+- [x] T042 [US1] Implementar a sequência por empresa em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/persistence/repositories/SequenciaRepository.java, conforme data-model.md: `empresa_sequencia.ultima_sequencia`
 - [x] T043 [US1] Implementar a gravação do evento desnormalizado em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/outbox/OutboxWriter.java, conforme data-model.md: `outbox_event.status` e `outbox_event.sequencia`
-- [x] T044 [US1] Implementar o caso de uso com idempotência (D7) em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/RegistrarLancamento.java, conforme data-model.md: `lancamento_caixa.chave_idempotencia` e `lancamento_caixa.hash_requisicao`
+- [x] T044 [US1] Implementar o caso de uso com idempotência (D7) em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/usecases/RegistrarLancamento.java, conforme data-model.md: `lancamento_caixa.chave_idempotencia` e `lancamento_caixa.hash_requisicao`
 - [x] T045 [US1] Implementar a auditoria de lançamentos e acessos negados em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/audit/AuditoriaWriter.java, conforme data-model.md: `log_auditoria.acao`
-- [x] T046 [US1] Implementar POST e GET `/v1/transactions` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/TransactionController.java
-- [x] T047 [US1] Implementar GET `/v1/categories` e GET `/v1/payment-methods` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/CadastroController.java
+- [x] T046 [US1] Implementar POST e GET `/v1/transactions` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/controllers/TransactionController.java
+- [x] T047 [US1] Implementar GET `/v1/categories` e GET `/v1/payment-methods` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/controllers/CadastroController.java
 - [x] T048 [US1] Implementar a tela de novo lançamento em frontend/src/features/lancamentos/NovoLancamentoPage.tsx
 - [x] T049 [US1] Implementar a tela de lançamentos recentes, sem saldo, em frontend/src/features/lancamentos/LancamentosRecentesPage.tsx
 - [x] T136 [US1] Manter a pendência do lançamento não confirmado, avisar antes de sair e orientar na volta (FR-028) em frontend/src/features/lancamentos/pendencia.ts
@@ -123,16 +123,16 @@
 
 ### Implementation for User Story 2
 
-- [X] T058 [P] [US2] Implementar a publicação do outbox com confirmação e nova tentativa em backend/producer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/PublicarOutbox.java, conforme data-model.md: `outbox_event.status` e `outbox_event.next_attempt_at`
-- [X] T059 [P] [US2] Implementar o heartbeat a cada 15 s por empresa ativa em backend/producer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/PublicarHeartbeat.java
+- [X] T058 [P] [US2] Implementar a publicação do outbox com confirmação e nova tentativa em backend/producer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/usecases/PublicarOutbox.java, conforme data-model.md: `outbox_event.status` e `outbox_event.next_attempt_at`
+- [X] T059 [P] [US2] Implementar o heartbeat a cada 15 s por empresa ativa em backend/producer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/usecases/PublicarHeartbeat.java
 - [X] T060 [P] [US2] Implementar documentos e índices do MongoDB em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/infrastructure/mongo/, conforme data-model.md: `saldo_diario_consolidado.empresaId`, `saldo_diario_consolidado.dataReferencia`, `totais_diarios._id`, `extrato_lancamentos._id` e `eventos_processados.processadoEm`
-- [X] T061 [P] [US2] Implementar as regras de saldo e de sequência contígua em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/domain/SaldoDiario.java e backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/domain/ControleConsolidacao.java
-- [X] T062 [US2] Implementar a transação de consolidação na ordem definida em D2 em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java
-- [X] T063 [US2] Implementar o tratamento do heartbeat em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ProcessarHeartbeat.java
+- [X] T061 [P] [US2] Implementar as regras de saldo e de sequência contígua em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/domain/model/SaldoDiario.java e backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/domain/model/ControleConsolidacao.java
+- [X] T062 [US2] Implementar a transação de consolidação na ordem definida em D2 em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/usecases/ConsolidarLancamento.java
+- [X] T063 [US2] Implementar o tratamento do heartbeat em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/usecases/ProcessarHeartbeat.java
 - [X] T064 [US2] Implementar o consumo com `ack` após o commit, espera em falha transitória e DLQ em falha permanente (D6) em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/infrastructure/messaging/ConsolidacaoListener.java
-- [X] T065 [US2] Implementar a consulta de saldo por dia, com dias sem movimento e atualidade, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ConsultarSaldoDiario.java
+- [X] T065 [US2] Implementar a consulta de saldo por dia, com dias sem movimento e atualidade, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/usecases/ConsultarSaldoDiario.java
 - [X] T066 [US2] Implementar o cache de 10 s com retorno ao MongoDB em falha em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/cache/RelatorioCache.java
-- [X] T067 [US2] Implementar GET `/v1/reports/daily-balance`, por dia e sem filtros, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ReportController.java
+- [X] T067 [US2] Implementar GET `/v1/reports/daily-balance`, por dia e sem filtros, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/controllers/ReportController.java
 - [X] T068 [US2] Implementar a auditoria de acessos negados da leitura em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/audit/AuditoriaLeituraWriter.java
 - [ ] T069 [US2] Implementar a tela de saldo com "atualizado até" e aviso de incompleto, abrindo com hoje e os 7 dias anteriores (FR-018), em frontend/src/features/saldo/SaldoDiarioPage.tsx
 - [ ] T070 [US2] Testar o fluxo de registro até o saldo no navegador em frontend/tests/e2e/registro-e-saldo.spec.ts
@@ -156,9 +156,9 @@
 
 ### Implementation for User Story 3
 
-- [x] T075 [US3] Implementar o caso de uso em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/EstornarLancamento.java, conforme data-model.md: `lancamento_caixa.estorno_de_id`, `lancamento_caixa.motivo_estorno` e `lancamento_caixa.status`
-- [x] T076 [US3] Implementar POST `/v1/transactions/{id}/reverse` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/ReversalController.java
-- [X] T077 [P] [US3] Marcar o original como estornado no extrato, em qualquer ordem de chegada, em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java
+- [x] T075 [US3] Implementar o caso de uso em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/usecases/EstornarLancamento.java, conforme data-model.md: `lancamento_caixa.estorno_de_id`, `lancamento_caixa.motivo_estorno` e `lancamento_caixa.status`
+- [x] T076 [US3] Implementar POST `/v1/transactions/{id}/reverse` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/controllers/ReversalController.java
+- [X] T077 [P] [US3] Marcar o original como estornado no extrato, em qualquer ordem de chegada, em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/usecases/ConsolidarLancamento.java
 - [ ] T078 [P] [US3] Adicionar a ação de estorno com motivo, visível só ao gerente, em frontend/src/features/lancamentos/EstornoDialog.tsx
 - [ ] T079 [US3] Testar o estorno no navegador em frontend/tests/e2e/estorno.spec.ts
 - [x] T080 [US3] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml
@@ -181,9 +181,9 @@
 
 ### Implementation for User Story 4
 
-- [x] T084 [P] [US4] Liberar a janela de 7 dias em backend/core-api/src/main/java/br/com/fluxocaixa/core/domain/Lancamento.java, conforme data-model.md: `lancamento_caixa.data_lancamento`
-- [X] T085 [P] [US4] Gravar `dataRegistro` e `retroativo` no extrato em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java
-- [X] T086 [P] [US4] Derivar dias alterados e lançamentos causadores (D4) em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ConsultarSaldoDiario.java
+- [x] T084 [P] [US4] Liberar a janela de 7 dias em backend/core-api/src/main/java/br/com/fluxocaixa/core/domain/model/Lancamento.java, conforme data-model.md: `lancamento_caixa.data_lancamento`
+- [X] T085 [P] [US4] Gravar `dataRegistro` e `retroativo` no extrato em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/usecases/ConsolidarLancamento.java
+- [X] T086 [P] [US4] Derivar dias alterados e lançamentos causadores (D4) em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/usecases/ConsultarSaldoDiario.java
 - [ ] T087 [P] [US4] Permitir a escolha da data em frontend/src/features/lancamentos/NovoLancamentoPage.tsx
 - [ ] T088 [P] [US4] Exibir o aviso de saldo alterado e suas causas em frontend/src/features/saldo/SaldoAlteradoAviso.tsx
 
@@ -204,9 +204,9 @@
 
 ### Implementation for User Story 5
 
-- [X] T091 [P] [US5] Implementar a consulta filtrada sobre `totais_diarios` em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ConsultarTotaisFiltrados.java
-- [X] T092 [P] [US5] Implementar o agrupamento por semana e mês em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/domain/AgrupadorPeriodo.java
-- [X] T093 [US5] Adicionar filtros, `group_by` e GET `/v1/reports/by-category` em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ReportController.java
+- [X] T091 [P] [US5] Implementar a consulta filtrada sobre `totais_diarios` em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/usecases/ConsultarTotaisFiltrados.java
+- [X] T092 [P] [US5] Implementar o agrupamento por semana e mês em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/domain/model/AgrupadorPeriodo.java
+- [X] T093 [US5] Adicionar filtros, `group_by` e GET `/v1/reports/by-category` em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/controllers/ReportController.java
 - [ ] T094 [US5] Adicionar filtros e agrupamento à tela em frontend/src/features/saldo/FiltrosSaldo.tsx
 - [X] T095 [US5] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
 
@@ -227,11 +227,11 @@
 
 ### Implementation for User Story 6
 
-- [X] T098 [P] [US6] Implementar o documento e a reserva atômica de jobs em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/mongo/JobExportacaoRepository.java, conforme data-model.md: `jobs_exportacao.status`, `jobs_exportacao.posseAte` e `jobs_exportacao.expiraEm`
-- [X] T099 [P] [US6] Implementar a escrita do CSV em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/domain/CsvWriter.java
+- [X] T098 [P] [US6] Implementar o documento e a reserva atômica de jobs em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/mongo/repositories/JobExportacaoRepository.java, conforme data-model.md: `jobs_exportacao.status`, `jobs_exportacao.posseAte` e `jobs_exportacao.expiraEm`
+- [X] T099 [P] [US6] Implementar a escrita do CSV em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/domain/services/CsvWriter.java
 - [X] T100 [P] [US6] Implementar o acesso ao armazenamento S3 e MinIO em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/storage/ArquivoStorage.java
-- [X] T101 [US6] Implementar processamento, expiração e exclusão dos arquivos em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ProcessarExportacoes.java
-- [X] T102 [US6] Implementar solicitação, situação e download autenticado, com auditoria, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ExportController.java
+- [X] T101 [US6] Implementar processamento, expiração e exclusão dos arquivos em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/usecases/ProcessarExportacoes.java
+- [X] T102 [US6] Implementar solicitação, situação e download autenticado, com auditoria, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/controllers/ExportController.java
 - [ ] T103 [US6] Implementar solicitação, acompanhamento e download em frontend/src/features/saldo/ExportacaoPanel.tsx
 - [ ] T104 [US6] Testar a exportação no navegador em frontend/tests/e2e/exportacao.spec.ts
 - [X] T105 [US6] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
@@ -252,8 +252,8 @@
 
 ### Implementation for User Story 7
 
-- [x] T107 [US7] Implementar criação e inativação, com auditoria, em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/ManterCategorias.java, conforme data-model.md: `categoria.nome` e `categoria.empresa_id`
-- [x] T108 [US7] Implementar POST `/v1/categories` e POST `/v1/categories/{id}/deactivate` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/CadastroController.java
+- [x] T107 [US7] Implementar criação e inativação, com auditoria, em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/usecases/ManterCategorias.java, conforme data-model.md: `categoria.nome` e `categoria.empresa_id`
+- [x] T108 [US7] Implementar POST `/v1/categories` e POST `/v1/categories/{id}/deactivate` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/controllers/CadastroController.java
 - [ ] T109 [US7] Adicionar criação e inativação à tela de novo lançamento em frontend/src/features/lancamentos/CategoriasDialog.tsx
 - [x] T110 [US7] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml
 
@@ -290,7 +290,7 @@
 
 - [ ] T125 [P] Testar JWE válido, adulterado, `kid` desconhecido, algoritmo recusado, rotação, reenvio idempotente e os três modos em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/JweRegistroIT.java
 - [ ] T126 Implementar chaves, rotação e decifragem em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/crypto/JweDecryptor.java
-- [ ] T127 Implementar GET `/v1/encryption-keys` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/EncryptionKeyController.java
+- [ ] T127 Implementar GET `/v1/encryption-keys` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/controllers/EncryptionKeyController.java
 - [ ] T128 Aceitar `application/jose` conforme o modo configurado em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/crypto/JweMessageConverter.java
 - [ ] T129 Cifrar o registro no navegador em frontend/src/shared/crypto/jwe.ts
 - [ ] T130 Testar a cifragem no frontend em frontend/tests/unit/jwe.test.ts

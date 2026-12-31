@@ -2,6 +2,8 @@ package br.com.fluxocaixa.reports.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.fluxocaixa.reports.domain.model.LinhaExtrato;
+import br.com.fluxocaixa.reports.domain.services.CsvWriter;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;

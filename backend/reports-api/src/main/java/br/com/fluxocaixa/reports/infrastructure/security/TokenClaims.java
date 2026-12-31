@@ -1,6 +1,6 @@
 package br.com.fluxocaixa.reports.infrastructure.security;
 
-import br.com.fluxocaixa.reports.application.UsuarioAutenticado;
+import br.com.fluxocaixa.reports.application.dto.UsuarioAutenticado;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.security.core.GrantedAuthority;

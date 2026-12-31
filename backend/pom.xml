@@ -117,8 +117,8 @@
                 <rule>
                   <element>PACKAGE</element>
                   <includes>
-                    <include>br.com.fluxocaixa.*.domain</include>
-                    <include>br.com.fluxocaixa.*.application</include>
+                    <include>br.com.fluxocaixa.*.domain.*</include>
+                    <include>br.com.fluxocaixa.*.application.*</include>
                   </includes>
                   <limits>
                     <limit>

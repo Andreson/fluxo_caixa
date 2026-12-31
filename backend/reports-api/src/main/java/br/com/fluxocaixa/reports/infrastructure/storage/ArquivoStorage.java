@@ -1,5 +1,6 @@
 package br.com.fluxocaixa.reports.infrastructure.storage;
 
+import br.com.fluxocaixa.reports.infrastructure.storage.model.ArmazenamentoProperties;
 import jakarta.annotation.PreDestroy;
 import java.io.InputStream;
 import java.nio.file.Path;

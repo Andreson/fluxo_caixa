@@ -2,7 +2,8 @@ package br.com.fluxocaixa.consolidation.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.com.fluxocaixa.consolidation.domain.SaldoDiario.Movimento;
+import br.com.fluxocaixa.consolidation.domain.model.SaldoDiario;
+import br.com.fluxocaixa.consolidation.domain.model.SaldoDiario.Movimento;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 

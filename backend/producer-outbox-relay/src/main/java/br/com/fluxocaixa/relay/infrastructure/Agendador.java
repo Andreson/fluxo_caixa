@@ -1,6 +1,6 @@
 package br.com.fluxocaixa.relay.infrastructure;
 
-import br.com.fluxocaixa.relay.application.PublicarHeartbeat;
+import br.com.fluxocaixa.relay.application.usecases.PublicarHeartbeat;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;

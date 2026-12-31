@@ -74,7 +74,8 @@ Quem começa a trabalhar no projeto descobre onde colocar cada classe sem precis
 
 - **Dados declarados dentro de uma classe de lógica:** se forem usados fora dela, viram classe própria no subpacote de dados; se forem privados, podem ficar.
 - **Dados declarados dentro de outra classe de dados:** permitidos, como os itens de uma resposta.
-- **Pacote com um só papel:** não precisa de subpacote, exceto `api` e `persistence`, que são sempre divididos.
+- **Pacote com um só papel:** usa o subpacote mesmo assim, para o destino não depender dos vizinhos. A exceção é a lógica técnica de `infrastructure` (FR-003).
+- **Subdivisão por assunto:** permitida dentro do subpacote, como `api/dto/relatorios`.
 - **Classe principal do serviço:** continua na raiz do módulo, de onde os componentes são localizados.
 - **Exceções:** não são dados nem lógica; ficam em `exceptions`.
 - **Alteração parcial de um arquivo:** o papel é decidido pelo conteúdo completo, não só pelo trecho alterado.
@@ -100,11 +101,11 @@ Quem começa a trabalhar no projeto descobre onde colocar cada classe sem precis
 | `application` | `dto` | Comandos, resultados e demais dados trocados com os casos de uso |
 | `domain` | `model` | Objetos de valor e enumerações do domínio |
 | `domain` | `services` | Lógica de domínio que não pertence a um objeto de valor |
-| `application` e `domain` | `exceptions` | Exceções |
+| Qualquer um | `exceptions` | Exceções |
 | Acesso a dados (`persistence` e `mongo`) | `repositories` | Repositórios |
 | Acesso a dados (`persistence` e `mongo`) | `entities` | Entidades persistidas e dados lidos do banco |
 | Acesso a dados (`persistence` e `mongo`) | `config` | Configuração e apoio à conexão, índices e transações |
-| Demais pacotes de `infrastructure` | `model` | Classes de dados, inclusive propriedades, quando houver lógica no mesmo pacote |
+| Demais pacotes de `infrastructure` | `model` | Classes de dados, inclusive propriedades de configuração |
 
 - **FR-003**: Nos demais pacotes de `infrastructure`, as classes de lógica PODEM continuar no pacote técnico em que estão, como `security` ou `cdc`.
 - **FR-004**: Dados declarados dentro de uma classe de lógica e usados fora dela DEVEM virar classe própria no subpacote de dados.

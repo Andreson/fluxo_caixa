@@ -14,8 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.com.fluxocaixa.reports.IntegracaoBase;
-import br.com.fluxocaixa.reports.application.ProcessarExportacoes;
-import br.com.fluxocaixa.reports.infrastructure.mongo.JobExportacaoRepository;
+import br.com.fluxocaixa.reports.application.usecases.ProcessarExportacoes;
+import br.com.fluxocaixa.reports.infrastructure.mongo.repositories.JobExportacaoRepository;
 import br.com.fluxocaixa.reports.infrastructure.storage.ArquivoStorage;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;

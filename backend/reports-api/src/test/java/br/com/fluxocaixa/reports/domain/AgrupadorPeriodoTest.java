@@ -2,6 +2,8 @@ package br.com.fluxocaixa.reports.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.fluxocaixa.reports.domain.model.AgrupadorPeriodo;
+import br.com.fluxocaixa.reports.domain.model.Periodo;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 

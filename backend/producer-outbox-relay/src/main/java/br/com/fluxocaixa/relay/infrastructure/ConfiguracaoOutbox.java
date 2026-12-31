@@ -1,10 +1,10 @@
 package br.com.fluxocaixa.relay.infrastructure;
 
-import br.com.fluxocaixa.relay.application.EstrategiaOutbox;
-import br.com.fluxocaixa.relay.application.PublicarOutbox;
-import br.com.fluxocaixa.relay.application.TipoOutbox;
-import br.com.fluxocaixa.relay.infrastructure.cdc.CdcProperties;
+import br.com.fluxocaixa.relay.application.dto.TipoOutbox;
+import br.com.fluxocaixa.relay.application.usecases.EstrategiaOutbox;
+import br.com.fluxocaixa.relay.application.usecases.PublicarOutbox;
 import br.com.fluxocaixa.relay.infrastructure.cdc.OutboxCdc;
+import br.com.fluxocaixa.relay.infrastructure.cdc.model.CdcProperties;
 import br.com.fluxocaixa.relay.infrastructure.schedule.OutboxSchedule;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;

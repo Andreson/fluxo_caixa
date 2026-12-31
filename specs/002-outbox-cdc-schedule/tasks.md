@@ -17,7 +17,7 @@
 
 ## Phase 3: US2 - Publicar por CDC
 
-- [X] T008 [US2] Publicar por ids em application/PublicarOutbox.java
+- [X] T008 [US2] Publicar por ids em application/usecases/PublicarOutbox.java
 - [X] T009 [US2] Ler a replicação lógica em infrastructure/cdc/OutboxCdc.java e LeitorPgoutput.java
 - [X] T010 [US2] Testar as garantias comuns nos dois modos em OutboxScheduleIT.java e OutboxCdcIT.java
 - [X] T011 [US2] Testar latência, rollback, queda da conexão, reserva e pré-requisitos em OutboxCdcIT.java
@@ -34,8 +34,8 @@
 ## Phase 6: Várias instâncias e correções
 
 - [X] T015 [US2] Usar um slot por instância e reservar lotes a cada aviso em infrastructure/cdc/OutboxCdc.java
-- [X] T016 [US2] Enviar um só heartbeat por ciclo, com backend/core-api/src/main/resources/db/migration/V6__controle_heartbeat.sql e application/PublicarHeartbeat.java
-- [X] T017 [US2] Separar eventos de tipo desconhecido em application/PublicarOutbox.java
+- [X] T016 [US2] Enviar um só heartbeat por ciclo, com backend/core-api/src/main/resources/db/migration/V6__controle_heartbeat.sql e application/usecases/PublicarHeartbeat.java
+- [X] T017 [US2] Separar eventos de tipo desconhecido em application/usecases/PublicarOutbox.java
 - [X] T018 [US2] Detectar a conexão rompida em silêncio e aceitar OUTBOX_CDC_DB_URL
 - [X] T019 [US2] Testar três processos, com queda de um, em VariasInstanciasIT.java
 - [X] T020 [US4] Atualizar a documentação e validar duas instâncias no ambiente local
