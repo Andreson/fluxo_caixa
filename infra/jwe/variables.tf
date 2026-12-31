@@ -21,22 +21,24 @@ variable "dominio" {
 }
 
 variable "jwe_kids" {
-  description = "Identificadores (kid) das chaves JWE existentes. Retirar um kid agenda a exclusão da chave."
+  description = "Identificadores (kid) das chaves JWE existentes. Retirar um kid agenda a exclusão da chave. Vazio cria só o certificado."
   type        = set(string)
+  default     = []
 
   validation {
-    condition     = length(var.jwe_kids) > 0 && alltrue([for k in var.jwe_kids : can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", k))])
-    error_message = "Informe ao menos um kid, só com letras minúsculas, números e hífens, como 2027-01."
+    condition     = alltrue([for k in var.jwe_kids : can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", k))])
+    error_message = "Use só letras minúsculas, números e hífens no kid, como 2027-01."
   }
 }
 
 variable "jwe_kid_ativo" {
   description = "Chave publicada para cifrar. As demais só decifram."
   type        = string
+  default     = null
 
   validation {
-    condition     = contains(var.jwe_kids, var.jwe_kid_ativo)
-    error_message = "jwe_kid_ativo precisa estar em jwe_kids."
+    condition     = var.jwe_kid_ativo == null ? length(var.jwe_kids) == 0 : contains(var.jwe_kids, var.jwe_kid_ativo)
+    error_message = "jwe_kid_ativo precisa estar em jwe_kids; sem chaves, deixe os dois vazios."
   }
 }
 
@@ -49,12 +51,21 @@ variable "jwe_modo" {
     condition     = contains(["disabled", "optional", "required"], var.jwe_modo)
     error_message = "Use disabled, optional ou required."
   }
+  validation {
+    condition     = var.jwe_modo == "disabled" || length(var.jwe_kids) > 0
+    error_message = "Os modos optional e required exigem ao menos uma chave em jwe_kids."
+  }
 }
 
 variable "cluster_eks" {
   description = "Nome do cluster EKS já existente. Sem ele, só os recursos da AWS são criados."
   type        = string
   default     = null
+
+  validation {
+    condition     = var.cluster_eks == null || length(var.jwe_kids) > 0
+    error_message = "O cluster recebe as chaves JWE: informe jwe_kids."
+  }
 }
 
 variable "namespace" {

@@ -82,6 +82,27 @@ run "recusa_kid_ativo_inexistente" {
   expect_failures = [var.jwe_kid_ativo]
 }
 
+run "sem_chaves_cria_so_o_certificado" {
+  variables {
+    jwe_kids      = []
+    jwe_kid_ativo = null
+  }
+  assert {
+    condition     = length(output.segredos_jwe) == 0 && output.certificado_arn != ""
+    error_message = "Sem jwe_kids, só o certificado deveria existir."
+  }
+}
+
+run "recusa_jwe_ligado_sem_chaves" {
+  command = plan
+  variables {
+    jwe_kids      = []
+    jwe_kid_ativo = null
+    jwe_modo      = "required"
+  }
+  expect_failures = [var.jwe_modo]
+}
+
 run "recusa_modo_desconhecido" {
   command = plan
   variables {

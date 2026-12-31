@@ -6,6 +6,7 @@ Todo deploy de contêiner no ECS sai daqui, pelo botão *Run workflow*. O Terraf
 | :--- | :--- | :--- |
 | 1 | [Deploy AWS ECS - bancos e mensageria](../../.github/workflows/deploy-ecs-conteineres.yml) | Homologação: PostgreSQL, MongoDB, RabbitMQ, Redis e Keycloak. Produção: a tarefa `preparar-dados` |
 | 2 | [Deploy AWS ECS](../../.github/workflows/deploy-ecs.yml) | As cinco aplicações |
+| 3 (opcional) | [Deploy AWS ECS - observabilidade](../../.github/workflows/deploy-ecs-observabilidade.yml) | O coletor de métricas e rastreamento |
 
 Antes, crie a infraestrutura e grave as senhas, conforme o [README](README.md).
 
@@ -22,6 +23,7 @@ Antes, crie a infraestrutura e grave as senhas, conforme o [README](README.md).
 | `ECS_AMBIENTE` | GitHub, ambiente `aws` | Conteúdo de `ambiente.env`: só endereços |
 | `ECS_SAIDAS_CONTEINERES` | GitHub, ambiente `aws`; só para homologação em contêineres | Em `conteineres/`: `terraform output -json conteineres` |
 | `ECS_SAIDAS_DADOS` | GitHub, ambiente `aws`; só para produção, com serviços gerenciados | Em `dados/`: `terraform output -json preparo` |
+| `ECS_SAIDAS_OBSERVABILIDADE` | GitHub, ambiente `aws`; só para o coletor | Em `observabilidade/`: `terraform output -json deploy` |
 | Senhas das aplicações (tabela abaixo) | AWS Secrets Manager | `infra/scripts/ecs.py segredos --dados`, na sua máquina |
 | Domínio e certificado | `terraform.tfvars`, fora do Git | `infra/jwe` |
 

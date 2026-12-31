@@ -1,0 +1,151 @@
+# Provisiona a plataforma ECS (rede, cluster, ALB, ECR, IAM e logs) em infra/ecs/terraform com Terraform pelo botão "Run workflow".
+# Só roda na main, pelo ambiente "aws" (com aprovação), com credencial temporária via OIDC.
+# O state fica no S3 (bucket no segredo TF_STATE_BUCKET do ambiente aws); o backend é gerado no runner.
+name: Terraform ECS - plataforma
+run-name: Terraform ECS - plataforma ${{ inputs.acao }}
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: Ação do Terraform
+        type: choice
+        default: plan
+        options: [plan, apply, destroy]
+      confirmar:
+        description: 'CRIAR, EXCLUIR ou DESTRUIR ecs-plataforma, quando o workflow pedir'
+        required: false
+        type: string
+permissions: {}
+concurrency:
+  group: terraform-ecs-plataforma
+  cancel-in-progress: false
+
+jobs:
+  terraform:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # A role da AWS só aceita este ambiente. Restrinja-o à main e exija aprovação.
+    environment: aws
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      TF_VERSION: "1.17.3"
+      AWS_REGION: us-east-2
+      RECURSO: ecs-plataforma
+      DIRETORIO: infra/ecs/terraform
+      STATE_KEY: fluxo-caixa/ecs.tfstate
+      ACAO: ${{ inputs.acao }}
+      CONFIRMAR: ${{ inputs.confirmar }}
+      PRECISA_PLATAFORMA: "false"
+      TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+    steps:
+      - name: Validar a solicitação
+        env:
+          TF_AWS_ROLE_ARN: ${{ secrets.TF_AWS_ROLE_ARN }}
+        run: |
+          case "$ACAO" in
+            plan|apply|destroy) ;;
+            *) echo "::error::Ação inválida: $ACAO"; exit 1 ;;
+          esac
+          if [ "$ACAO" = destroy ] && [ "$CONFIRMAR" != "DESTRUIR $RECURSO" ]; then
+            echo "::error::Para destroy, digite \"DESTRUIR $RECURSO\" no campo confirmar."
+            exit 1
+          fi
+          [ -n "$TF_AWS_ROLE_ARN" ] || { echo "::error::Falta o segredo TF_AWS_ROLE_ARN no ambiente aws."; exit 1; }
+          [ -n "$TF_STATE_BUCKET" ] || { echo "::error::Falta o segredo TF_STATE_BUCKET no ambiente aws."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.TF_AWS_ROLE_ARN }}
+          aws-region: us-east-2
+          role-session-name: terraform-${{ env.RECURSO }}
+          role-duration-seconds: 7200
+          mask-aws-account-id: true
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: Conferir formatação
+        run: terraform fmt -check -recursive "$DIRETORIO"
+      - name: Exportar as variáveis do Terraform
+        env:
+          TF_DOMINIO: ${{ vars.TF_DOMINIO }}
+          TF_CERTIFICADO_ARN: ${{ vars.TF_CERTIFICADO_ARN }}
+          TF_PREFIXO: ${{ vars.TF_PREFIXO }}
+          TF_CIDR: ${{ vars.TF_CIDR }}
+          TF_NAT_POR_ZONA: ${{ vars.TF_NAT_POR_ZONA }}
+          TF_LIMITE_REQUISICOES: ${{ vars.TF_LIMITE_REQUISICOES }}
+          TF_RETENCAO_LOGS_DIAS: ${{ vars.TF_RETENCAO_LOGS_DIAS }}
+          TF_PROTECAO_EXCLUSAO: ${{ vars.TF_PROTECAO_EXCLUSAO }}
+          TF_GITHUB_SUJEITO: ${{ vars.TF_GITHUB_SUJEITO }}
+          TF_CRIAR_PROVEDOR_GITHUB: ${{ vars.TF_CRIAR_PROVEDOR_GITHUB }}
+        run: |
+          exigir() {
+            [ -n "$2" ] || { echo "::error::Defina $1 no ambiente aws."; exit 1; }
+          }
+          exportar() {
+            [ -n "$2" ] || return 0
+            local delimitador="TF_EOF_${RANDOM}_${RANDOM}"
+            printf '%s<<%s\n%s\n%s\n' "$1" "$delimitador" "$2" "$delimitador" >> "$GITHUB_ENV"
+          }
+          exigir TF_DOMINIO "${TF_DOMINIO}"
+          exportar TF_VAR_dominio "${TF_DOMINIO}"
+          exigir TF_CERTIFICADO_ARN "${TF_CERTIFICADO_ARN}"
+          exportar TF_VAR_certificado_arn "${TF_CERTIFICADO_ARN}"
+          exportar TF_VAR_prefixo "${TF_PREFIXO}"
+          exportar TF_VAR_cidr "${TF_CIDR}"
+          exportar TF_VAR_nat_por_zona "${TF_NAT_POR_ZONA}"
+          exportar TF_VAR_limite_requisicoes "${TF_LIMITE_REQUISICOES}"
+          exportar TF_VAR_retencao_logs_dias "${TF_RETENCAO_LOGS_DIAS}"
+          exportar TF_VAR_protecao_exclusao "${TF_PROTECAO_EXCLUSAO}"
+          exportar TF_VAR_github_sujeito "${TF_GITHUB_SUJEITO}"
+          exportar TF_VAR_criar_provedor_github "${TF_CRIAR_PROVEDOR_GITHUB}"
+      - name: Inicializar o Terraform com o state no S3
+        run: |
+          cat > "$DIRETORIO/backend_override.tf" <<EOF
+          terraform {
+            backend "s3" {
+              bucket       = "$TF_STATE_BUCKET"
+              key          = "$STATE_KEY"
+              region       = "us-east-2"
+              encrypt      = true
+              use_lockfile = true
+            }
+          }
+          EOF
+          terraform -chdir="$DIRETORIO" init -input=false -no-color
+      - name: Validar a configuração
+        run: terraform -chdir="$DIRETORIO" validate -no-color
+      - name: Planejar
+        run: |
+          if [ "$ACAO" = destroy ]; then
+            terraform -chdir="$DIRETORIO" plan -destroy -input=false -no-color -lock-timeout=5m -out=ci.tfplan
+          else
+            terraform -chdir="$DIRETORIO" plan -input=false -no-color -lock-timeout=5m -out=ci.tfplan
+          fi
+      # A aprovação vem antes do plano: esta trava barra state vazio e exclusões não confirmadas.
+      - name: Conferir o plano
+        run: |
+          terraform -chdir="$DIRETORIO" show -json ci.tfplan > "$RUNNER_TEMP/plano.json"
+          python3 infra/scripts/conferir_plano.py "$RECURSO" "$ACAO" "$CONFIRMAR" < "$RUNNER_TEMP/plano.json"
+      - name: Aplicar
+        if: env.ACAO == 'apply' || env.ACAO == 'destroy'
+        run: terraform -chdir="$DIRETORIO" apply -input=false -no-color -lock-timeout=5m ci.tfplan
+      # No log, e não no resumo: o repositório é público e o log mascara o número da conta.
+      - name: Mostrar as saídas
+        if: env.ACAO == 'apply'
+        run: terraform -chdir="$DIRETORIO" output -no-color
+      - name: Resumo
+        if: always()
+        run: |
+          {
+            echo "### Terraform — $RECURSO"
+            echo "- Ação: \`$ACAO\`"
+            echo "- Diretório: \`$DIRETORIO\`"
+            echo "- Commit: \`$GITHUB_SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"

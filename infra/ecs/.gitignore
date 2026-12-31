@@ -8,5 +8,6 @@ saidas.json
 plataforma.json
 saidas-dados.json
 saidas-conteineres.json
+saidas-observabilidade.json
 # CAs públicas da AWS, não são segredo.
 !ca/*.pem

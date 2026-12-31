@@ -1,0 +1,9 @@
+regiao           = "us-east-2"
+origens_frontend = ["https://app.suaempresa.com.br"]
+
+# Homologação / primeiro import (equivalente aos usuários de infra/keycloak):
+# Passe a senha pela variável de ambiente TF_VAR_senha_temporaria_inicial (nunca neste arquivo).
+# importar_usuarios_iniciais = true
+# definir_senha_permanente   = false
+# habilitar_cliente_postman  = true
+# protecao_exclusao          = false

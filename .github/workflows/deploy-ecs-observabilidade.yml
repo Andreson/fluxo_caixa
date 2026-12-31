@@ -1,0 +1,35 @@
+# Implanta no ECS o coletor de métricas e rastreamento (infra/ecs/observabilidade). Só roda pelo botão "Run workflow".
+name: Deploy AWS ECS - observabilidade
+run-name: ECS adot-collector
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency: { group: deploy-ecs, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: aws
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Ler a configuração
+        env:
+          ECS_SAIDAS_OBSERVABILIDADE: ${{ secrets.ECS_SAIDAS_OBSERVABILIDADE }}
+          AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+        run: |
+          for nome in ECS_SAIDAS_OBSERVABILIDADE AWS_ROLE_ARN; do
+            [ -n "${!nome}" ] || { echo "::error::Falta o segredo $nome no ambiente aws (infra/ecs/GITHUB.md)"; exit 1; }
+          done
+          printf '%s' "$ECS_SAIDAS_OBSERVABILIDADE" > infra/ecs/saidas-observabilidade.json
+          echo "REGIAO=$(jq -er .REGIAO infra/ecs/saidas-observabilidade.json)" >> "$GITHUB_ENV"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.REGIAO }}
+          mask-aws-account-id: true
+      - name: Implantar e esperar; se falhar, o ECS volta à versão anterior
+        run: python3 infra/scripts/ecs_observabilidade.py deploy

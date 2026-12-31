@@ -1,0 +1,13 @@
+# Opcional: se vazio, libera apenas https://<dominio> da plataforma.
+# origens_cors = ["https://app.suaempresa.com.br"]
+
+# Opcional: valida o JWT também na borda do API Gateway (Cognito ou Keycloak).
+# jwt_emissor    = "https://cognito-idp.us-east-2.amazonaws.com/us-east-2_SUBSTITUIR"
+# jwt_audiencias = ["SUBSTITUIR_CLIENT_ID"]
+
+# Homologação: expõe /v3/api-docs e /swagger-ui das duas APIs sem JWT.
+expor_swagger = false
+
+# Opcional: domínio customizado (crie depois o CNAME manual apontando para custom_domain_target).
+# dominio_api     = "api.suaempresa.com.br"
+# certificado_arn = "arn:aws:acm:us-east-2:000000000000:certificate/SUBSTITUIR"

@@ -1,0 +1,23 @@
+# Opcionais — os padrões já cobrem us-east-2, namespace FluxoCaixa/Aplicacao e scrape de 30s.
+# namespace_metricas = "FluxoCaixa/Aplicacao"
+# imagem_adot        = "public.ecr.aws/aws-observability/aws-otel-collector:v0.50.0"
+# intervalo_coleta   = "30s"
+# retencao_logs_dias = 30
+
+# Notificações SNS (Passo 4)
+# emails_alerta_critico  = ["plantao-sre@empresa.com.br"]
+# emails_alerta_aviso    = ["time-plataforma@empresa.com.br"]
+# webhook_alerta_critico = "https://exemplo.com/webhook/fluxo-caixa"
+
+# Dependências gerenciadas e borda (Passos 3 e 5)
+# habilitar_alarmes_dados = true
+# habilitar_alarmes_redis = true
+# api_gateway_id          = "abc123def4"
+# alb_arn_suffix          = "app/fluxo-caixa/0123456789abcdef"
+
+# Limiares customizados (opcional)
+# limiares = {
+#   erro_5xx_pct              = 1.0
+#   outbox_espera_max_s       = 30
+#   consolidacao_atraso_max_s = 30
+# }

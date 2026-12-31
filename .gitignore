@@ -24,6 +24,9 @@ infra/certs/
 *accessKeys*.csv
 *credentials*.csv
 
+# Terraform: endereço do state, gerado em cada máquina
+backend_override.tf
+
 # IDE e sistema
 .DS_Store
 .idea/

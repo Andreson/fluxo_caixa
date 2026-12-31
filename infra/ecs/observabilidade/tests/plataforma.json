@@ -1,0 +1,28 @@
+{
+  "regiao": "us-east-2",
+  "prefixo": "fluxo-caixa",
+  "vpc_id": "vpc-1",
+  "subnets": [
+    "subnet-a",
+    "subnet-b"
+  ],
+  "cluster_arn": "arn:aws:ecs:us-east-2:123456789012:cluster/fluxo-caixa",
+  "security_groups": {
+    "core-api": "sg-core",
+    "reports-api": "sg-reports",
+    "producer-outbox-relay": "sg-relay",
+    "consumer-consolidation-data": "sg-consumer",
+    "frontend": "sg-front"
+  },
+  "segredos": {
+    "core-api": "arn:s/core",
+    "reports-api": "arn:s/reports",
+    "producer-outbox-relay": "arn:s/relay",
+    "consumer-consolidation-data": "arn:s/consumer",
+    "frontend": "arn:s/front"
+  },
+  "dominio": "app.exemplo.com.br",
+  "alb_listener": "arn:aws:elasticloadbalancing:us-east-2:123456789012:listener/app/x/1/2",
+  "alb_security_group": "sg-alb",
+  "github_role": "fluxo-caixa-github-deploy"
+}
