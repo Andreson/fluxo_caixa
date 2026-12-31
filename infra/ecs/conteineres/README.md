@@ -46,6 +46,10 @@ aws secretsmanager get-secret-value --secret-id fluxo-caixa/conteineres/keycloak
 
 O realm é importado só na primeira partida.
 
+## Acessar os bancos
+
+Para consultar o PostgreSQL e o MongoDB pelo DataGrip, use a ponte de [`../../bastionhost`](../../bastionhost/README.md).
+
 ## Cuidados
 
 - **Cada deploy reinicia o serviço,** porque nunca há duas tarefas sobre os mesmos dados. Faça só o do serviço que mudou.
