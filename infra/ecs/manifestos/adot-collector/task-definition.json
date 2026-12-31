@@ -19,10 +19,37 @@
   ],
   "containerDefinitions": [
     {
+      "name": "preparar",
+      "image": "public.ecr.aws/docker/library/busybox:stable",
+      "essential": false,
+      "user": "0",
+      "readonlyRootFilesystem": true,
+      "command": [
+        "chmod",
+        "1777",
+        "/preparar/tmp"
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "tmp",
+          "containerPath": "/preparar/tmp"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "preparar"
+        }
+      }
+    },
+    {
       "name": "adot-collector",
       "image": "${IMAGEM}",
       "essential": true,
       "memory": 512,
+      "readonlyRootFilesystem": true,
       "linuxParameters": {
         "capabilities": {
           "drop": [
@@ -30,6 +57,12 @@
           ]
         }
       },
+      "dependsOn": [
+        {
+          "containerName": "preparar",
+          "condition": "SUCCESS"
+        }
+      ],
       "portMappings": [
         {
           "containerPort": 4317,
