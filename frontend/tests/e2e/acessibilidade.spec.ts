@@ -40,6 +40,17 @@ for (const width of [360, 1280]) {
       await entrar(page, 'gerente.a', '/lancamentos')
       await expect(page.getByRole('list', { name: 'Lançamentos recentes' })).toBeVisible()
       await verificar(page)
+
+      await page.getByRole('button', { name: /^Estornar/ }).first().click()
+      await page.getByRole('button', { name: 'Confirmar estorno' }).click()
+      await expect(page.getByText('Informe o motivo do estorno.')).toBeVisible()
+      await verificar(page)
+
+      await page.route('**/reverse', (rota) => rota.abort())
+      await page.getByLabel('Motivo').fill('teste')
+      await page.getByRole('button', { name: 'Confirmar estorno' }).click()
+      await expect(page.getByRole('button', { name: 'Reenviar' })).toBeVisible()
+      await verificar(page)
     })
 
     test('saldo diário', async ({ page }) => {

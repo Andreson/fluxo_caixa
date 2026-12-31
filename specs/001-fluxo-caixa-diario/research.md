@@ -138,6 +138,8 @@
 
 **Limite aceito**: após recarregar, a interface não sabe se o lançamento foi gravado; o usuário confere nos recentes.
 
+**Estorno**: a pendência vale só enquanto o diálogo está aberto, com aviso ao sair da página e reenvio com a mesma chave. Não há indicador guardado, porque a lista mostra se o estorno ocorreu e o servidor recusa um segundo.
+
 ## D18. Telas (NFR-011 e NFR-012)
 
 **Decisão**: um só desenho responsivo, com HTML nativo e sem biblioteca de componentes. O `axe-core`, no Playwright, verifica cada tela em 360 px e em 1280 px, e os fluxos principais têm teste só com o teclado.

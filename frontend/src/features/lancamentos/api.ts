@@ -50,6 +50,8 @@ export const lancamentosApi = (http: HttpClient) => ({
   categoriasAtivas: () => http.obter<Categoria[]>(`${BASE}/categories`, { active: 'true' }),
   meiosPagamento: () => http.obter<MeioPagamento[]>(`${BASE}/payment-methods`),
   registrar: (novo: NovoLancamento, chave: string) => http.gravar<Lancamento>(`${BASE}/transactions`, novo, chave),
+  estornar: (id: string, motivo: string, chave: string) =>
+    http.gravar<Lancamento>(`${BASE}/transactions/${id}/reverse`, { reason: motivo }, chave),
   recentes: (pagina: number) =>
     http.obter<PaginaLancamentos>(`${BASE}/transactions`, { page: String(pagina), size: '20' }),
 })

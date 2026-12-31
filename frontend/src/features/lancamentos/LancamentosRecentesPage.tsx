@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../auth/sessao'
 import { useConsulta, useHttp } from '../../shared/api/contexto'
 import { formatarData, formatarDataHora, formatarMoeda } from '../../shared/formato'
 import { Falha } from '../../shared/ui/Falha'
 import { lancamentosApi, type Lancamento } from './api'
+import { EstornoDialog } from './EstornoDialog'
 import { resolverPendencia, usePendencia } from './pendencia'
 
 export function LancamentosRecentesPage() {
@@ -13,10 +14,37 @@ export function LancamentosRecentesPage() {
   const [pagina, setPagina] = useState(0)
   const consulta = useConsulta(useCallback(() => api.recentes(pagina), [api, pagina]))
   const { conferirRecentes } = usePendencia()
+  const [original, setOriginal] = useState<Lancamento>()
+  const [estorno, setEstorno] = useState<Lancamento>()
+  const mensagem = useRef<HTMLParagraphElement>(null)
+  const focoAoFechar = useRef<HTMLElement>(null)
+
+  // Só depois de o diálogo sair da página: enquanto ele está aberto, o resto não recebe foco.
+  useEffect(() => {
+    if (!original) focoAoFechar.current?.focus()
+  }, [original])
+
+  function abrirEstorno(lancamento: Lancamento, botao: HTMLElement) {
+    focoAoFechar.current = botao
+    setEstorno(undefined)
+    setOriginal(lancamento)
+  }
+
+  /** Ao recarregar, o botão de origem deixa de existir, e o foco vai para a mensagem. */
+  function fecharEstorno(recarregar: boolean) {
+    setOriginal(undefined)
+    if (recarregar) {
+      focoAoFechar.current = mensagem.current
+      consulta.repetir()
+    }
+  }
 
   return (
     <>
       <p>{gerente ? 'Todos os lançamentos' : 'Seus lançamentos'} registrados nos últimos 7 dias.</p>
+      <p ref={mensagem} role="status" tabIndex={-1} className={estorno ? 'sucesso' : undefined}>
+        {estorno && `Estorno de ${formatarMoeda(estorno.amount)} registrado em ${formatarData(estorno.transaction_date)}.`}
+      </p>
 
       {conferirRecentes && (
         <div role="alert" className="aviso">
@@ -33,7 +61,9 @@ export function LancamentosRecentesPage() {
         <>
           {consulta.dados.items.length === 0 ? <p>Nenhum lançamento neste período.</p> : (
             <ul className="lancamentos" aria-label="Lançamentos recentes">
-              {consulta.dados.items.map((l) => <Item key={l.id} lancamento={l} mostrarAutor={gerente} />)}
+              {consulta.dados.items.map((l) => (
+                <Item key={l.id} lancamento={l} mostrarAutor={gerente} aoEstornar={gerente ? abrirEstorno : undefined} />
+              ))}
             </ul>
           )}
           {(pagina > 0 || consulta.dados.has_next) && (
@@ -52,12 +82,31 @@ export function LancamentosRecentesPage() {
           )}
         </>
       )}
+
+      {original && (
+        <EstornoDialog
+          original={original}
+          estornar={(motivo, chave) => api.estornar(original.id, motivo, chave)}
+          aoConcluir={(gravado) => {
+            setEstorno(gravado)
+            fecharEstorno(true)
+          }}
+          aoFechar={fecharEstorno}
+        />
+      )}
     </>
   )
 }
 
-function Item({ lancamento: l, mostrarAutor }: { lancamento: Lancamento; mostrarAutor: boolean }) {
+interface ItemProps {
+  lancamento: Lancamento
+  mostrarAutor: boolean
+  aoEstornar?: ((lancamento: Lancamento, botao: HTMLElement) => void) | undefined
+}
+
+function Item({ lancamento: l, mostrarAutor, aoEstornar }: ItemProps) {
   const entrada = l.type === 'ENTRADA'
+  const estornavel = l.status === 'LIQUIDADO' && !l.reversal_of_id
   return (
     <li>
       <div>
@@ -75,6 +124,14 @@ function Item({ lancamento: l, mostrarAutor }: { lancamento: Lancamento; mostrar
       <span className={entrada ? 'quantia entrada-valor' : 'quantia saida-valor'}>
         <span>{entrada ? 'Entrada' : 'Saída'}</span> {formatarMoeda(l.amount)}
       </span>
+      {aoEstornar && estornavel && (
+        <button
+          type="button" className="secundario" onClick={(e) => aoEstornar(l, e.currentTarget)}
+          aria-label={`Estornar ${entrada ? 'entrada' : 'saída'} de ${formatarMoeda(l.amount)}, ${l.category.name}`}
+        >
+          Estornar
+        </button>
+      )}
     </li>
   )
 }

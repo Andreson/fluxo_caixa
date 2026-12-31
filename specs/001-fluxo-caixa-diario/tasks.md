@@ -159,8 +159,8 @@
 - [x] T075 [US3] Implementar o caso de uso em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/usecases/EstornarLancamento.java, conforme data-model.md: `lancamento_caixa.estorno_de_id`, `lancamento_caixa.motivo_estorno` e `lancamento_caixa.status`
 - [x] T076 [US3] Implementar POST `/v1/transactions/{id}/reverse` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/controllers/ReversalController.java
 - [X] T077 [P] [US3] Marcar o original como estornado no extrato, em qualquer ordem de chegada, em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/usecases/ConsolidarLancamento.java
-- [ ] T078 [P] [US3] Adicionar a ação de estorno com motivo, visível só ao gerente, em frontend/src/features/lancamentos/EstornoDialog.tsx
-- [ ] T079 [US3] Testar o estorno no navegador em frontend/tests/e2e/estorno.spec.ts
+- [x] T078 [P] [US3] Adicionar a ação de estorno com motivo, visível só ao gerente, em frontend/src/features/lancamentos/EstornoDialog.tsx
+- [x] T079 [US3] Testar o estorno no navegador em frontend/tests/e2e/estorno.spec.ts
 - [x] T080 [US3] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml
 
 **Checkpoint**: correções funcionam e o histórico permanece intacto.
