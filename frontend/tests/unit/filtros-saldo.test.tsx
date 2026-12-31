@@ -49,7 +49,7 @@ test('combina os filtros e mostra só os totais do recorte', async () => {
   expect(diario).toHaveBeenLastCalledWith(expect.objectContaining({
     type: 'SAIDA', category_id: 'c2', payment_method_code: 'PIX', group_by: 'DAY',
   }))
-  expect(screen.getByText(/-R\$\s30,00/)).toBeTruthy()
+  expect(within(screen.getByRole('table')).getByText(/-R\$\s30,00/)).toBeTruthy()
   expect(screen.getByText(/sem saldo/)).toBeTruthy()
   expect(screen.queryByText('Indisponível')).toBeNull()
 })

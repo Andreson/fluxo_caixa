@@ -35,7 +35,7 @@ export function FiltrosSaldo({ inicial, aoConsultar }: { inicial: ConsultaSaldo;
   const datas = { 'aria-invalid': !!erro, 'aria-describedby': erro ? 'erro-periodo' : undefined }
 
   return (
-    <form className="filtros" aria-label="Filtros" noValidate onSubmit={enviar}>
+    <form className="filtros painel" aria-label="Filtros" noValidate onSubmit={enviar}>
       <label>
         De
         <input ref={campoDe} type="date" value={filtros.de} {...datas} onChange={(e) => mudar({ de: e.target.value })} />

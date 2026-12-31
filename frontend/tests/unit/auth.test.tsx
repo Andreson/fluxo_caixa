@@ -43,14 +43,14 @@ function abrir(caminho: string, parcial: Partial<UserManager> = {}) {
 
 test('conclui a entrada uma só vez e abre a tela pedida', async () => {
   const { oidc } = abrir('/entrar/retorno?code=c&state=s')
-  expect(await screen.findByRole('heading', { name: 'Saldo diário' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Relatórios' })).toBeTruthy()
   expect(oidc.signinRedirectCallback).toHaveBeenCalledOnce()
   expect(window.location.search).toBe('')
 })
 
 test('sessão expirada volta à entrada com aviso', async () => {
   const { oidc, expirar } = abrir('/entrar/retorno?code=c&state=s')
-  await screen.findByRole('heading', { name: 'Saldo diário' })
+  await screen.findByRole('heading', { name: 'Relatórios' })
   expirar()
   expect((await screen.findByRole('alert')).textContent).toContain('expirou')
   expect(oidc.removeUser).toHaveBeenCalled()

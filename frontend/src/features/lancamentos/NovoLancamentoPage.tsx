@@ -146,15 +146,15 @@ export function NovoLancamentoPage() {
         </div>
       )}
 
-      <form ref={formulario} onSubmit={aoEnviar} noValidate className="formulario">
+      <form ref={formulario} onSubmit={aoEnviar} noValidate className="formulario painel">
         <fieldset disabled={enviando || naoConfirmada} className="campos">
           <legend className="oculto">Dados do lançamento</legend>
           <fieldset className="opcoes">
             <legend>Tipo</legend>
-            <label><input type="radio" name="tipo" value="ENTRADA" defaultChecked /> Entrada</label>
-            <label><input type="radio" name="tipo" value="SAIDA" /> Saída</label>
+            <label className="entradas"><input type="radio" name="tipo" value="ENTRADA" defaultChecked /> Entrada</label>
+            <label className="saidas"><input type="radio" name="tipo" value="SAIDA" /> Saída</label>
           </fieldset>
-          <div className="campo">
+          <div className="campo destaque">
             <label>
               Valor (R$)
               <input name="valor" inputMode="decimal" autoComplete="off" required {...erro('valor')} />

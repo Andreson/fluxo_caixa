@@ -7,20 +7,24 @@ import { LancamentosRecentesPage } from '../features/lancamentos/LancamentosRece
 import { NovoLancamentoPage } from '../features/lancamentos/NovoLancamentoPage'
 import { usePendencia } from '../features/lancamentos/pendencia'
 import { SaldoDiarioPage } from '../features/saldo/SaldoDiarioPage'
+import { hojePorExtenso } from '../shared/formato'
+import { Icone, Simbolo, type NomeIcone } from '../shared/ui/Icone'
 
 const TODOS: Perfil[] = ['OPERADOR', 'GERENTE']
+const NOME_PERFIL: Record<Perfil, string> = { OPERADOR: 'Operador', GERENTE: 'Gerente' }
 
 interface Tela {
   caminho: string
   titulo: string
+  icone: NomeIcone
   perfis: Perfil[]
   conteudo: ReactNode
 }
 
 const TELAS: Tela[] = [
-  { caminho: '/lancamentos/novo', titulo: 'Novo lançamento', perfis: TODOS, conteudo: <NovoLancamentoPage /> },
-  { caminho: '/lancamentos', titulo: 'Lançamentos recentes', perfis: TODOS, conteudo: <LancamentosRecentesPage /> },
-  { caminho: '/saldo', titulo: 'Saldo diário', perfis: ['GERENTE'], conteudo: <SaldoDiarioPage /> },
+  { caminho: '/lancamentos/novo', titulo: 'Novo lançamento', icone: 'novo', perfis: TODOS, conteudo: <NovoLancamentoPage /> },
+  { caminho: '/lancamentos', titulo: 'Lançamentos recentes', icone: 'lista', perfis: TODOS, conteudo: <LancamentosRecentesPage /> },
+  { caminho: '/saldo', titulo: 'Relatórios', icone: 'relatorio', perfis: ['GERENTE'], conteudo: <SaldoDiarioPage /> },
 ]
 
 export function App() {
@@ -54,21 +58,28 @@ function AreaRestrita() {
     }
   }
   return (
-    <>
+    <div className="aplicacao">
       <a href="#conteudo" className="pular">Ir para o conteúdo</a>
       <header className="topo">
-        <strong>Fluxo de Caixa</strong>
+        <strong className="marca-sistema"><Simbolo /> Fluxo de Caixa</strong>
         <nav aria-label="Principal">
           {TELAS.filter((t) => perfil && t.perfis.includes(perfil)).map((t) => (
             <NavLink key={t.caminho} to={t.caminho} end>
+              <Icone nome={t.icone} />
               {t.titulo}
             </NavLink>
           ))}
         </nav>
-        <span className="usuario">{sessao.nome}</span>
-        <button type="button" className="secundario" onClick={aoSair}>
-          Sair
-        </button>
+        <div className="conta">
+          <p className="usuario">
+            <span>{sessao.nome}</span>
+            {perfil && <small>{NOME_PERFIL[perfil]}</small>}
+          </p>
+          <button type="button" className="secundario" onClick={aoSair}>
+            <Icone nome="sair" />
+            Sair
+          </button>
+        </div>
       </header>
       <main id="conteudo" tabIndex={-1}>
         {perfil ? <Outlet /> : (
@@ -77,7 +88,7 @@ function AreaRestrita() {
           </Mensagem>
         )}
       </main>
-    </>
+    </div>
   )
 }
 
@@ -89,7 +100,10 @@ function TelaRestrita({ tela }: { tela: Tela }) {
   }
   return (
     <>
-      <Titulo key={tela.caminho}>{tela.titulo}</Titulo>
+      <div className="cabecalho">
+        <Titulo key={tela.caminho}>{tela.titulo}</Titulo>
+        <p>{hojePorExtenso()}</p>
+      </div>
       {tela.conteudo}
     </>
   )

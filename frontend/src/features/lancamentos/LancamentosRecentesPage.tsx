@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/sessao'
 import { useConsulta, useHttp } from '../../shared/api/contexto'
 import { formatarData, formatarDataHora, formatarMoeda } from '../../shared/formato'
 import { Falha } from '../../shared/ui/Falha'
+import { Icone } from '../../shared/ui/Icone'
 import { lancamentosApi, type Lancamento } from './api'
 import { EstornoDialog } from './EstornoDialog'
 import { resolverPendencia, usePendencia } from './pendencia'
@@ -41,7 +42,7 @@ export function LancamentosRecentesPage() {
 
   return (
     <>
-      <p>{gerente ? 'Todos os lançamentos' : 'Seus lançamentos'} registrados nos últimos 7 dias.</p>
+      <p className="detalhe">{gerente ? 'Todos os lançamentos' : 'Seus lançamentos'} registrados nos últimos 7 dias.</p>
       <p ref={mensagem} role="status" tabIndex={-1} className={estorno ? 'sucesso' : undefined}>
         {estorno && `Estorno de ${formatarMoeda(estorno.amount)} registrado em ${formatarData(estorno.transaction_date)}.`}
       </p>
@@ -109,6 +110,7 @@ function Item({ lancamento: l, mostrarAutor, aoEstornar }: ItemProps) {
   const estornavel = l.status === 'LIQUIDADO' && !l.reversal_of_id
   return (
     <li>
+      <span className={entrada ? 'sentido entradas' : 'sentido saidas'}><Icone nome={entrada ? 'entrada' : 'saida'} /></span>
       <div>
         <strong>{l.category.name}</strong>
         {l.status === 'ESTORNADO' && <span className="marca">Estornado</span>}

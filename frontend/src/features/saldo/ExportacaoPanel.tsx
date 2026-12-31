@@ -74,7 +74,7 @@ export function ExportacaoPanel({ consulta }: { consulta: ConsultaSaldo }) {
   const pronta = pedido && exportacao?.status === 'CONCLUIDA' ? { de: pedido.consulta, atual: exportacao } : undefined
 
   return (
-    <section className="exportacao" aria-labelledby="exportacao-titulo">
+    <section className="exportacao painel" aria-labelledby="exportacao-titulo">
       <h2 id="exportacao-titulo">Exportar extrato</h2>
       <p className="detalhe">Arquivo CSV com os lançamentos do período e dos filtros consultados.</p>
       <div className="acoes">

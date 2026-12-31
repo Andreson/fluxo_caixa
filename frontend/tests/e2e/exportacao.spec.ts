@@ -10,7 +10,7 @@ test('gera e baixa o extrato filtrado só com o teclado', async ({ page }) => {
   await preencher(page, descricao)
   await expect(page.getByText(/registrada em/)).toBeVisible()
 
-  await page.getByRole('link', { name: 'Saldo diário' }).press('Enter')
+  await page.getByRole('link', { name: 'Relatórios' }).press('Enter')
   await expect(page.getByRole('table')).toBeVisible()
   await tabAte(page, 'combobox', 'Tipo')
   await page.keyboard.type('Entradas')

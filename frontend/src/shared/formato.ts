@@ -3,6 +3,7 @@ export const FUSO = 'America/Sao_Paulo'
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const diaIso = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' })
+const diaExtenso = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, weekday: 'long', day: 'numeric', month: 'long' })
 const dataHora = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, dateStyle: 'short', timeStyle: 'short' })
 
 /** Recebe o texto decimal da API; o Intl o formata sem passar por ponto flutuante. */
@@ -10,10 +11,20 @@ export function formatarMoeda(valor: string): string {
   return moeda.format(valor as Intl.StringNumericLiteral)
 }
 
+/** Soma valores da API ("-12.30") em centavos inteiros, sem ponto flutuante. */
+export function somar(valores: string[]): string {
+  const total = valores.reduce((soma, v) => soma + BigInt(v.replace('.', '')), 0n)
+  const digitos = (total < 0n ? -total : total).toString().padStart(3, '0')
+  return `${total < 0n ? '-' : ''}${digitos.slice(0, -2)}.${digitos.slice(-2)}`
+}
+
 export function formatarData(iso: string): string {
   const [ano, mes, dia] = iso.split('-')
   return `${dia}/${mes}/${ano}`
 }
+
+/** Exemplo: "quinta-feira, 31 de dezembro". */
+export const hojePorExtenso = () => diaExtenso.format(new Date())
 
 export const formatarDataHora = (instante: string) => dataHora.format(new Date(instante))
 

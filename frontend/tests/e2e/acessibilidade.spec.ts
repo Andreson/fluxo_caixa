@@ -11,6 +11,19 @@ for (const width of [360, 1280]) {
       await verificar(page)
     })
 
+    test('página de senha do Keycloak, com erro', async ({ page }) => {
+      await page.goto('/entrar')
+      await page.getByRole('button', { name: 'Entrar' }).click()
+      await expect(page.getByRole('heading', { name: 'Entre com seu usuário' })).toBeVisible()
+      await verificar(page)
+      // Usuário inexistente: não conta como tentativa contra uma conta real.
+      await page.locator('#username').fill('nao-existe')
+      await page.locator('#password').fill('errada')
+      await page.locator('#kc-login').click()
+      await expect(page.getByText(/inválid/)).toBeVisible()
+      await verificar(page)
+    })
+
     test('novo lançamento, com erros e sem confirmação', async ({ page }) => {
       await entrar(page, 'gerente.a', '/lancamentos/novo')
       await page.getByRole('button', { name: 'Registrar' }).click()
@@ -50,7 +63,7 @@ for (const width of [360, 1280]) {
       await verificar(page)
     })
 
-    test('saldo diário', async ({ page }) => {
+    test('relatórios', async ({ page }) => {
       await entrar(page, 'gerente.a', '/saldo')
       await expect(page.getByRole('table')).toBeVisible()
       await verificar(page)

@@ -27,7 +27,7 @@ test('retroativo avisa o saldo alterado; filtros e agrupamento funcionam só com
   await preencher(page, `e2e ${crypto.randomUUID()}`)
   await expect(page.getByText(/registrada em/)).toBeVisible()
 
-  await page.getByRole('link', { name: 'Saldo diário' }).press('Enter')
+  await page.getByRole('link', { name: 'Relatórios' }).press('Enter')
   await expect(async () => {
     await consultar(page)
     expect(await causas(page)).toBeGreaterThan(antes)

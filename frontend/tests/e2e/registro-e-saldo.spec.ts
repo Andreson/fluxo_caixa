@@ -20,7 +20,7 @@ test('o lançamento registrado aparece no saldo em até 60 s, só com o teclado'
   await preencher(page, `e2e ${crypto.randomUUID()}`)
   await expect(page.getByText(/registrada em/)).toBeVisible()
 
-  await page.getByRole('link', { name: 'Saldo diário' }).press('Enter')
+  await page.getByRole('link', { name: 'Relatórios' }).press('Enter')
   await expect(async () => {
     await tabAte(page, 'button', 'Consultar')
     await page.keyboard.press('Enter')

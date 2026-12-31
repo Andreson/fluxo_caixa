@@ -5,6 +5,8 @@ import { Falha } from '../../shared/ui/Falha'
 import { formatarPeriodo, saldoApi, type Atualidade, type ConsultaSaldo, type RelatorioSaldo } from './api'
 import { ExportacaoPanel } from './ExportacaoPanel'
 import { FiltrosSaldo } from './FiltrosSaldo'
+import { GraficoFluxo } from './GraficoFluxo'
+import { Indicadores } from './Indicadores'
 import { SaldoAlteradoAviso } from './SaldoAlteradoAviso'
 
 export function SaldoDiarioPage() {
@@ -23,8 +25,10 @@ export function SaldoDiarioPage() {
       {consulta.estado === 'pronta' && (
         <>
           <Situacao atualidade={consulta.dados.freshness} />
+          <Indicadores relatorio={consulta.dados} />
           <SaldoAlteradoAviso relatorio={consulta.dados} />
           {consulta.dados.filtered && <p>Com filtro, aparecem só os totais do recorte, sem saldo.</p>}
+          <GraficoFluxo relatorio={consulta.dados} />
           <Tabela relatorio={consulta.dados} agrupado={filtros.agrupar !== 'DAY'} />
         </>
       )}
@@ -46,7 +50,7 @@ function Situacao({ atualidade: { status, updated_until: ate, timezone } }: { at
 function Tabela({ relatorio: { items, filtered }, agrupado }: { relatorio: RelatorioSaldo; agrupado: boolean }) {
   return (
     // Em telas estreitas a tabela rola aqui dentro; o foco permite rolar pelo teclado.
-    <div className="rolagem" role="region" aria-label={filtered ? 'Totais do filtro' : 'Saldo por período'} tabIndex={0}>
+    <div className="painel rolagem" role="region" aria-label={filtered ? 'Totais do filtro' : 'Saldo por período'} tabIndex={0}>
       <table>
         <thead>
           <tr>

@@ -70,7 +70,7 @@ describe('operador', () => {
     abrir('/saldo', como('OPERADOR'))
     expect(links()).toEqual(['Novo lançamento', 'Lançamentos recentes'])
     expect(titulo('Acesso não permitido')).toBeTruthy()
-    expect(titulo('Saldo diário')).toBeNull()
+    expect(titulo('Relatórios')).toBeNull()
   })
 
   test.each([
@@ -85,9 +85,9 @@ describe('operador', () => {
 describe('gerente', () => {
   test('vê as três telas e abre o saldo pelo menu', async () => {
     abrir('/', como('GERENTE'))
-    expect(links()).toEqual(['Novo lançamento', 'Lançamentos recentes', 'Saldo diário'])
-    await userEvent.click(screen.getByRole('link', { name: 'Saldo diário' }))
-    expect(titulo('Saldo diário')).toBeTruthy()
+    expect(links()).toEqual(['Novo lançamento', 'Lançamentos recentes', 'Relatórios'])
+    await userEvent.click(screen.getByRole('link', { name: 'Relatórios' }))
+    expect(titulo('Relatórios')).toBeTruthy()
   })
 
   test('sai', async () => {
