@@ -35,6 +35,10 @@ class UmWorkflowPorConteinerTest(unittest.TestCase):
         # O workflow chamado não pode ter mais permissões que o chamador.
         for texto in (base, *(DEPLOYS[app] for app in ecs.APPS)):
             self.assertIn("packages: read", texto)
+            self.assertIn("actions: read", texto)
+        # Sem versão informada, busca o último commit da main com CI verde (não HEAD).
+        self.assertIn("actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1", base)
+        self.assertNotIn("${VERSAO:-origin/main}", base)
 
     def test_aplicacoes_implantadas_a_cada_push_depois_do_ci(self):
         for app in ecs.APPS:
@@ -64,13 +68,16 @@ class UmWorkflowPorConteinerTest(unittest.TestCase):
         self.assertEqual(re.findall(r"^      app: (.+)$", texto, re.M), java)
         self.assertEqual(re.findall(r"uses: (\S+)", texto), ["./.github/workflows/_ecs-app.yml"] * len(java))
         self.assertEqual(texto.count("secrets: inherit"), len(java))
-        # Sem versão informada, todos usam o mesmo commit, mesmo que a main avance durante o deploy.
-        self.assertEqual(texto.count("versao: ${{ inputs.versao || github.sha }}"), len(java))
+        # Sem versão informada, o job resolver escolhe uma vez o último commit da main com CI verde.
+        self.assertIn("actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1", texto)
+        self.assertEqual(texto.count("versao: ${{ needs.resolver.outputs.versao }}"), len(java))
+        self.assertEqual(texto.count("needs: resolver\n"), len(java) - 1)
+        self.assertEqual(texto.count("actions: read"), len(java) + 1)
         # O relay usa as tabelas criadas pelas migrations da core-api.
-        self.assertRegex(texto, r"  producer-outbox-relay:\n(?:    #.*\n)?    needs: core-api\n")
+        self.assertRegex(texto, r"  producer-outbox-relay:\n(?:    #.*\n)?    needs: \[resolver, core-api\]\n")
         self.assertIn("if: ${{ !cancelled() && needs.core-api.result == 'success' }}", texto)
-        self.assertEqual(texto.count("needs:"), 1)
-        self.assertNotRegex(texto, r"workflow_run|schedule:|push:|type: choice|matrix:")
+        self.assertEqual(texto.count("needs:"), len(java))
+        self.assertNotRegex(texto, r"workflow_run:|schedule:|push:|type: choice|matrix:")
         # Fora ele, só os workflows de cada contêiner chamam as bases de deploy.
         chamam = {a.name for a in PASTA.glob("*.yml") if re.search(r"uses: \./\.github/workflows/_ecs-", a.read_text())}
         self.assertEqual(chamam, {"umbrella-api-deploy.yml", *(f"deploy-ecs-{nome}.yml" for nome in BASES)})

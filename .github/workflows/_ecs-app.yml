@@ -40,7 +40,7 @@ jobs:
     # A role da AWS só aceita este ambiente, restrito à main.
     # Homologação: roda sem aprovação. Produção exige o ambiente "producao", com aprovação (infra/ecs/GITHUB.md).
     environment: aws
-    permissions: { contents: read, id-token: write, packages: read }
+    permissions: { actions: read, contents: read, id-token: write, packages: read }
     env:
       APP: ${{ inputs.app }}
       VERSAO: ${{ inputs.versao }}
@@ -48,10 +48,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0 }
       - name: Escolher a versão
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           VERSAO="${VERSAO##* }"
-          [[ -z "$VERSAO" || "$VERSAO" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::Versão inválida"; exit 1; }
-          commit="$(git rev-parse --verify "${VERSAO:-origin/main}^{commit}")"
+          if [ -z "$VERSAO" ]; then
+            VERSAO="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')"
+            [ -n "$VERSAO" ] || { echo "::error::Nenhum CI concluído com sucesso na main"; exit 1; }
+            echo "::notice::Versão não informada: usando o último commit da main com CI verde ($VERSAO)"
+          fi
+          [[ "$VERSAO" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::Versão inválida"; exit 1; }
+          commit="$(git rev-parse --verify "${VERSAO}^{commit}")"
           git merge-base --is-ancestor "$commit" origin/main || { echo "::error::O commit não está na main"; exit 1; }
           git checkout --detach "$commit"
           echo "COMMIT=$commit" >> "$GITHUB_ENV"
