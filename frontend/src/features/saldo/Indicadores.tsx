@@ -6,6 +6,7 @@ export function Indicadores({ relatorio: { items, filtered } }: { relatorio: Rel
   const ultimo = items.at(-1)
   if (!ultimo) return null
   const principal = filtered ? somar(items.map((i) => i.net)) : ultimo.closing_balance
+  const quantidade = items.reduce((total, i) => total + i.count, 0)
   return (
     <dl className="indicadores">
       <div className="principal">
@@ -20,9 +21,13 @@ export function Indicadores({ relatorio: { items, filtered } }: { relatorio: Rel
         <dt>Total de saídas</dt>
         <dd>{formatarMoeda(somar(items.map((i) => i.total_debits)))}</dd>
       </div>
-      <div>
+      <div className="movimentado">
         <dt>Total de lançamentos</dt>
-        <dd>{items.reduce((total, i) => total + i.count, 0).toLocaleString('pt-BR')}</dd>
+        {/* Entradas mais saídas: o valor movimentado, e não o resultado. */}
+        <dd>{formatarMoeda(somar(items.flatMap((i) => [i.total_credits, i.total_debits])))}</dd>
+        <dd className="quantidade">
+          {quantidade.toLocaleString('pt-BR')} {quantidade === 1 ? 'lançamento' : 'lançamentos'}, entradas + saídas
+        </dd>
       </div>
     </dl>
   )

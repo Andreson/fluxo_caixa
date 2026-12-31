@@ -218,8 +218,10 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .indicadores > div { padding: 1rem; background: var(--superficie); }
 .indicadores dt { color: var(--suave); font-size: 0.875rem; }
 .indicadores dd { margin: 0.25rem 0 0; font-size: 1.125rem; font-stretch: 105%; font-variant-numeric: tabular-nums; font-weight: 660; overflow-wrap: anywhere; }
-.indicadores .entradas dt::before, .indicadores .saidas dt::before, .legenda span::before { content: ''; display: inline-block; width: 0.625rem; height: 0.625rem; margin-right: 0.5rem; border-radius: 2px; background: var(--entrada); }
+.indicadores .quantidade { color: var(--suave); font-size: 0.8125rem; font-stretch: normal; font-weight: 400; }
+.indicadores .entradas dt::before, .indicadores .saidas dt::before, .indicadores .movimentado dt::before, .legenda span::before { content: ''; display: inline-block; width: 0.625rem; height: 0.625rem; margin-right: 0.5rem; border-radius: 2px; background: var(--entrada); }
 .indicadores .saidas dt::before, .legenda .saidas::before { background: var(--saida); }
+.indicadores .movimentado dt::before { background: var(--cobre); }
 .indicadores .principal, .indicadores > div:last-child { grid-column: 1 / -1; }
 .indicadores .principal { background: var(--tinta); color: #fff; }
 .indicadores .principal dt { color: #c6d6db; }
@@ -227,7 +229,8 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 @media (min-width: 62rem) {
   .indicadores { grid-template-columns: 1.8fr 1fr 1fr 1fr; }
   .indicadores .principal, .indicadores > div:last-child { grid-column: auto; }
-  .indicadores > div { display: flex; flex-direction: column; justify-content: space-between; padding: 1.25rem; }
+  .indicadores > div { display: flex; flex-direction: column; padding: 1.25rem; }
+  .indicadores .principal { justify-content: space-between; }
   .indicadores dd { font-size: 1.25rem; }
 }
 

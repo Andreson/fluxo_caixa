@@ -28,7 +28,7 @@ test.each([
 
 test('mostra o último saldo e os totais do período', () => {
   render(<Indicadores relatorio={relatorio(DIAS)} />)
-  expect(texto()).toBe('Saldo em 02/01/2026-R$ 30,00Total de entradasR$ 100,30Total de saídasR$ 130,30Total de lançamentos3')
+  expect(texto()).toBe('Saldo em 02/01/2026-R$ 30,00Total de entradasR$ 100,30Total de saídasR$ 130,30Total de lançamentosR$ 230,603 lançamentos, entradas + saídas')
 })
 
 test('com filtro mostra o resultado, e não um saldo', () => {
