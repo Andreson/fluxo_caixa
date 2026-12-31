@@ -1,0 +1,50 @@
+# Reimplanta de uma vez os quatro serviços Java na homologação, todos no mesmo commit. Só pelo botão.
+# Única exceção à regra "um workflow por contêiner" (infra/ecs/GITHUB.md): os individuais continuam valendo.
+# Não inclui o frontend nem os bancos.
+name: UmbrellaApiDeploy
+run-name: UmbrellaApiDeploy ${{ inputs.versao || github.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Commit da main a implantar (vazio = último)
+        required: false
+        type: string
+permissions: {}
+
+jobs:
+  core-api:
+    permissions: { contents: read, id-token: write, packages: read }
+    uses: ./.github/workflows/_ecs-app.yml
+    secrets: inherit
+    with:
+      app: core-api
+      versao: ${{ inputs.versao || github.sha }}
+
+  producer-outbox-relay:
+    # Usa as tabelas criadas pelas migrations da core-api; se ela falhar, não é implantado.
+    needs: core-api
+    # Explícito porque a etapa "conferir" da core-api é pulada aqui, e o GitHub pode propagar isso para quem depende dela.
+    if: ${{ !cancelled() && needs.core-api.result == 'success' }}
+    permissions: { contents: read, id-token: write, packages: read }
+    uses: ./.github/workflows/_ecs-app.yml
+    secrets: inherit
+    with:
+      app: producer-outbox-relay
+      versao: ${{ inputs.versao || github.sha }}
+
+  consumer-consolidation-data:
+    permissions: { contents: read, id-token: write, packages: read }
+    uses: ./.github/workflows/_ecs-app.yml
+    secrets: inherit
+    with:
+      app: consumer-consolidation-data
+      versao: ${{ inputs.versao || github.sha }}
+
+  reports-api:
+    permissions: { contents: read, id-token: write, packages: read }
+    uses: ./.github/workflows/_ecs-app.yml
+    secrets: inherit
+    with:
+      app: reports-api
+      versao: ${{ inputs.versao || github.sha }}

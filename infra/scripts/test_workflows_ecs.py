@@ -56,6 +56,25 @@ class UmWorkflowPorConteinerTest(unittest.TestCase):
             with self.subTest(nome):
                 self.assertNotRegex(texto, r"type: choice|options:|matrix:|\btod[ao]s\b")
 
+    def test_guarda_chuva_reimplanta_so_os_servicos_java(self):
+        # Única exceção à regra de um workflow por contêiner, pedida para reimplantar as APIs juntas.
+        texto = (PASTA / "umbrella-api-deploy.yml").read_text()
+        java = [app for app in ecs.APPS if app != "frontend"]
+        self.assertIn("name: UmbrellaApiDeploy\n", texto)
+        self.assertEqual(re.findall(r"^      app: (.+)$", texto, re.M), java)
+        self.assertEqual(re.findall(r"uses: (\S+)", texto), ["./.github/workflows/_ecs-app.yml"] * len(java))
+        self.assertEqual(texto.count("secrets: inherit"), len(java))
+        # Sem versão informada, todos usam o mesmo commit, mesmo que a main avance durante o deploy.
+        self.assertEqual(texto.count("versao: ${{ inputs.versao || github.sha }}"), len(java))
+        # O relay usa as tabelas criadas pelas migrations da core-api.
+        self.assertRegex(texto, r"  producer-outbox-relay:\n(?:    #.*\n)?    needs: core-api\n")
+        self.assertIn("if: ${{ !cancelled() && needs.core-api.result == 'success' }}", texto)
+        self.assertEqual(texto.count("needs:"), 1)
+        self.assertNotRegex(texto, r"workflow_run|schedule:|push:|type: choice|matrix:")
+        # Fora ele, só os workflows de cada contêiner chamam as bases de deploy.
+        chamam = {a.name for a in PASTA.glob("*.yml") if re.search(r"uses: \./\.github/workflows/_ecs-", a.read_text())}
+        self.assertEqual(chamam, {"umbrella-api-deploy.yml", *(f"deploy-ecs-{nome}.yml" for nome in BASES)})
+
     def test_bases_sem_botao_em_homologacao_e_com_fila_por_conteiner(self):
         for base, entrada in (("_ecs-app", "app"), ("_ecs-conteiner", "servico")):
             texto = (PASTA / f"{base}.yml").read_text()

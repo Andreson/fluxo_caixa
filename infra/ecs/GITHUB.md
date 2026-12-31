@@ -8,9 +8,11 @@ Todo deploy de contêiner no ECS sai daqui. O Terraform cria só a infraestrutur
 - **Bancos e serviços de apoio:** só pelo botão *Run workflow*, porque ficam fora do ar por alguns minutos.
 - **Voltar a uma versão:** use *Run workflow* na aplicação e informe o commit. O próximo push na `main` implanta a versão nova de novo.
 
+- **Reimplantar os quatro serviços Java de uma vez:** rode **UmbrellaApiDeploy**. Ele não inclui o frontend nem os bancos. O `producer-outbox-relay` espera a `core-api`; os outros rodam ao mesmo tempo. Se um falhar, use *Re-run failed jobs* ou o workflow só dele.
+
 Em produção, a aprovação manual é obrigatória.
 
-**Regra: cada contêiner tem o próprio workflow, que implanta só ele.** Não crie opções como "todos", listas de escolha nem `matrix`. Contêiner novo exige `deploy-ecs-<nome>.yml`; `infra/scripts/test_workflows_ecs.py` confere isso no CI. Os passos comuns ficam em `_ecs-app.yml` e `_ecs-conteiner.yml`, que não têm botão.
+**Regra: cada contêiner tem o próprio workflow, que implanta só ele.** Não crie opções como "todos", listas de escolha nem `matrix`. Contêiner novo exige `deploy-ecs-<nome>.yml`; `infra/scripts/test_workflows_ecs.py` confere isso no CI. A única exceção é o `UmbrellaApiDeploy` (`umbrella-api-deploy.yml`), que reúne os serviços Java; serviço Java novo também entra nele. Os passos comuns ficam em `_ecs-app.yml` e `_ecs-conteiner.yml`, que não têm botão.
 
 Em *Actions*, o nome é sempre **Deploy ECS - *contêiner***. Na primeira vez, siga esta ordem, esperando cada etapa terminar; dentro da etapa, podem rodar juntos:
 
