@@ -133,7 +133,10 @@ services:
       KC_HTTP_MANAGEMENT_SCHEME: http
     ports: ["127.0.0.1:9443:8443"]
     volumes:
+      # Usuários, senhas, realms, clientes e chaves. O realm abaixo só é importado se ainda não existir aqui.
+      - keycloak-dados:/opt/keycloak/data
       - ./keycloak/realm-fluxo-caixa.json:/opt/keycloak/data/import/realm-fluxo-caixa.json:ro
+      - ./keycloak/tema:/opt/keycloak/themes/fluxo-caixa:ro
       - ./certs/servidor.crt:/certs/servidor.crt:ro
       - ./certs/servidor.key:/certs/servidor.key:ro
     healthcheck:
@@ -212,6 +215,7 @@ services:
     environment:
       <<: *tls
       REPORTS_MONGO_URI: mongodb://reports:${REPORTS_MONGO_PASSWORD}@mongo:27017/fluxo_caixa?replicaSet=rs0&serverSelectionTimeoutMS=2000&connectTimeoutMS=2000&socketTimeoutMS=5000
+      CACHE_HABILITADO: ${CACHE_HABILITADO:-true}
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       S3_ENDPOINT: http://minio:9000
@@ -255,3 +259,4 @@ volumes:
   mongo-config:
   rabbitmq-dados:
   minio-dados:
+  keycloak-dados:
