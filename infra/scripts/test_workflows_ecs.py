@@ -36,6 +36,21 @@ class UmWorkflowPorConteinerTest(unittest.TestCase):
         for texto in (base, *(DEPLOYS[app] for app in ecs.APPS)):
             self.assertIn("packages: read", texto)
 
+    def test_aplicacoes_implantadas_a_cada_push_depois_do_ci(self):
+        for app in ecs.APPS:
+            relay = app == "producer-outbox-relay"  # usa as tabelas criadas pelas migrations da core-api
+            with self.subTest(app):
+                texto = DEPLOYS[app]
+                self.assertEqual(re.findall(r"workflows: (.+)", texto), ['["Deploy ECS - core-api"]' if relay else "[CI]"])
+                self.assertIn("branches: [main]", texto)
+                for exigencia in ("conclusion == 'success'", f"event == '{'workflow_run' if relay else 'push'}'",
+                                  "head_branch == 'main'", "head_repository.full_name == github.repository"):
+                    self.assertIn(f"github.event.workflow_run.{exigencia}", texto)
+        self.assertIn("name: CI\n", (PASTA / "ci.yml").read_text())
+        # Bancos e serviços de apoio saem do ar no deploy: só pelo botão.
+        for nome in set(DEPLOYS) - set(ecs.APPS):
+            self.assertNotIn("workflow_run", DEPLOYS[nome], nome)
+
     def test_nenhum_workflow_oferece_escolha_ou_lote(self):
         for nome, texto in DEPLOYS.items():
             with self.subTest(nome):

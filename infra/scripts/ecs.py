@@ -109,6 +109,8 @@ def dispensados(ambiente):
         nomes |= {"REDIS_HOST", "REDIS_PASSWORD", "SPRING_DATA_REDIS_SSL_ENABLED", "SPRING_DATA_REDIS_SSL_BUNDLE"}
     if not ambiente.get("IDP_ADMIN_URL"):  # sem ela, só a gestão de usuários fica indisponível
         nomes |= {"IDP_ADMIN_URL", "IDP_GESTAO_SEGREDO", "IDP_ADMIN_SSL_BUNDLE"}
+    if ambiente.get("RASTREAMENTO_HABILITADO") != "true":  # sem o coletor, cada envio viraria um aviso no log
+        nomes |= {"OTEL_TRACING_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SAMPLING_PROBABILITY"}
     if ambiente.get("DADOS_DE_TESTE") != "true":
         nomes.add("SPRING_FLYWAY_LOCATIONS")
     if not ambiente.get("SERVICOS_CA_B64"):  # só infra/ecs/conteineres usa CA própria

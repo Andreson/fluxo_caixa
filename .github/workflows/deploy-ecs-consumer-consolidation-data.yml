@@ -1,7 +1,12 @@
 # Implanta só o contêiner consumer-consolidation-data no ECS. Precisa do MongoDB e do RabbitMQ.
 name: Deploy ECS - consumer-consolidation-data
-run-name: Deploy ECS - consumer-consolidation-data ${{ inputs.versao || '(última da main)' }}
+run-name: Deploy ECS - consumer-consolidation-data ${{ inputs.versao || github.event.workflow_run.head_sha || '(última da main)' }}
 on:
+  # Automático: a cada push na main, depois que o CI passar.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       versao:
@@ -12,10 +17,16 @@ permissions: {}
 
 jobs:
   consumer-consolidation-data:
+    # Pelo botão, ou por um fluxo que passou na main deste repositório: nunca por um pull request ou fork.
+    if: >-
+      github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
     permissions: { contents: read, id-token: write, packages: read }
     uses: ./.github/workflows/_ecs-app.yml
     # Sem isto, o workflow chamado não recebe os segredos do ambiente aws.
     secrets: inherit
     with:
       app: consumer-consolidation-data
-      versao: ${{ inputs.versao }}
+      versao: ${{ inputs.versao || github.event.workflow_run.head_sha }}
+      automatico: ${{ github.event_name == 'workflow_run' }}

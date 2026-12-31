@@ -1,8 +1,14 @@
 # Deploy no ECS pelo GitHub Actions
 
-Todo deploy de contêiner no ECS sai daqui, pelo botão *Run workflow*. O Terraform cria só a infraestrutura.
+Todo deploy de contêiner no ECS sai daqui. O Terraform cria só a infraestrutura.
 
-**O ambiente atual é o de homologação: o deploy roda assim que você clica, sem aprovação.** Em produção, a aprovação manual é obrigatória.
+**O ambiente atual é o de homologação, sem aprovação:**
+
+- **Aplicações:** a cada push na `main`, as cinco são implantadas sozinhas depois que o CI passa. O `producer-outbox-relay` espera a `core-api`, que aplica as migrations; se ela falhar, ele não é implantado. Se a `main` avançar antes do fim do CI, só o commit mais novo é implantado.
+- **Bancos e serviços de apoio:** só pelo botão *Run workflow*, porque ficam fora do ar por alguns minutos.
+- **Voltar a uma versão:** use *Run workflow* na aplicação e informe o commit. O próximo push na `main` implanta a versão nova de novo.
+
+Em produção, a aprovação manual é obrigatória.
 
 **Regra: cada contêiner tem o próprio workflow, que implanta só ele.** Não crie opções como "todos", listas de escolha nem `matrix`. Contêiner novo exige `deploy-ecs-<nome>.yml`; `infra/scripts/test_workflows_ecs.py` confere isso no CI. Os passos comuns ficam em `_ecs-app.yml` e `_ecs-conteiner.yml`, que não têm botão.
 
@@ -16,7 +22,7 @@ Em *Actions*, o nome é sempre **Deploy ECS - *contêiner***. Na primeira vez, s
 | 4 | `producer-outbox-relay`, `consumer-consolidation-data`, `reports-api`, `frontend` | O relay usa as tabelas criadas na etapa 3 |
 | 5 (opcional) | `adot-collector` | Coleta métricas e rastreamento |
 
-Depois disso, implante só o que mudou. Se houver migration nova, a `core-api` vai antes do `producer-outbox-relay`.
+Pelo botão, implante só o que mudou. Se houver migration nova, a `core-api` vai antes do `producer-outbox-relay`.
 
 Antes, crie a infraestrutura e grave as senhas, conforme o [README](README.md).
 

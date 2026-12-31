@@ -87,6 +87,12 @@ class ManifestosTest(unittest.TestCase):
         self.assertNotIn("OUTBOX_CDC", json.dumps(ecs.montar_tarefa(PLATAFORMA, ambiente, "producer-outbox-relay", VERSAO)))
         self.assertNotIn("REDIS", json.dumps(ecs.montar_tarefa(PLATAFORMA, ambiente, "reports-api", VERSAO)))
 
+    def test_rastreamento_so_quando_pedido(self):
+        for app in ecs.APPS[:-1]:
+            self.assertNotIn("OTEL", json.dumps(self.tarefas[app]), app)
+            ligado = ecs.montar_tarefa(PLATAFORMA, {**AMBIENTE, "RASTREAMENTO_HABILITADO": "true"}, app, VERSAO)
+            self.assertIn({"name": "OTEL_TRACING_ENABLED", "value": "true"}, conteiner(ligado)["environment"], app)
+
     def test_dados_de_teste_so_quando_pedidos(self):
         self.assertNotIn("db/dev", json.dumps(self.tarefas["core-api"]))
         tarefa = ecs.montar_tarefa(PLATAFORMA, {**AMBIENTE, "DADOS_DE_TESTE": "true"}, "core-api", VERSAO)
