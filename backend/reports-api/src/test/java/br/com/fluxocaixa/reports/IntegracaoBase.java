@@ -13,15 +13,19 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -32,6 +36,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.utility.DockerImageName;
 
 /** MongoDB e Redis reais, com os usuários de infra/, e um provedor de chaves local. Compartilhado entre as classes. */
 @SpringBootTest
@@ -48,8 +53,13 @@ public abstract class IntegracaoBase {
     protected static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8-alpine")
             .withExposedPorts(6379).withCommand("redis-server", "--requirepass", "teste", "--save", "");
 
+    protected static final GenericContainer<?> MINIO = new GenericContainer<>(imagemMinio())
+            .withExposedPorts(9000).withCommand("server", "/data")
+            .withEnv("MINIO_ROOT_USER", "minio").withEnv("MINIO_ROOT_PASSWORD", "teste-minio");
+
     static {
         REDIS.start();
+        MINIO.start();
         try {
             HttpServer idp = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
             byte[] jwks = new JWKSet(CHAVE.toPublicJWK()).toString().getBytes(StandardCharsets.UTF_8);
@@ -79,6 +89,13 @@ public abstract class IntegracaoBase {
         p.add("REDIS_HOST", REDIS::getHost);
         p.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
         p.add("REDIS_PASSWORD", () -> "teste");
+        p.add("S3_ENDPOINT", () -> "http://" + MINIO.getHost() + ":" + MINIO.getMappedPort(9000));
+        p.add("S3_BUCKET", () -> "teste");
+        p.add("app.armazenamento.usuario", () -> "minio");
+        p.add("app.armazenamento.senha", () -> "teste-minio");
+        p.add("app.armazenamento.criar-bucket", () -> true);
+        p.add("app.armazenamento.tempo-limite", () -> "1s");
+        p.add("app.exportacao.agendamento", () -> false);
         p.add("app.seguranca.emissor", () -> EMISSOR);
         p.add("app.seguranca.jwks-uri", () -> EMISSOR + "/jwks");
         p.add("app.seguranca.ssl-bundle", () -> "");
@@ -129,6 +146,17 @@ public abstract class IntegracaoBase {
     protected static MockHttpServletRequestBuilder saldo(String token, String inicio, String fim) {
         return get("/v1/reports/daily-balance").param("start_date", inicio).param("end_date", fim)
                 .header("Authorization", "Bearer " + token);
+    }
+
+    /** A mesma imagem, fixada por digest, do ambiente local. */
+    private static DockerImageName imagemMinio() {
+        try (Stream<String> linhas = Files.lines(
+                Path.of(System.getProperty("raiz.projeto"), "infra/docker-compose.yml"))) {
+            return DockerImageName.parse(linhas.map(String::trim).filter(l -> l.startsWith("image: cgr.dev"))
+                    .findFirst().orElseThrow().substring("image: ".length()));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     protected static void pausar(GenericContainer<?> container) {

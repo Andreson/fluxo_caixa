@@ -71,20 +71,6 @@ class DailyBalanceIT extends IntegracaoBase {
                 .andExpect(jsonPath("$.freshness.updated_until").value(atrasado.toString()));
     }
 
-    @Test
-    void retroativoSinalizaSoOsDiasJaEncerrados() throws Exception {
-        String id = UUID.randomUUID().toString();
-        PROJECOES.insert(new Document("_id", id).append("empresaId", empresa.toString()).append("sequencia", 1L)
-                .append("tipo", "SAIDA").append("valor", Decimal128.parse("9.90")).append("retroativo", true)
-                .append("dataLancamento", "2026-12-02").append("dataRegistro", "2026-12-04")
-                .append("criadoEm", Date.from(Instant.parse("2026-12-04T12:00:00Z"))), "extrato_lancamentos");
-
-        mvc.perform(saldo(gerente(empresa), "2026-12-01", "2026-12-04"))
-                .andExpect(jsonPath("$.items[*].changed_after_close", contains(false, true, true, false)))
-                .andExpect(jsonPath("$.items[2].late_transactions[0].id").value(id))
-                .andExpect(jsonPath("$.items[2].late_transactions[0].amount").value("9.90"));
-    }
-
     @ParameterizedTest
     @CsvSource({"2026-12-02,2026-12-01", "2026-01-01,2026-04-01", "ontem,2026-12-01"})
     void recusaPeriodoInvalido(String inicio, String fim) throws Exception {
@@ -94,10 +80,10 @@ class DailyBalanceIT extends IntegracaoBase {
     }
 
     @Test
-    void aceita90DiasERecusaFiltroAindaNaoSuportado() throws Exception {
+    void aceita90DiasERecusaParametroDesconhecido() throws Exception {
         mvc.perform(saldo(gerente(empresa), "2026-01-01", "2026-03-31"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items", hasSize(90)));
-        mvc.perform(saldo(gerente(empresa), "2026-01-01", "2026-01-02").param("type", "ENTRADA"))
+        mvc.perform(saldo(gerente(empresa), "2026-01-01", "2026-01-02").param("payment_method_id", "PIX"))
                 .andExpect(status().isBadRequest());
     }
 

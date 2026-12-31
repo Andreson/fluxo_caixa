@@ -1,6 +1,5 @@
 package br.com.fluxocaixa.reports.infrastructure.cache;
 
-import br.com.fluxocaixa.reports.application.RelatorioSaldo;
 import java.time.Duration;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -26,16 +25,16 @@ public class RelatorioCache {
         this.json = json;
     }
 
-    public RelatorioSaldo obter(String chave, Supplier<RelatorioSaldo> consulta) {
+    public <T> T obter(String chave, Class<T> tipo, Supplier<T> consulta) {
         try {
             String guardado = redis.opsForValue().get(chave);
             if (guardado != null) {
-                return json.readValue(guardado, RelatorioSaldo.class);
+                return json.readValue(guardado, tipo);
             }
         } catch (DataAccessException | JacksonException e) {
             LOG.warn("Cache ignorado na leitura: {}", e.getClass().getSimpleName());
         }
-        RelatorioSaldo relatorio = consulta.get();
+        T relatorio = consulta.get();
         try {
             redis.opsForValue().set(chave, json.writeValueAsString(relatorio), VALIDADE);
         } catch (DataAccessException e) {

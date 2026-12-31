@@ -15,3 +15,9 @@ management:
 app:
   seguranca:
     emissor: https://localhost:9443/realms/fluxo-caixa
+  armazenamento:
+    endpoint: http://localhost:9000
+    bucket: fluxo-caixa-exportacoes
+    usuario: minio
+    senha: ${MINIO_ROOT_PASSWORD}
+    criar-bucket: true

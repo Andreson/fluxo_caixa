@@ -1,4 +1,4 @@
-package br.com.fluxocaixa.reports.application;
+package br.com.fluxocaixa.reports.domain;
 
 public class ConsultaInvalidaException extends RuntimeException {
 

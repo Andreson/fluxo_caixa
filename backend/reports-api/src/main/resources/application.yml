@@ -9,6 +9,13 @@ spring:
       password: ${REDIS_PASSWORD}
       timeout: 500ms
       connect-timeout: 500ms
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true # filtro com nome errado não pode ser ignorado
+  task:
+    scheduling:
+      pool:
+        size: 2 # apagar vencidos não espera a geração
   ssl:
     bundle:
       pem:
@@ -57,3 +64,9 @@ app:
     jwks-uri: ${app.seguranca.emissor}/protocol/openid-connect/certs
     audiencia: fluxo-caixa-api
     ssl-bundle: idp
+  armazenamento:
+    endpoint: ${S3_ENDPOINT:}
+    regiao: ${AWS_REGION:sa-east-1}
+    bucket: ${S3_BUCKET}
+    criar-bucket: false
+    tempo-limite: 15s

@@ -1,7 +1,9 @@
 package br.com.fluxocaixa.reports.api;
 
-import br.com.fluxocaixa.reports.application.ConsultaInvalidaException;
+import br.com.fluxocaixa.reports.application.ExportacaoIndisponivelException;
+import br.com.fluxocaixa.reports.application.NaoEncontradoException;
 import br.com.fluxocaixa.reports.application.UsuarioAutenticado;
+import br.com.fluxocaixa.reports.domain.ConsultaInvalidaException;
 import br.com.fluxocaixa.reports.infrastructure.audit.AuditoriaLeituraWriter;
 import br.com.fluxocaixa.reports.infrastructure.security.TokenClaims;
 import br.com.fluxocaixa.reports.infrastructure.web.Rastreamento;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import software.amazon.awssdk.core.exception.SdkException;
 
 /** Converte todo erro em RFC 7807, sem repetir os dados enviados. */
 @RestControllerAdvice
@@ -51,12 +54,24 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
         return problema(HttpStatus.BAD_REQUEST, "consulta-invalida", "Consulta inválida", e.getMessage());
     }
 
+    @ExceptionHandler
+    ResponseEntity<Object> naoEncontrado(NaoEncontradoException e) {
+        return problema(HttpStatus.NOT_FOUND, "nao-encontrado", "Não encontrado", e.getMessage());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> exportacaoIndisponivel(ExportacaoIndisponivelException e) {
+        return e.expirada()
+                ? problema(HttpStatus.GONE, "exportacao-expirada", "Exportação expirada", e.getMessage())
+                : problema(HttpStatus.CONFLICT, "exportacao-nao-concluida", "Exportação não concluída", e.getMessage());
+    }
+
     /** Nunca responde saldo zero no lugar de um erro. */
-    @ExceptionHandler({DataAccessException.class, MongoException.class, TransactionException.class})
+    @ExceptionHandler({DataAccessException.class, MongoException.class, TransactionException.class, SdkException.class})
     ResponseEntity<Object> indisponivel(Exception e) {
         LOG.warn("Relatório indisponível: {}", e.getClass().getSimpleName());
         return problema(HttpStatus.SERVICE_UNAVAILABLE, "relatorio-indisponivel", "Relatório indisponível",
-                "Não foi possível consultar os saldos agora. O registro de lançamentos não é afetado.");
+                "Não foi possível consultar os relatórios agora. O registro de lançamentos não é afetado.");
     }
 
     @ExceptionHandler

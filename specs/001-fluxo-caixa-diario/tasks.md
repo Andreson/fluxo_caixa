@@ -171,14 +171,14 @@
 ### Tests for User Story 4
 
 - [x] T081 [P] [US4] Testar limites de hoje, 7 e 8 dias atrás e data futura, em fusos diferentes e na virada do dia, em backend/core-api/src/test/java/br/com/fluxocaixa/core/domain/JanelaRetroativaTest.java
-- [ ] T082 [P] [US4] Testar o recálculo do dia e dos seguintes, inclusive com dias sem movimento no intervalo, em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/RetroativoIT.java
-- [ ] T083 [P] [US4] Testar o aviso de saldo alterado e a lista de causadores em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/SaldoAlteradoIT.java
+- [X] T082 [P] [US4] Testar o recálculo do dia e dos seguintes, inclusive com dias sem movimento no intervalo, em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/RetroativoIT.java
+- [X] T083 [P] [US4] Testar o aviso de saldo alterado e a lista de causadores em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/SaldoAlteradoIT.java
 
 ### Implementation for User Story 4
 
 - [x] T084 [P] [US4] Liberar a janela de 7 dias em backend/core-api/src/main/java/br/com/fluxocaixa/core/domain/Lancamento.java, conforme data-model.md: `lancamento_caixa.data_lancamento`
-- [ ] T085 [P] [US4] Gravar `dataRegistro` e `retroativo` no extrato em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java
-- [ ] T086 [P] [US4] Derivar dias alterados e lançamentos causadores (D4) em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ConsultarSaldoDiario.java
+- [X] T085 [P] [US4] Gravar `dataRegistro` e `retroativo` no extrato em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java
+- [X] T086 [P] [US4] Derivar dias alterados e lançamentos causadores (D4) em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ConsultarSaldoDiario.java
 - [ ] T087 [P] [US4] Permitir a escolha da data em frontend/src/features/lancamentos/NovoLancamentoPage.tsx
 - [ ] T088 [P] [US4] Exibir o aviso de saldo alterado e suas causas em frontend/src/features/saldo/SaldoAlteradoAviso.tsx
 
@@ -194,16 +194,16 @@
 
 ### Tests for User Story 5
 
-- [ ] T089 [P] [US5] Testar filtros combinados, ausência de saldo com filtro, semanas e meses incompletos e totais por categoria em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/FiltrosAgrupamentoIT.java
+- [X] T089 [P] [US5] Testar filtros combinados, ausência de saldo com filtro, semanas e meses incompletos e totais por categoria em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/FiltrosAgrupamentoIT.java
 - [ ] T090 [P] [US5] Testar filtros e agrupamento na tela em frontend/tests/unit/filtros-saldo.test.tsx
 
 ### Implementation for User Story 5
 
-- [ ] T091 [P] [US5] Implementar a consulta filtrada sobre `totais_diarios` em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ConsultarTotaisFiltrados.java
-- [ ] T092 [P] [US5] Implementar o agrupamento por semana e mês em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/domain/AgrupadorPeriodo.java
-- [ ] T093 [US5] Adicionar filtros, `group_by` e GET `/v1/reports/by-category` em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ReportController.java
+- [X] T091 [P] [US5] Implementar a consulta filtrada sobre `totais_diarios` em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ConsultarTotaisFiltrados.java
+- [X] T092 [P] [US5] Implementar o agrupamento por semana e mês em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/domain/AgrupadorPeriodo.java
+- [X] T093 [US5] Adicionar filtros, `group_by` e GET `/v1/reports/by-category` em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ReportController.java
 - [ ] T094 [US5] Adicionar filtros e agrupamento à tela em frontend/src/features/saldo/FiltrosSaldo.tsx
-- [ ] T095 [US5] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
+- [X] T095 [US5] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
 
 **Checkpoint**: o gerente consegue explicar de onde vem o resultado.
 
@@ -217,19 +217,19 @@
 
 ### Tests for User Story 6
 
-- [ ] T096 [P] [US6] Testar neutralização de fórmulas, valores negativos, acentos e arquivo só com cabeçalho em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/domain/CsvWriterTest.java
-- [ ] T097 [P] [US6] Testar contrato, estados, falha sem arquivo parcial, retomada por outra instância, expiração e acesso de outra empresa em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/ExportacaoIT.java
+- [X] T096 [P] [US6] Testar neutralização de fórmulas, valores negativos, acentos e arquivo só com cabeçalho em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/domain/CsvWriterTest.java
+- [X] T097 [P] [US6] Testar contrato, estados, falha sem arquivo parcial, retomada por outra instância, expiração e acesso de outra empresa em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/ExportacaoIT.java
 
 ### Implementation for User Story 6
 
-- [ ] T098 [P] [US6] Implementar o documento e a reserva atômica de jobs em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/mongo/JobExportacaoRepository.java, conforme data-model.md: `jobs_exportacao.status`, `jobs_exportacao.posseAte` e `jobs_exportacao.expiraEm`
-- [ ] T099 [P] [US6] Implementar a escrita do CSV em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/domain/CsvWriter.java
-- [ ] T100 [P] [US6] Implementar o acesso ao armazenamento S3 e MinIO em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/storage/ArquivoStorage.java
-- [ ] T101 [US6] Implementar processamento, expiração e exclusão dos arquivos em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ProcessarExportacoes.java
-- [ ] T102 [US6] Implementar solicitação, situação e download autenticado, com auditoria, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ExportController.java
+- [X] T098 [P] [US6] Implementar o documento e a reserva atômica de jobs em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/mongo/JobExportacaoRepository.java, conforme data-model.md: `jobs_exportacao.status`, `jobs_exportacao.posseAte` e `jobs_exportacao.expiraEm`
+- [X] T099 [P] [US6] Implementar a escrita do CSV em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/domain/CsvWriter.java
+- [X] T100 [P] [US6] Implementar o acesso ao armazenamento S3 e MinIO em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/storage/ArquivoStorage.java
+- [X] T101 [US6] Implementar processamento, expiração e exclusão dos arquivos em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ProcessarExportacoes.java
+- [X] T102 [US6] Implementar solicitação, situação e download autenticado, com auditoria, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ExportController.java
 - [ ] T103 [US6] Implementar solicitação, acompanhamento e download em frontend/src/features/saldo/ExportacaoPanel.tsx
 - [ ] T104 [US6] Testar a exportação no navegador em frontend/tests/e2e/exportacao.spec.ts
-- [ ] T105 [US6] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
+- [X] T105 [US6] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
 
 **Checkpoint**: o extrato pode ser entregue à contabilidade.
 

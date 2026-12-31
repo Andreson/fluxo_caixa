@@ -8,13 +8,86 @@ servers:
 security:
 - bearerAuth: []
 tags:
-- description: Saldo diário consolidado
+- description: Saldo diário consolidado e totais
   name: Relatórios
+- description: Extrato detalhado em CSV
+  name: Exportação
 paths:
+  /v1/reports/by-category:
+    get:
+      description: "Só traz categorias com lançamentos no período, inclusive as inativas."
+      operationId: getTotalsByCategory
+      parameters:
+      - example: 2026-12-01
+        in: query
+        name: start_date
+        required: true
+        schema:
+          type: string
+          format: date
+      - example: 2026-12-30
+        in: query
+        name: end_date
+        required: true
+        schema:
+          type: string
+          format: date
+      - description: Somente entradas ou somente saídas
+        in: query
+        name: type
+        required: false
+        schema:
+          type: string
+          enum:
+          - ENTRADA
+          - SAIDA
+      - description: "Código, como PIX"
+        example: PIX
+        in: query
+        name: payment_method_code
+        required: false
+        schema:
+          type: string
+          pattern: "[A-Z][A-Z0-9_]{0,29}"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryReport"
+          description: Totais por categoria
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Período ou parâmetro inválido
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Somente o GERENTE acessa relatórios
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Relatório indisponível
+      summary: Totais por categoria (GERENTE)
+      tags:
+      - Relatórios
   /v1/reports/daily-balance:
     get:
-      description: Dias sem movimento repetem o último fechamento. Período máximo
-        de 90 dias.
+      description: "Dias sem movimento repetem o último fechamento. Com type, category_id\
+        \ ou payment_method_code, opening_balance e closing_balance vêm nulos. Perí\
+        odo máximo de 90 dias."
       operationId: getDailyBalance
       parameters:
       - example: 2026-12-01
@@ -31,6 +104,40 @@ paths:
         schema:
           type: string
           format: date
+      - description: Somente entradas ou somente saídas
+        in: query
+        name: type
+        required: false
+        schema:
+          type: string
+          enum:
+          - ENTRADA
+          - SAIDA
+      - in: query
+        name: category_id
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - description: "Código, como PIX"
+        example: PIX
+        in: query
+        name: payment_method_code
+        required: false
+        schema:
+          type: string
+          pattern: "[A-Z][A-Z0-9_]{0,29}"
+      - description: A semana começa na segunda-feira
+        in: query
+        name: group_by
+        required: false
+        schema:
+          type: string
+          default: DAY
+          enum:
+          - DAY
+          - WEEK
+          - MONTH
       responses:
         "200":
           content:
@@ -62,9 +169,174 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: Relatório indisponível
-      summary: Saldo por dia (GERENTE)
+      summary: Saldo ou totais filtrados por período (GERENTE)
       tags:
       - Relatórios
+  /v1/reports/export:
+    post:
+      description: Responde na hora. Consulte a situação no endereço do header Location.
+      operationId: requestExport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportRequest"
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportJob"
+          description: Aceita
+          headers:
+            Location:
+              schema:
+                type: string
+              style: simple
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Período, filtro ou identificador inválido"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Somente o GERENTE exporta
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Serviço indisponível
+      summary: Solicita o extrato em CSV (GERENTE)
+      tags:
+      - Exportação
+  /v1/reports/export/{jobId}:
+    get:
+      operationId: getExport
+      parameters:
+      - in: path
+        name: jobId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportJob"
+          description: Situação atual
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Período, filtro ou identificador inválido"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Somente o GERENTE exporta
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Inexistente ou de outra empresa
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Serviço indisponível
+      summary: Situação da exportação (GERENTE)
+      tags:
+      - Exportação
+  /v1/reports/export/{jobId}/download:
+    get:
+      description: "UTF-8, separador ponto e vírgula e vírgula decimal. Saídas tê\
+        m valor negativo. Textos que a planilha leria como fórmula recebem um apó\
+        strofo inicial."
+      operationId: downloadExport
+      parameters:
+      - in: path
+        name: jobId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: Arquivo
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Período, filtro ou identificador inválido"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Somente o GERENTE exporta
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Inexistente ou de outra empresa
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Ainda não concluída, ou falhou"
+        "410":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Prazo de 15 minutos vencido
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Serviço indisponível
+      summary: Baixa o CSV (GERENTE)
+      tags:
+      - Exportação
 components:
   schemas:
     BalanceItem:
@@ -129,6 +401,105 @@ components:
       - filtered
       - freshness
       - items
+    CategoryItem:
+      type: object
+      properties:
+        category_id:
+          type: string
+          format: uuid
+        category_name:
+          type: string
+        count:
+          type: integer
+          format: int64
+        net:
+          type: string
+          example: "-30.00"
+        total_credits:
+          type: string
+        total_debits:
+          type: string
+      required:
+      - category_id
+      - category_name
+      - count
+      - net
+      - total_credits
+      - total_debits
+    CategoryReport:
+      type: object
+      description: Totais do período por categoria
+      properties:
+        freshness:
+          $ref: "#/components/schemas/Freshness"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryItem"
+      required:
+      - freshness
+      - items
+    ExportJob:
+      type: object
+      properties:
+        download_path:
+          type:
+          - string
+          - "null"
+          description: Presente só em CONCLUIDA
+        expires_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: 15 minutos após a conclusão
+        job_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - PENDENTE
+          - PROCESSANDO
+          - CONCLUIDA
+          - FALHOU
+          - EXPIRADA
+      required:
+      - job_id
+      - status
+    ExportRequest:
+      type: object
+      description: Período de até 90 dias e filtros opcionais
+      properties:
+        category_id:
+          type:
+          - string
+          - "null"
+          format: uuid
+        end_date:
+          type: string
+          format: date
+          example: 2026-12-30
+        payment_method_code:
+          type:
+          - string
+          - "null"
+          example: PIX
+          pattern: "[A-Z][A-Z0-9_]{0,29}"
+        start_date:
+          type: string
+          format: date
+          example: 2026-12-01
+        type:
+          type:
+          - string
+          - "null"
+          enum:
+          - ENTRADA
+          - SAIDA
+      required:
+      - end_date
+      - start_date
     Freshness:
       type: object
       description: Até quando os lançamentos estão totalmente consolidados

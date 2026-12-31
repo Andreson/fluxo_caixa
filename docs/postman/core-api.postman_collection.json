@@ -78,6 +78,10 @@
     {
       "key": "saldo_antes",
       "value": ""
+    },
+    {
+      "key": "exportacao_id",
+      "value": ""
     }
   ],
   "event": [
@@ -1549,6 +1553,431 @@
                   "value": "{{hoje}}"
                 }
               ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Filtros e agrupamento",
+      "item": [
+        {
+          "name": "Entrar como gerente.a",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "postman"
+                },
+                {
+                  "key": "username",
+                  "value": "gerente.a"
+                },
+                {
+                  "key": "password",
+                  "value": "gerente.a-dev"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Só entradas em PIX (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"sem saldo com filtro\", () => { const r = pm.response.json(); pm.expect(r.filtered).to.eql(true); pm.expect(r.items[0].closing_balance).to.eql(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/daily-balance?start_date={{ha_3_dias}}&end_date={{hoje}}&type=ENTRADA&payment_method_code=PIX",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "daily-balance"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "{{ha_3_dias}}"
+                },
+                {
+                  "key": "end_date",
+                  "value": "{{hoje}}"
+                },
+                {
+                  "key": "type",
+                  "value": "ENTRADA"
+                },
+                {
+                  "key": "payment_method_code",
+                  "value": "PIX"
+                }
+              ]
+            },
+            "description": "Com filtro, só há totais: `opening_balance` e `closing_balance` vêm nulos."
+          }
+        },
+        {
+          "name": "Por semana (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"com saldo\", () => pm.expect(pm.response.json().items[0].closing_balance).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/daily-balance?start_date={{ha_3_dias}}&end_date={{hoje}}&group_by=WEEK",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "daily-balance"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "{{ha_3_dias}}"
+                },
+                {
+                  "key": "end_date",
+                  "value": "{{hoje}}"
+                },
+                {
+                  "key": "group_by",
+                  "value": "WEEK"
+                }
+              ]
+            },
+            "description": "Também aceita DAY e MONTH."
+          }
+        },
+        {
+          "name": "Totais por categoria (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"traz categorias\", () => pm.expect(pm.response.json().items).to.not.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/by-category?start_date={{ha_3_dias}}&end_date={{hoje}}",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "by-category"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "{{ha_3_dias}}"
+                },
+                {
+                  "key": "end_date",
+                  "value": "{{hoje}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filtro com nome errado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/daily-balance?start_date={{ha_3_dias}}&end_date={{hoje}}&categoria=Vendas",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "daily-balance"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "{{ha_3_dias}}"
+                },
+                {
+                  "key": "end_date",
+                  "value": "{{hoje}}"
+                },
+                {
+                  "key": "categoria",
+                  "value": "Vendas"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Exportar CSV",
+      "item": [
+        {
+          "name": "Entrar como gerente.a",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "postman"
+                },
+                {
+                  "key": "username",
+                  "value": "gerente.a"
+                },
+                {
+                  "key": "password",
+                  "value": "gerente.a-dev"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Solicitar (202)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 202\", () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set(\"exportacao_id\", pm.response.json().job_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/export",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "export"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"start_date\": \"{{ha_3_dias}}\",\n  \"end_date\": \"{{hoje}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Aceita também `type`, `category_id` e `payment_method_code`."
+          }
+        },
+        {
+          "name": "Situação (200)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// O processamento roda a cada 2 s.",
+                  "setTimeout(() => {}, 4000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"concluída\", () => pm.expect(pm.response.json().status).to.eql(\"CONCLUIDA\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/export/{{exportacao_id}}",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "export",
+                "{{exportacao_id}}"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Baixar (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"é CSV\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/export/{{exportacao_id}}/download",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "export",
+                "{{exportacao_id}}",
+                "download"
+              ],
+              "query": []
+            },
+            "description": "Disponível por 15 minutos. Use Send and Download para salvar o arquivo."
+          }
+        },
+        {
+          "name": "Exportação inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/export/00000000-0000-4000-8000-000000000000",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "export",
+                "00000000-0000-4000-8000-000000000000"
+              ],
+              "query": []
             }
           }
         }

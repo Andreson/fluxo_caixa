@@ -6,8 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
 
-- **Pronto:** ambiente local (`infra/`), `event-contracts` toda a `core-api`, exceto JWE, e o saldo diário completo: `consumer-outbox-relay`, `consumer-consolidation-data` e `GET /v1/reports/daily-balance` na `reports-api`.
-- **Falta na `reports-api`:** filtros, agrupamento, totais por categoria e exportação CSV. Um parâmetro ainda não suportado recebe 400, para não devolver números errados.
+- **Pronto:** ambiente local (`infra/`) e os quatro serviços Java, exceto JWE.
 - **Só estrutura:** `frontend/`.
 
 - `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.
@@ -90,7 +89,7 @@ Pontos que atravessam os módulos:
 - **Retroativo:** até 7 dias corridos, recalculando os saldos seguintes; data futura é recusada.
 - **Saldo:** começa em zero e pode ficar negativo. Com filtro por tipo, categoria ou meio de pagamento, mostrar só os totais do recorte.
 - **Atraso:** 95% dos lançamentos visíveis em até 60 s, incluindo o tempo em cache; exibir "atualizado até HH:MM".
-- **Exportação:** somente CSV no MVP; no ambiente local, o arquivo vai para o MinIO (compatível com S3).
+- **Exportação:** somente CSV no MVP (separador `;`, vírgula decimal, saídas negativas); no ambiente local, o arquivo vai para o MinIO (compatível com S3).
 
 ## Restrições obrigatórias (PRD §8)
 

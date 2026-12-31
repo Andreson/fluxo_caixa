@@ -30,10 +30,18 @@
     <jacoco.version>0.8.16</jacoco.version>
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
     <raiz.projeto>${maven.multiModuleProjectDirectory}/..</raiz.projeto>
+    <awssdk.version>2.61.10</awssdk.version>
   </properties>
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${awssdk.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>br.com.fluxocaixa</groupId>
         <artifactId>event-contracts</artifactId>
