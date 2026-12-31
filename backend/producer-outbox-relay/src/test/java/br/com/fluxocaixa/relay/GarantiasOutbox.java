@@ -8,6 +8,7 @@ import br.com.fluxocaixa.relay.application.usecases.PublicarOutbox;
 import br.com.fluxocaixa.relay.infrastructure.cdc.OutboxCdc;
 import br.com.fluxocaixa.relay.infrastructure.cdc.model.CdcProperties;
 import br.com.fluxocaixa.relay.infrastructure.schedule.OutboxSchedule;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -43,6 +44,9 @@ abstract class GarantiasOutbox extends IntegracaoBase {
     protected JdbcClient jdbc;
 
     @Autowired
+    private MeterRegistry metricas;
+
+    @Autowired
     private HealthIndicator outboxHealthIndicator;
 
     abstract TipoOutbox tipoEsperado();
@@ -74,6 +78,19 @@ abstract class GarantiasOutbox extends IntegracaoBase {
         assertThat(m.getMessageProperties().<String>getHeader("traceparent")).startsWith("00-");
         assertThat(new String(m.getBody(), StandardCharsets.UTF_8)).isEqualTo("{\"valor\": \"10.00\"}");
         esperar("evento publicado", LIMITE, () -> status(id).equals("PUBLISHED"));
+    }
+
+    @Test
+    void medeAEsperaDoEventoPendenteMaisAntigo() {
+        estrategia.stop();
+        UUID id = pendente(EMPRESA_A, "TransactionRecorded");
+        banco.sql("UPDATE outbox_event SET created_at = now() - interval '90 seconds' WHERE id = ?").param(id).update();
+
+        assertThat(metricas.get("outbox.espera").gauge().value()).isBetween(90.0, 120.0);
+
+        estrategia.start();
+        esperar("evento publicado", LIMITE, () -> pendentes() == 0);
+        assertThat(metricas.get("outbox.espera").gauge().value()).isZero();
     }
 
     @Test

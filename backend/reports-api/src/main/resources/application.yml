@@ -5,8 +5,8 @@ spring:
     uri: ${REPORTS_MONGO_URI}
   data:
     redis:
-      host: ${REDIS_HOST}
-      password: ${REDIS_PASSWORD}
+      host: ${REDIS_HOST:nao-configurado} # só pode faltar com o cache desligado; RelatorioCache confere
+      password: ${REDIS_PASSWORD:}
       timeout: 500ms
       connect-timeout: 500ms
   jackson:
@@ -37,6 +37,9 @@ server:
 
 # Porta interna: nunca vai para o Ingress.
 management:
+  health:
+    redis:
+      enabled: ${app.cache.habilitado}
   server:
     port: 9084
     ssl:
@@ -59,6 +62,8 @@ logging:
       console: ecs
 
 app:
+  cache:
+    habilitado: ${CACHE_HABILITADO:true}
   seguranca:
     emissor: ${IDP_EMISSOR}
     jwks-uri: ${app.seguranca.emissor}/protocol/openid-connect/certs

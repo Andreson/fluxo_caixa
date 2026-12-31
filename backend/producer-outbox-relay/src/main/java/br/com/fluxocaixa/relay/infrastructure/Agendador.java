@@ -22,6 +22,10 @@ class Agendador {
         Gauge.builder("outbox.pendentes", jdbc, j -> j.sql(
                         "SELECT count(*) FROM outbox_event WHERE status = 'PENDING'").query(Long.class).single())
                 .description("Eventos ainda não publicados").register(metricas);
+        Gauge.builder("outbox.espera", jdbc, j -> j.sql("""
+                        SELECT coalesce(extract(epoch FROM now() - min(created_at)), 0)
+                        FROM outbox_event WHERE status = 'PENDING'""").query(Double.class).single())
+                .baseUnit("seconds").description("Tempo de espera do evento pendente mais antigo").register(metricas);
         Gauge.builder("outbox.falhos", jdbc, j -> j.sql(
                         "SELECT count(*) FROM outbox_event WHERE status = 'FAILED'").query(Long.class).single())
                 .description("Eventos que exigem correção manual").register(metricas);
