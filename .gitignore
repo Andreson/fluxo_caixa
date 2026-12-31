@@ -20,7 +20,7 @@ infra/certs/
 .env
 .env.*
 !.env.example
-/credenciais-teste.txt
+/credenciais-teste*.txt
 *accessKeys*.csv
 *credentials*.csv
 

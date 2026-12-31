@@ -17,6 +17,7 @@ app:
     emissor: https://localhost:9443/realms/fluxo-caixa
   armazenamento:
     endpoint: http://localhost:9000
+    endpoint-publico: https://localhost:5173 # o Vite leva ao MinIO e mantém o Host, que faz parte da assinatura
     bucket: fluxo-caixa-exportacoes
     usuario: minio
     senha: ${MINIO_ROOT_PASSWORD}

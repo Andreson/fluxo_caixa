@@ -91,6 +91,14 @@ class ManifestosTest(unittest.TestCase):
         tarefa = ecs.montar_tarefa(PLATAFORMA, {**AMBIENTE, "DADOS_DE_TESTE": "true"}, "core-api", VERSAO)
         self.assertIn("db/dev", json.dumps(tarefa))
 
+    def test_gestao_de_usuarios_so_com_o_endereco_administrativo(self):
+        self.assertNotIn("IDP_ADMIN", json.dumps(self.tarefas["core-api"]))
+        self.assertNotIn("IDP_GESTAO", json.dumps(self.tarefas["core-api"]))
+        tarefa = conteiner(ecs.montar_tarefa(PLATAFORMA, {**AMBIENTE, "IDP_ADMIN_URL": "https://idp/admin"}, "core-api", VERSAO))
+        self.assertIn({"name": "IDP_ADMIN_URL", "value": "https://idp/admin"}, tarefa["environment"])
+        self.assertIn("IDP_GESTAO_SEGREDO", [s["name"] for s in tarefa["secrets"]])
+        self.assertNotIn("SSL_BUNDLE", json.dumps(tarefa))
+
     def test_ca_do_documentdb_so_quando_informada(self):
         for app in ("reports-api", "consumer-consolidation-data"):
             self.assertIn("BEGIN CERTIFICATE", json.dumps(self.tarefas[app]))

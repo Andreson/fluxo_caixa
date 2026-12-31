@@ -107,10 +107,12 @@ def dispensados(ambiente):
         nomes.add("OUTBOX_CDC_DB_PASSWORD")
     if sem_cache(ambiente):
         nomes |= {"REDIS_HOST", "REDIS_PASSWORD", "SPRING_DATA_REDIS_SSL_ENABLED", "SPRING_DATA_REDIS_SSL_BUNDLE"}
+    if not ambiente.get("IDP_ADMIN_URL"):  # sem ela, só a gestão de usuários fica indisponível
+        nomes |= {"IDP_ADMIN_URL", "IDP_GESTAO_SEGREDO", "IDP_ADMIN_SSL_BUNDLE"}
     if ambiente.get("DADOS_DE_TESTE") != "true":
         nomes.add("SPRING_FLYWAY_LOCATIONS")
     if not ambiente.get("SERVICOS_CA_B64"):  # só infra/ecs/conteineres usa CA própria
-        nomes |= {"SPRING_RABBITMQ_SSL_BUNDLE", "SPRING_DATA_REDIS_SSL_BUNDLE",
+        nomes |= {"SPRING_RABBITMQ_SSL_BUNDLE", "SPRING_DATA_REDIS_SSL_BUNDLE", "IDP_ADMIN_SSL_BUNDLE",
                   "SPRING_SSL_BUNDLE_PEM_SERVICOS_TRUSTSTORE_CERTIFICATE"}
     if not ambiente.get("MONGO_CA") and not ambiente.get("SERVICOS_CA_B64"):  # vale a lista de CAs do Java
         nomes |= {"SPRING_MONGODB_SSL_BUNDLE", "SPRING_SSL_BUNDLE_PEM_MONGO_TRUSTSTORE_CERTIFICATE"}

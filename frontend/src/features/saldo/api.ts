@@ -48,22 +48,26 @@ export interface RelatorioSaldo {
   items: ItemSaldo[]
 }
 
+export type Formato = 'CSV' | 'PDF'
+
 export interface Exportacao {
   job_id: string
   status: 'PENDENTE' | 'PROCESSANDO' | 'CONCLUIDA' | 'FALHOU' | 'EXPIRADA'
+  format: Formato
   expires_at?: string | null
 }
 
 const BASE = '/api/reports/v1/reports'
 
 export const exportacaoApi = (http: HttpClient) => ({
-  solicitar: ({ de, ate, tipo, categoria, meio }: ConsultaSaldo) =>
+  solicitar: ({ de, ate, tipo, categoria, meio }: ConsultaSaldo, format: Formato) =>
     http.executar<Exportacao>(`${BASE}/export`, {
       start_date: de, end_date: ate, type: tipo || null, category_id: categoria || null,
-      payment_method_code: meio || null,
+      payment_method_code: meio || null, format,
     }),
   situacao: (id: string) => http.obter<Exportacao>(`${BASE}/export/${id}`),
   baixar: (id: string) => http.baixar(`${BASE}/export/${id}/download`),
+  link: (id: string) => http.executar<{ url: string }>(`${BASE}/export/${id}/download-link`, {}),
 })
 
 export const saldoApi = (http: HttpClient) => ({

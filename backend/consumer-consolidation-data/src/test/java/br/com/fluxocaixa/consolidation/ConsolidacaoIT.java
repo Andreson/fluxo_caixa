@@ -91,16 +91,17 @@ class ConsolidacaoIT extends ConsolidacaoBase {
         UUID empresa = UUID.randomUUID();
         Instant t = Instant.parse("2026-12-15T15:00:00Z");
         consolidar.executar(lancamento(empresa, 1, "ENTRADA", "1.00", DIA));
-        heartbeat.executar(ConsolidationHeartbeat.de(empresa, 1, t));
+        heartbeat.executar(ConsolidationHeartbeat.de(empresa, 1, t, "Padaria São João"));
         consolidar.executar(lancamento(empresa, 3, "ENTRADA", "1.00", DIA));
-        heartbeat.executar(ConsolidationHeartbeat.de(empresa, 3, t.plusSeconds(15)));
+        heartbeat.executar(ConsolidationHeartbeat.de(empresa, 3, t.plusSeconds(15), null));
 
         assertThat(controle(empresa).getDate("atualizadoAte")).isEqualTo(t);
 
         consolidar.executar(lancamento(empresa, 2, "ENTRADA", "1.00", DIA));
 
         assertThat(controle(empresa).getDate("atualizadoAte")).isEqualTo(t.plusSeconds(15));
-        assertThat(controle(empresa)).containsEntry("fusoHorario", "America/Sao_Paulo");
+        assertThat(controle(empresa)).containsEntry("fusoHorario", "America/Sao_Paulo")
+                .as("o heartbeat sem nome não apaga o anterior").containsEntry("razaoSocial", "Padaria São João");
     }
 
     private static List<TransactionEvent> eventos(UUID empresa, int quantidade, long semente) {

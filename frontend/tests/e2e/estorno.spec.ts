@@ -30,12 +30,12 @@ test('gerente estorna só com o teclado, e a resposta perdida não duplica', asy
   await expect(page.getByText(/Estorno de R\$\s12,34 registrado em/)).toBeFocused()
   await expect(page.getByText(`Motivo: ${motivo}`)).toHaveCount(1)
   await expect(original.getByText('Estornado')).toBeVisible()
-  await expect(original.getByRole('button')).toHaveCount(0)
+  await expect(estornar).toHaveCount(0)
 })
 
 test('operador não vê a ação de estorno', async ({ page }) => {
   await entrar(page, 'operador.a', '/lancamentos')
-  await expect(page.getByText(/registrados nos últimos 7 dias/)).toBeVisible()
+  await expect(page.getByText(/Seus lançamentos nos últimos 7 dias/)).toBeVisible()
   await expect(page.getByText('Carregando…')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Estornar/ })).toHaveCount(0)
 })

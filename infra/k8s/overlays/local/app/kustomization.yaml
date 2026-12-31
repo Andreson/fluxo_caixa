@@ -16,6 +16,7 @@ configMapGenerator:
     literals:
       - CORE_API_DB_URL=jdbc:postgresql://postgres:5432/fluxo_caixa
       - SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/dev
+      - IDP_ADMIN_URL=https://keycloak:9443/admin/realms/fluxo-caixa
       - IDP_EMISSOR=https://localhost:9443/realms/fluxo-caixa
       - APP_SEGURANCA_JWKSURI=https://keycloak:9443/realms/fluxo-caixa/protocol/openid-connect/certs
   - name: reports-api
@@ -23,6 +24,7 @@ configMapGenerator:
     literals:
       - REDIS_HOST=redis
       - S3_ENDPOINT=http://minio:9000
+      - S3_ENDPOINT_PUBLICO=https://localhost:5173
       - S3_BUCKET=fluxo-caixa-exportacoes
       - APP_ARMAZENAMENTO_USUARIO=minio
       - APP_ARMAZENAMENTO_CRIARBUCKET=true
@@ -87,3 +89,10 @@ patches:
       - { op: add, path: /spec/ingressClassName, value: traefik }
       - { op: add, path: /spec/tls, value: [{ hosts: [localhost], secretName: borda-tls }] }
       - { op: replace, path: /spec/rules/0/host, value: localhost }
+      # Links temporários do PDF; na AWS, eles apontam direto para o S3.
+      - op: add
+        path: /spec/rules/0/http/paths/0
+        value:
+          path: /fluxo-caixa-exportacoes
+          pathType: Prefix
+          backend: { service: { name: minio, port: { number: 9000 } } }

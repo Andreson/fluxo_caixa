@@ -94,6 +94,18 @@
         {
           "name": "SPRING_FLYWAY_LOCATIONS",
           "value": "classpath:db/migration,classpath:db/dev"
+        },
+        {
+          "name": "IDP_ADMIN_URL",
+          "value": "${IDP_ADMIN_URL}"
+        },
+        {
+          "name": "IDP_ADMIN_SSL_BUNDLE",
+          "value": "servicos"
+        },
+        {
+          "name": "SPRING_SSL_BUNDLE_PEM_SERVICOS_TRUSTSTORE_CERTIFICATE",
+          "value": "${SERVICOS_CA_PEM}"
         }
       ],
       "secrets": [
@@ -104,6 +116,10 @@
         {
           "name": "CORE_MIGRACAO_PASSWORD",
           "valueFrom": "${SEGREDO_ARN}:CORE_MIGRACAO_PASSWORD::"
+        },
+        {
+          "name": "IDP_GESTAO_SEGREDO",
+          "valueFrom": "${SEGREDO_ARN}:IDP_GESTAO_SEGREDO::"
         },
         {
           "name": "TLS_CERTIFICADO",

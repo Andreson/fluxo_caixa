@@ -65,3 +65,9 @@ app:
     jwks-uri: ${app.seguranca.emissor}/protocol/openid-connect/certs
     audiencia: fluxo-caixa-api
     ssl-bundle: idp
+  # API administrativa do provedor, só para a gestão de usuários. Vazia, o restante do serviço funciona.
+  identidade:
+    admin-url: ${IDP_ADMIN_URL:}
+    cliente: ${IDP_GESTAO_CLIENTE:fluxo-caixa-gestao}
+    segredo: ${IDP_GESTAO_SEGREDO:}
+    ssl-bundle: ${IDP_ADMIN_SSL_BUNDLE:idp}

@@ -99,6 +99,10 @@
           "valueFrom": "${SEGREDO_ARN}:SENHA_USUARIOS::"
         },
         {
+          "name": "IDP_GESTAO_SEGREDO",
+          "valueFrom": "${SEGREDO_CORE_API}:IDP_GESTAO_SEGREDO::"
+        },
+        {
           "name": "TLS_CERTIFICADO",
           "valueFrom": "${SEGREDO_ARN}:TLS_CERTIFICADO::"
         },

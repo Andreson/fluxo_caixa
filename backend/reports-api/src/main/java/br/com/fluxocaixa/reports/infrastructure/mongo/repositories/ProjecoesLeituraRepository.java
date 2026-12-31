@@ -18,6 +18,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -48,11 +49,11 @@ public class ProjecoesLeituraRepository {
         Document d = mongo.findOne(
                 query(where("_id").is(empresaId.toString())), Document.class, "controle_consolidacao");
         if (d == null) {
-            return new Controle(null, FUSO_PADRAO);
+            return new Controle(null, FUSO_PADRAO, null);
         }
         return new Controle(
                 d.getDate("atualizadoAte") == null ? null : d.getDate("atualizadoAte").toInstant(),
-                d.get("fusoHorario", FUSO_PADRAO));
+                d.get("fusoHorario", FUSO_PADRAO), d.getString("razaoSocial"));
     }
 
     public Map<LocalDate, Saldo> saldos(UUID empresaId, Periodo periodo) {
@@ -117,6 +118,25 @@ public class ProjecoesLeituraRepository {
                             d.get("quantidade", Number.class).longValue());
                 })
                 .toList();
+    }
+
+    /** Nome da categoria no período ou, se não houver movimento nele, em qualquer outro dia. */
+    public Optional<String> nomeDaCategoria(UUID empresaId, Periodo periodo, UUID categoriaId) {
+        String id = categoriaId.toString();
+        return Optional.ofNullable(mongo.findOne(
+                        query(noPeriodo(empresaId, "dataReferencia", periodo).and("categoriaId").is(id)),
+                        Document.class, "totais_diarios"))
+                .or(() -> Optional.ofNullable(mongo.findOne(
+                        query(where("empresaId").is(empresaId.toString()).and("categoriaId").is(id)),
+                        Document.class, "totais_diarios")))
+                .map(d -> d.getString("categoriaNome"));
+    }
+
+    public Optional<String> descricaoDoMeio(UUID empresaId, Periodo periodo, String codigo) {
+        return Optional.ofNullable(mongo.findOne(
+                        query(noPeriodo(empresaId, "dataLancamento", periodo).and("meioPagamento.codigo").is(codigo)),
+                        Document.class, EXTRATO))
+                .map(d -> d.get("meioPagamento", Document.class).getString("descricao"));
     }
 
     /** Lê o extrato por cursor: o período pode ter mais lançamentos do que cabe na memória. */

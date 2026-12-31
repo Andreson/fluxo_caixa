@@ -71,6 +71,7 @@ app:
     ssl-bundle: idp
   armazenamento:
     endpoint: ${S3_ENDPOINT:}
+    endpoint-publico: ${S3_ENDPOINT_PUBLICO:}
     regiao: ${AWS_REGION:us-east-2}
     bucket: ${S3_BUCKET}
     criar-bucket: false

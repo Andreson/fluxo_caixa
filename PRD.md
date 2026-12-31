@@ -18,15 +18,15 @@ Um comerciante precisa controlar seu fluxo de caixa diário registrando entradas
 
 ### 1.2 Perfis de Usuário
 * **Operador:** cadastra categorias e faz lançamentos; vê os próprios lançamentos recentes, sem saldo nem relatórios.
-* **Gerente:** faz tudo o que o Operador faz e também estorna, acessa relatórios e exporta.
-* Usuários, comerciantes e meios de pagamento vêm pré-configurados no MVP.
+* **Gerente:** faz tudo o que o Operador faz e também estorna, acessa relatórios, exporta e gere os usuários da própria empresa (RF-007).
+* Comerciantes e meios de pagamento vêm pré-configurados no MVP.
 * "Cadastrar" significa cadastrar categorias e lançamentos, para os dois perfis.
 * O estorno é exclusivo do Gerente.
 
 ### 1.3 Organização do Repositório
 * `infra/`: `docker-compose.yml`, manifestos em `infra/k8s/`, configuração de mensageria, scripts k6 em `infra/k6/`.
 * `backend/`: projeto Maven multi-módulo com os 4 workloads Java.
-* `frontend/`: interface web com 4 telas (entrada, novo lançamento, lançamentos recentes, saldo diário). Stack: React + TypeScript + Vite.
+* `frontend/`: interface web com 5 telas (entrada, novo lançamento, lançamentos recentes, relatórios e usuários). Stack: React + TypeScript + Vite.
 
 ### 1.4 Escopo: MVP vs. Arquitetura Alvo
 | Escopo | O que entra |
@@ -111,10 +111,19 @@ Disponibilizar o Centro de Relatórios com leitura rápida apoiada por Redis.
   * **Given** cache miss, **When** consulta as coleções de projeção no MongoDB, **Then** popula o Redis com TTL de 10 s e retorna `200 OK`.
 
 ### RF-006 — Exportação Assíncrona de Relatórios (`reports-api`)
-Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam para depois do MVP) sem bloquear requisições síncronas.
+Permitir que o Gerente exporte o extrato detalhado em **CSV** ou **PDF** (XLSX fica para depois) sem bloquear requisições síncronas.
 * **Critérios de Aceitação:**
   * **Given** requisição em `POST /v1/reports/export` com período e formato, **When** validada, **Then** retorna `202 Accepted` com `job_id` e URL de polling `GET /v1/reports/export/{job_id}`.
-  * **Given** geração concluída, **When** consultado o status do job, **Then** retorna `CONCLUIDA` com o caminho de download autenticado, válido por 15 min e restrito a Gerentes da mesma empresa.
+  * **Given** CSV concluído, **When** consultado o status do job, **Then** retorna `CONCLUIDA` com o caminho de download autenticado, válido por 15 min e restrito a Gerentes da mesma empresa.
+  * **Given** PDF concluído, **When** um Gerente da mesma empresa pede o link, **Then** recebe uma URL pré-assinada que dispensa login e vence 15 min após a conclusão. Detalhes em `specs/005-exportacao-pdf/`.
+
+### RF-007 — Gestão de Usuários (`core-api`)
+Permitir que o Gerente cadastre Operadores e Gerentes, os desabilite e reabilite e gere nova senha provisória, sempre na própria empresa. Detalhes em `specs/006-gestao-usuarios/`.
+* **Critérios de Aceitação:**
+  * **Given** cadastro válido, **When** enviado por um Gerente, **Then** retorna `201` com uma senha provisória, exibida só uma vez, válida por 72 horas e trocada no primeiro acesso.
+  * **Given** usuário desabilitado com sessão aberta, **When** passam 5 minutos, **Then** nenhuma operação dele é aceita, e os lançamentos já feitos não mudam.
+  * **Given** o único Gerente ativo ou o próprio autor, **When** se tenta desabilitá-lo, **Then** retorna `409`.
+  * **Given** provedor de identidade fora do ar, **When** se usa a gestão, **Then** retorna `503`, sem afetar o registro de lançamentos.
 
 ---
 
@@ -128,7 +137,7 @@ Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam 
 | **RNF-004** | Segregação de Dados (CQRS) | Write side em banco relacional PostgreSQL e read side em MongoDB, com credenciais e permissões separadas por serviço. Mudanças confirmadas no write side chegam ao read side pelos eventos do outbox via RabbitMQ; `reports-api` não consulta o banco de escrita. |
 | **RNF-005** | Segurança | OAuth2/OIDC com tokens JWT assinados no formato **JWS** (RS256), validados em toda chamada REST; criptografia das chamadas por **TLS 1.2+**, até o serviço; criptografia em repouso (PostgreSQL, MongoDB e S3), Rate Limiting no Ingress/WAF e validação de escopos (`transactions:write`, `reports:read`). |
 | **RNF-006** | Observabilidade | Logs JSON estruturados com `correlation_id`, traces via OpenTelemetry, métricas Actuator/Prometheus (latência, taxa de erro, eventos `PENDING` no outbox, *queue lag* e tamanho da DLQ). |
-| **RNF-007** | **Testes Automatizados (Obrigatório)** | Todo requisito funcional (`RF-001` a `RF-006`) e regra de negócio (`RN-001` a `RN-011`) deve possuir testes automatizados: **Unitários** (JUnit 5 + Mockito, cobertura mínima de 80% no domínio/casos de uso), **Integração** (Spring Boot Test + **Testcontainers** com PostgreSQL, MongoDB, RabbitMQ e Redis reais) e **Carga/Resiliência** (script **k6** validando 50 req/s e perda <= 5% na `reports-api`). |
+| **RNF-007** | **Testes Automatizados (Obrigatório)** | Todo requisito funcional (`RF-001` a `RF-007`) e regra de negócio (`RN-001` a `RN-011`) deve possuir testes automatizados: **Unitários** (JUnit 5 + Mockito, cobertura mínima de 80% no domínio/casos de uso), **Integração** (Spring Boot Test + **Testcontainers** com PostgreSQL, MongoDB, RabbitMQ e Redis reais) e **Carga/Resiliência** (script **k6** validando 50 req/s e perda <= 5% na `reports-api`). |
 | **RNF-008** | **Documentação de API (Swagger / OpenAPI 3)** | As APIs REST (`core-api` e `reports-api`) devem usar **Springdoc OpenAPI + Swagger UI** (`springdoc-openapi-starter-webmvc-ui`), conter **anotações de documentação completas** nas classes (Controllers, DTOs, parâmetros e respostas) e gerar/atualizar automaticamente o arquivo **`swagger.yaml`** via comando Maven (`springdoc-openapi-maven-plugin`). |
 | **RNF-009** | Exposição de Dados | Corpo de requisição, valores e descrições fora dos logs; `Cache-Control: no-store` nas respostas financeiras; TLS também entre o balanceador e os serviços. |
 | **RNF-010** | Criptografia de Mensagem (segundo MVP) | Corpo do `POST /v1/transactions` aceito em **JWE** (`RSA-OAEP-256` + `A256GCM`), como complemento ao TLS. Não se aplica aos demais endpoints. |
@@ -147,6 +156,7 @@ Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam 
   * `lancamento_caixa` (`id`, `empresa_id`, `categoria_id`, `meio_pagamento_id`, `estorno_de_id`, `motivo_estorno`, `tipo` `ENTRADA`/`SAIDA`, `status` `LIQUIDADO`/`ESTORNADO`, `valor` `NUMERIC(15,2)` > 0, `data_lancamento`, `descricao`, `chave_idempotencia`, `criado_em`, `criado_por`)
   * `outbox_event` (`id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload` JSONB, `correlation_id`, `status` `PENDING`/`PUBLISHED`/`FAILED`, `retry_count`, `created_at`, `published_at`)
   * `log_auditoria` (`id`, `empresa_id`, `nome_entidade`, `entidade_id`, `acao`, `executado_por`, `executado_em`)
+  * `senha_provisoria` (`id`, `usuario_id`, `empresa_id`, `motivo`, `gerada_por`, `gerada_em`, `expira_em`, `situacao`, `aviso_lido_em`) — validade e aviso de redefinição; nunca guarda a senha. Os usuários ficam só no provedor de identidade
 * **Restrições de banco:** `UNIQUE (empresa_id, chave_idempotencia)` e `UNIQUE (estorno_de_id)`, que impede dois estornos do mesmo lançamento.
 * O saldo consolidado **não** existe no PostgreSQL.
 * **Evolução futura, fora do MVP:** contas, centros de custo, parceiros de negócio (`parceiro_negocio`), recorrência, lançamentos previstos, taxas, transferências, anexos, hierarquia de categorias e saldo inicial por conta.
@@ -188,12 +198,16 @@ Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam 
   * `GET /v1/transactions` (recentes) e `GET /v1/payment-methods` -> `200`
   * `GET /v1/categories` | `POST /v1/categories` -> `200` / `201`
   * `POST /v1/categories/{id}/deactivate` -> `204`
+  * `GET /v1/users` | `POST /v1/users` -> `200` / `201` / `409` / `503`
+  * `POST /v1/users/{userId}/disable` | `/enable` | `/temporary-password` -> `200` / `404` / `409` / `503`
+  * `GET /v1/me/password-notice` | `DELETE /v1/me/password-notice` -> `200` / `204`
 * **`reports-api`:**
   * `GET /v1/reports/daily-balance` -> `200`
   * `GET /v1/reports/by-category` -> `200`
   * `POST /v1/reports/export` -> `202 Accepted`
   * `GET /v1/reports/export/{jobId}` -> `200`
-  * `GET /v1/reports/export/{jobId}/download` -> `200` / `410`
+  * `GET /v1/reports/export/{jobId}/download` (CSV) -> `200` / `410`
+  * `POST /v1/reports/export/{jobId}/download-link` (PDF) -> `200` / `409` / `410`
 
 ### 5.6 Documentação OpenAPI 3 / Swagger UI e Geração do `swagger.yaml`
 * **Dependência Maven obrigatória (`core-api` e `reports-api`):**
@@ -224,7 +238,7 @@ Todos na região `us-east-2` (RNF-011).
 | Banco de Leitura | Amazon DocumentDB ou MongoDB Atlas | Projeções CQRS consultadas pela `reports-api` |
 | Mensageria de Domínio | Amazon MQ for RabbitMQ | Entrega dos eventos do outbox ao consumidor de projeções e a outros interessados |
 | Cache | Amazon ElastiCache (Redis) | Cache de consultas da `reports-api` |
-| Armazenamento | Amazon S3 | Exportações assíncronas (CSV) |
+| Armazenamento | Amazon S3 | Exportações assíncronas (CSV e PDF) |
 | Segurança / Config | AWS Secrets Manager + Cognito | Credenciais, chaves e autenticação JWT |
 
 ### 6.2 Estratégia Kubernetes (por Workload)
@@ -242,7 +256,7 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 
 ## 7. Segurança, Observabilidade e Arquitetura de Transição
 
-* **Segurança:** JWS garante autoria e integridade do token; a confidencialidade vem do TLS, pois JWS não criptografa. `core-api` e `reports-api` validam assinatura, algoritmo, emissor, audiência e validade, e recusam tokens sem assinatura (`alg: none`). Além disso, princípio do menor privilégio com credenciais segregadas para PostgreSQL e MongoDB, sem secrets hardcoded no Git, container rodando como usuário `non-root`.
+* **Segurança:** JWS garante autoria e integridade do token; a confidencialidade vem do TLS, pois JWS não criptografa. `core-api` e `reports-api` validam assinatura, algoritmo, emissor, audiência e validade, e recusam tokens sem assinatura (`alg: none`). O token vale 4 minutos, para o bloqueio de um usuário ter efeito em até 5. A API administrativa do provedor é usada só pela `core-api`, por endereço interno. Além disso, princípio do menor privilégio com credenciais segregadas para PostgreSQL e MongoDB, sem secrets hardcoded no Git, container rodando como usuário `non-root`.
 * **Observabilidade:** Propagação de `traceparent` / `correlation_id` em HTTP -> PostgreSQL/outbox -> RabbitMQ (header AMQP) -> `consumer-consolidation-data` -> MongoDB e logs JSON.
 * **Arquitetura de Transição (Legado -> Alvo):** Caso exista um monolito legado, aplicar o padrão **Strangler Fig**: (1) direcionar novos lançamentos para a `core-api` via Ingress/API Gateway; (2) popular as projeções MongoDB com uma carga inicial consistente e, depois, pelos eventos do outbox; (3) migrar leituras para `reports-api` gradualmente; (4) descomissionar o legado.
 

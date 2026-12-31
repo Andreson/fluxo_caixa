@@ -10,7 +10,7 @@
 import http from 'k6/http';
 import exec from 'k6/execution';
 import { Counter, Rate } from 'k6/metrics';
-import { BASE, certificadoLocal, dia, entrar, resumo } from './comum.js';
+import { BASE, certificadoLocal, dia, entrar, resumo, tokenDe } from './comum.js';
 
 const SIMULTANEOS = 20;
 const CONTINUO = __ENV.MODO === 'continuo';
@@ -49,21 +49,14 @@ function cadastro(caminho, token) {
 
 export function setup() {
   return ['operador.b', 'operador.a'].map((usuario) => {
+    const em = Date.now();
     const token = entrar(usuario);
     return {
-      usuario, token,
+      usuario, token, em,
       categoria: cadastro('categories?active=true', token).find((c) => c.name === 'Vendas').id,
       meio: cadastro('payment-methods', token)[0].id,
     };
   });
-}
-
-// O token vale 15 minutos e o teste de falha dura 30: cada usuário virtual renova o seu.
-const tokens = {};
-function tokenDe({ usuario, token }) {
-  const atual = tokens[usuario] || (tokens[usuario] = { token, em: exec.scenario.startTime });
-  if (Date.now() - atual.em > 10 * 60e3) tokens[usuario] = { token: entrar(usuario), em: Date.now() };
-  return tokens[usuario].token;
 }
 
 function pedido(empresa, n) {
@@ -76,7 +69,7 @@ function pedido(empresa, n) {
     description: 'teste de carga',
   }), {
     headers: {
-      Authorization: `Bearer ${tokenDe(empresa)}`, 'Content-Type': 'application/json',
+      Authorization: `Bearer ${tokenDe(empresa.usuario, empresa.token, empresa.em)}`, 'Content-Type': 'application/json',
       'Idempotency-Key': crypto.randomUUID(),
     },
     tags: { name: 'registro' },

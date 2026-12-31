@@ -22,6 +22,14 @@
 - **Dados do perfil:** nome, e-mail, nome de usuário, empresa e perfil de acesso.
 - **Imagem do perfil:** a foto enviada ou o avatar escolhido.
 
+## Clarifications
+
+### Session 2026-12-31
+
+- Q: Quem o Gerente pode editar? → A: O próprio perfil e o dos usuários da mesma empresa.
+- Q: O que pode ser editado? → A: Só nome e e-mail; o perfil de acesso fica apenas para consulta.
+- Q: Quem pode trocar a foto ou o avatar? → A: Todos, cada um somente a própria imagem.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Ver meus dados e permissões (Priority: P1)
@@ -43,7 +51,7 @@ Operador e Gerente abrem o menu de perfil e veem seus dados e o que podem ou nã
 
 ### User Story 2 - Editar dados do perfil (Priority: P2)
 
-O Gerente corrige os dados do perfil sem depender do suporte.
+O Gerente corrige nome e e-mail, os próprios e os dos usuários da mesma empresa, sem depender do suporte.
 
 **Why this priority**: completa o pedido, mas a consulta já entrega valor sem ela.
 
@@ -55,6 +63,8 @@ O Gerente corrige os dados do perfil sem depender do suporte.
 2. **Given** um Gerente editando, **When** informa um valor inválido, **Then** nada é salvo e a mensagem indica o campo e como corrigir.
 3. **Given** um Operador, **When** tenta alterar dados do perfil por qualquer meio, inclusive fora da tela, **Then** o pedido é recusado e nada muda.
 4. **Given** um Gerente de uma empresa, **When** tenta alterar um usuário de outra empresa, **Then** o pedido é recusado sem revelar se o usuário existe.
+5. **Given** um Gerente, **When** altera o nome ou o e-mail de um Operador da mesma empresa, **Then** a mudança é salva e o Operador a vê no próprio perfil.
+6. **Given** um Gerente, **When** tenta mudar o perfil de acesso, o nome de usuário ou a empresa de alguém por qualquer meio, **Then** o pedido é recusado e nada muda.
 
 ---
 
@@ -69,8 +79,9 @@ O usuário se identifica no sistema com um de cinco avatares simples, sem precis
 **Acceptance Scenarios**:
 
 1. **Given** um usuário que nunca escolheu imagem, **When** entra no sistema, **Then** vê o avatar padrão.
-2. **Given** um usuário com permissão para mudar a imagem, **When** abre a escolha, **Then** vê exatamente cinco avatares, com o atual destacado.
-3. **Given** um usuário com permissão para mudar a imagem, **When** escolhe um avatar e confirma, **Then** ele substitui a imagem anterior em todas as telas.
+2. **Given** um Operador ou Gerente, **When** abre a escolha, **Then** vê exatamente cinco avatares, com o atual destacado.
+3. **Given** um Operador ou Gerente, **When** escolhe um avatar e confirma, **Then** ele substitui a imagem anterior em todas as telas.
+4. **Given** qualquer usuário, inclusive Gerente, **When** tenta trocar a imagem de outra pessoa, **Then** o pedido é recusado e nada muda.
 
 ---
 
@@ -84,7 +95,7 @@ O usuário usa a própria foto no lugar do avatar.
 
 **Acceptance Scenarios**:
 
-1. **Given** um usuário com permissão para mudar a imagem, **When** seleciona uma foto válida, **Then** vê uma prévia e só depois de confirmar ela passa a ser usada.
+1. **Given** um Operador ou Gerente, **When** seleciona uma foto válida, **Then** vê uma prévia e só depois de confirmar ela passa a ser usada.
 2. **Given** um arquivo de tipo não aceito ou grande demais, **When** o usuário tenta enviá-lo, **Then** o envio é recusado com o motivo e a imagem atual não muda.
 3. **Given** um envio interrompido, **When** o usuário volta à tela, **Then** a imagem anterior continua valendo e é possível tentar de novo.
 4. **Given** um usuário com foto, **When** a remove, **Then** o avatar padrão volta e a foto deixa de estar disponível.
@@ -112,9 +123,9 @@ O usuário usa a própria foto no lugar do avatar.
 **Edição**
 
 - **FR-004**: O Gerente DEVE poder editar os dados do perfil; o Operador NÃO DEVE.
-- **FR-005**: O alcance da edição pelo Gerente DEVE ser [NEEDS CLARIFICATION: só o próprio perfil ou também o dos usuários da mesma empresa?].
-- **FR-006**: Os campos editáveis DEVEM ser [NEEDS CLARIFICATION: só nome e e-mail ou também o perfil de acesso, que muda as permissões?].
-- **FR-007**: Nome de usuário e empresa NÃO DEVEM ser editáveis.
+- **FR-005**: O alcance da edição pelo Gerente DEVE ser o próprio perfil e o dos demais usuários da mesma empresa, Operadores ou Gerentes.
+- **FR-006**: Os campos editáveis DEVEM ser somente nome e e-mail.
+- **FR-007**: Nome de usuário, empresa e perfil de acesso NÃO DEVEM ser editáveis.
 - **FR-008**: O sistema DEVE validar os dados antes de salvar: nome com 2 a 100 caracteres e e-mail em formato válido e não usado por outro usuário.
 - **FR-009**: Toda alteração DEVE registrar quem fez, em qual usuário, quando e quais campos mudaram, sem copiar os valores para registros de operação.
 
@@ -122,12 +133,12 @@ O usuário usa a própria foto no lugar do avatar.
 
 - **FR-010**: O sistema DEVE oferecer exatamente cinco avatares simples, um deles definido como padrão.
 - **FR-011**: Usuário sem imagem escolhida DEVE aparecer com o avatar padrão.
-- **FR-012**: A troca da imagem DEVE ser permitida a [NEEDS CLARIFICATION: todos os usuários, para a própria imagem, ou só ao Gerente, já que o Operador não edita o perfil?].
+- **FR-012**: A troca da imagem DEVE ser permitida a todos os usuários, cada um somente para a própria imagem. Nem o Gerente DEVE poder trocar a imagem de outro usuário.
 - **FR-013**: O sistema DEVE aceitar fotos JPEG, PNG ou WebP de até 5 MB e recusar as demais com o motivo.
 - **FR-014**: O sistema DEVE conferir o conteúdo do arquivo, e não só o nome ou o tipo informado, antes de usar a foto.
 - **FR-015**: A foto DEVE ser enviada direto ao armazenamento por uma autorização temporária, válida por até 5 minutos e só para aquele usuário, aquele arquivo e os limites da FR-013.
 - **FR-016**: O usuário DEVE ver uma prévia e confirmar antes de a foto substituir a imagem atual.
-- **FR-017**: O usuário com permissão para mudar a imagem DEVE poder remover a foto, voltando ao avatar padrão.
+- **FR-017**: O usuário DEVE poder remover a própria foto, voltando ao avatar padrão.
 - **FR-018**: Foto substituída, removida ou enviada sem confirmação DEVE ser apagada em até 24 horas.
 - **FR-019**: Informações ocultas na foto, como local e aparelho, DEVEM ser retiradas antes de ela ser exibida.
 
@@ -166,7 +177,8 @@ O usuário usa a própria foto no lugar do avatar.
 
 ## Assumptions
 
-- **Fora do escopo:** troca de senha, criação e exclusão de usuários, novos perfis de acesso e preferências como idioma e tema.
+- **Fora do escopo:** troca de senha, mudança do perfil de acesso de um usuário, novos perfis de acesso, exclusão de usuários e preferências como idioma e tema. Criar e desabilitar usuários é da spec 006.
+- A edição dos dados de outros usuários parte da lista de usuários da spec 006, da qual esta parte depende. A consulta, a edição do próprio perfil e a imagem não dependem dela.
 - Os usuários e a autenticação continuam no provedor de identidade atual.
 - As permissões seguem os perfis já definidos na spec 001; nenhuma regra de acesso muda.
 - Tipos aceitos, limite de 5 MB, validade de 5 minutos e prazo de 24 horas são valores adotados aqui, pois o pedido não os informa.

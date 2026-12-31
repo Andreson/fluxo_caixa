@@ -66,6 +66,10 @@ public class ProjecoesRepository {
         mongo.updateFirst(porId(empresaId.toString()), u, Colecoes.CONTROLE);
     }
 
+    public void gravarRazaoSocial(UUID empresaId, String razaoSocial) {
+        mongo.updateFirst(porId(empresaId.toString()), Update.update("razaoSocial", razaoSocial), Colecoes.CONTROLE);
+    }
+
     public boolean jaProcessado(UUID eventoId) {
         return mongo.exists(porId(eventoId.toString()), Colecoes.EVENTOS);
     }

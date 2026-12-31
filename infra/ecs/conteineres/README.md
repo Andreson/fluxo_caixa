@@ -14,7 +14,7 @@ PostgreSQL, MongoDB, RabbitMQ, Redis e Keycloak no ECS Fargate, no lugar dos ser
 
 O MinIO não vem para cá: na AWS, os arquivos exportados vão para o S3, já criado em `../terraform`.
 
-- **Rede:** nada é público, exceto o login do Keycloak, em `https://<domínio>/auth`. O console de administração não é exposto. Cada serviço só aceita as aplicações que o usam.
+- **Rede:** nada é público, exceto o login do Keycloak, em `https://<domínio>/auth`. O console e a API de administração não são expostos: a `core-api` usa a API pelo nome interno, para a gestão de usuários. Cada serviço só aceita as aplicações que o usam.
 - **TLS:** todas as conexões são cifradas, com certificados de uma CA criada só para esta instalação.
 - **Senhas:** são geradas pelo script e ficam no Secrets Manager. Os contêineres leem as mesmas das aplicações.
 - **Usuários, permissões e filas:** o contêiner `preparar` cria os dos bancos a cada partida; o RabbitMQ carrega `infra/rabbitmq/definitions.json`.

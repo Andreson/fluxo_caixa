@@ -29,6 +29,7 @@ class SecurityConfig {
                         .permitAll()
                         .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/transactions/*/reverse").hasRole(TokenClaims.GERENTE)
+                        .requestMatchers("/v1/users/**").hasRole(TokenClaims.GERENTE)
                         .anyRequest().hasAnyRole(TokenClaims.OPERADOR, TokenClaims.GERENTE))
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(conversor))

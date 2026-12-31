@@ -54,7 +54,7 @@ specs/006-gestao-usuarios/
 ├── data-model.md
 ├── contracts/users-api.yaml
 ├── quickstart.md
-└── tasks.md        # criado por /speckit-tasks
+└── tasks.md
 ```
 
 ### Source Code (repository root)
@@ -67,7 +67,7 @@ backend/core-api/src/main/java/br/com/fluxocaixa/core/
 ├── application/
 │   ├── dto/{ComandoCadastro,Usuario,SenhaGerada}.java
 │   ├── exceptions/{UsuarioDuplicadoException,ProvedorIndisponivelException}.java
-│   └── usecases/{CadastrarUsuario,AlterarSituacaoUsuario,GerarSenhaProvisoria,ListarUsuarios,VencerSenhasProvisorias,AvisoDeSenha,ProvedorUsuarios}.java
+│   └── usecases/{CadastrarUsuario,AlterarSituacaoUsuario,GerarSenhaProvisoria,ListarUsuarios,VencerSenhasProvisorias,AvisoDeSenha,AutorizacaoGestao,ProvedorUsuarios}.java
 ├── domain/
 │   ├── model/PerfilAcesso.java
 │   └── services/GeradorDeSenha.java

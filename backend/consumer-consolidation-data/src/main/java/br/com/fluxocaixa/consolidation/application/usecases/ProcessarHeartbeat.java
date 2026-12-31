@@ -23,6 +23,9 @@ public class ProcessarHeartbeat {
             ControleConsolidacao controle = projecoes.bloquearControle(h.empresaId());
             projecoes.gravarControle(h.empresaId(), controle.receber(
                     new ControleConsolidacao.Heartbeat(h.ultimaSequencia(), h.capturadoEm())), null);
+            if (h.razaoSocial() != null) {
+                projecoes.gravarRazaoSocial(h.empresaId(), h.razaoSocial());
+            }
         });
     }
 }

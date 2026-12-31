@@ -30,7 +30,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const abrir = () => render(<ApiContext value={{ obter: obter as HttpClient['obter'], gravar: vi.fn(), executar: vi.fn(), baixar: vi.fn() }}><SaldoDiarioPage /></ApiContext>)
+const abrir = () => render(<ApiContext value={{ obter: obter as HttpClient['obter'], gravar: vi.fn(), executar: vi.fn(), baixar: vi.fn(), remover: vi.fn() }}><SaldoDiarioPage /></ApiContext>)
 const linhas = async () => within(await screen.findByRole('table')).getAllByRole('row').slice(1)
   .map((l) => [...l.children].map((c) => c.textContent?.replace(/\s/g, ' ')))
 async function consultar(de: string, ate: string) {

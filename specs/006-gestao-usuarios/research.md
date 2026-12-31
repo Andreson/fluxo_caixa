@@ -1,6 +1,6 @@
 # Research: Gestão de Usuários pelo Gerente
 
-O comportamento do Keycloak foi conferido no código-fonte da versão 26.8.4. O que está marcado como **a confirmar** deve ser o primeiro teste da tarefa correspondente.
+O comportamento do Keycloak foi conferido no código-fonte da versão 26.8.4. As dúvidas marcadas no plano foram confirmadas por `KeycloakUsuariosIT`.
 
 ## U1. Fonte dos usuários
 
@@ -28,11 +28,17 @@ A `core-api` também consulta o autor no provedor e exige que esteja ativo, seja
 
 **Alternativas**: usar o `admin` do Keycloak dá poder sobre tudo. Repassar o token do Gerente exigiria papéis administrativos no token do navegador.
 
+O cliente também precisa do escopo `kc-admin-api`, sem o qual o token dele não é aceito pela API administrativa.
+
+**Certificado**: `IDP_ADMIN_SSL_BUNDLE` indica a CA do endereço administrativo. No ECS de homologação ele é interno e usa a CA dos contêineres, diferente da do endereço público.
+
 ## U4. Bloqueio em até 5 minutos
 
 **Decisão**: `accessTokenLifespan` de **240 segundos**. Ao desabilitar, o usuário recebe `enabled: false` e tem as sessões encerradas.
 
 **Justificativa**: o Keycloak recusa a renovação de um usuário desabilitado. A validação das APIs aceita o token por mais 60 segundos após o vencimento, para tolerar diferença de relógio. Com 240 + 60, o limite é de 5 minutos; com 300, seria de 6. O frontend já renova o token sozinho.
+
+**Sessão offline**: o escopo `offline_access` saiu dos clientes, porque essa sessão sobreviveria ao encerramento.
 
 **Consequência**: com o provedor fora do ar, o uso continua só até o token vencer.
 
@@ -42,7 +48,7 @@ A `core-api` também consulta o autor no provedor e exige que esteja ativo, seja
 
 **Decisão**: criar os grupos `OPERADOR` e `GERENTE`, cada um com o papel de mesmo nome. O cadastro informa o grupo.
 
-**Justificativa**: o Keycloak ignora papéis no pedido de criação, mas aceita grupo, atributos e senha juntos. Uma só chamada evita usuário sem perfil ou sem empresa. O token não muda, porque os papéis herdados do grupo entram na claim `roles` (**a confirmar**).
+**Justificativa**: o Keycloak ignora papéis no pedido de criação, mas aceita grupo, atributos e senha juntos. Uma só chamada evita usuário sem perfil ou sem empresa. O token não muda, porque os papéis herdados do grupo entram na claim `roles`.
 
 **Migração**: os usuários atuais têm o papel direto. `atualizar-realm.sh` os coloca no grupo e remove o papel direto. Pode ser executado mais de uma vez.
 
@@ -58,7 +64,7 @@ A auditoria grava o pedido **antes** de chamar o provedor e o resultado depois. 
 
 ## U7. Isolamento do registro de lançamentos
 
-**Decisão**: limite de 2 s para conectar e para responder, e no máximo duas operações de gestão simultâneas por instância; a terceira recebe `503`. O cadastro não retém conexão do banco durante a chamada ao provedor. Só a U8 retém, dentro desse limite.
+**Decisão**: limite de 2 s para conectar e para responder, e no máximo duas operações de gestão simultâneas por instância; a terceira recebe `503`. O cadastro não retém conexão do banco durante a chamada ao provedor. Só a U8 e a nova senha retêm, dentro desse limite.
 
 **Justificativa**: o pool tem 10 conexões. Sem o limite, um provedor lento poderia ocupar todas e parar os lançamentos.
 
@@ -83,5 +89,7 @@ A auditoria grava o pedido **antes** de chamar o provedor e o resultado depois. 
 **Decisão**: `senha_provisoria` guarda quem redefiniu e quando. Após o login, o frontend consulta `GET /v1/me/password-notice` e mostra o aviso até o usuário confirmar. O usuário é identificado pelo `sub` do token.
 
 **Justificativa**: o login acontece no Keycloak; a primeira tela sob nosso controle é a do sistema. Se a consulta falhar, o uso segue normalmente e o aviso aparece no próximo acesso.
+
+Confirmar o aviso não muda a situação da senha: `USADA` é marcada só pela rotina de vencimento.
 
 O primeiro cadastro não gera aviso: ele vale para redefinições.

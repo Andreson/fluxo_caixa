@@ -6,6 +6,7 @@ metadata: { name: core-api, namespace: fluxo-caixa }
 stringData:
   CORE_API_DB_PASSWORD: ""
   CORE_MIGRACAO_PASSWORD: ""
+  IDP_GESTAO_SEGREDO: "" # do cliente fluxo-caixa-gestao no provedor
 ---
 apiVersion: v1
 kind: Secret

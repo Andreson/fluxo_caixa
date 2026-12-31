@@ -102,6 +102,7 @@ class OutboxRelayIT extends IntegracaoBase {
                 .containsExactlyInAnyOrder(EMPRESA_A.toString(), EMPRESA_B.toString());
         assertThat(recebidos).allSatisfy(h ->
                 assertThat(Instant.parse(h.get("capturadoEm").asString())).isAfter(antes));
+        assertThat(recebidos).allSatisfy(h -> assertThat(h.get("razaoSocial").asString()).isNotBlank());
         assertThat(recebidos).filteredOn(h -> h.get("empresaId").asString().equals(EMPRESA_A.toString()))
                 .allSatisfy(h -> assertThat(h.get("ultimaSequencia").asLong()).isEqualTo(ultima));
     }

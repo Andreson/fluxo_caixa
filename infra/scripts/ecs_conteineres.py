@@ -61,12 +61,17 @@ def emissor(conteineres):
     return f"https://{conteineres['DOMINIO']}/auth/realms/fluxo-caixa"
 
 
+def administracao(conteineres):
+    """Pelo nome interno: o balanceador não publica a API administrativa."""
+    return f"https://{endereco(conteineres, 'keycloak')}:8443/auth/admin/realms/fluxo-caixa"
+
+
 def realm(dominio):
     """O realm local com os endereços daqui, sem o cliente de testes manuais e sem as senhas públicas."""
     dados = json.loads((KEYCLOAK / "realm-fluxo-caixa.json").read_text().replace("https://localhost:5173", f"https://{dominio}"))
     dados["clients"] = [c for c in dados["clients"] if c["clientId"] != "postman"]
     for usuario in dados["users"]:
-        for credencial in usuario["credentials"]:
+        for credencial in usuario.get("credentials", []):  # a conta de serviço não tem senha
             credencial["value"] = "__SENHA_USUARIOS__"
     return json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
 
@@ -74,7 +79,7 @@ def realm(dominio):
 def valores(plataforma, conteineres, ambiente):
     roteiros = ecs.valores_dos_roteiros(plataforma)
     return {
-        **ambiente, **roteiros, "MONGO_CA": "", "POSTGRES_HOST": endereco(conteineres, "postgres"),
+        **ambiente, **roteiros, "IDP_ADMIN_URL": administracao(conteineres), "MONGO_CA": "", "POSTGRES_HOST": endereco(conteineres, "postgres"),
         "SEGREDO_KEYCLOAK": conteineres["apps"]["keycloak"]["SEGREDO_ARN"],
         "ROTEIRO_POSTGRES": roteiros["ROTEIRO_POSTGRES"] + BANCO_DO_KEYCLOAK,
         "ROTEIRO_REPLICA": REPLICA,
@@ -124,7 +129,7 @@ def gravar_segredos(plataforma, conteineres, renovar_tls):
             if nome.endswith("_MONGO_URI") and f"@{mongo}:" not in valor:
                 raise Falha(f"{app}: {nome} aponta para outro MongoDB. Apague esse valor para usar os contêineres")
     # "CDC" gera também a senha da replicação, para a troca de modo não exigir outro passo.
-    ecs.gravar_segredos(plataforma, {"OUTBOX_TYPE": "CDC"}, ecs.APPS, False,
+    ecs.gravar_segredos(plataforma, {"OUTBOX_TYPE": "CDC", "IDP_ADMIN_URL": administracao(conteineres)}, ecs.APPS, False,
                         {"MONGO_HOST": mongo, "MONGO_OPCOES": "directConnection=true"})
     atuais = {s: ler_segredo(regiao, conteineres["apps"][s]["SEGREDO_ARN"]) for s in SERVICOS}
     novos = {s: {**{n: secrets.token_hex(24) for n in SENHAS[s]}, **atuais[s]} for s in SERVICOS}
@@ -148,6 +153,7 @@ def mostrar_ambiente(plataforma, conteineres):
     linhas |= {"MONGO_CA": "", "SERVICOS_CA_B64": base64.b64encode(ca.encode()).decode(),
                "IDP_EMISSOR": emissor(conteineres),
                "IDP_JWKS_URI": f"{emissor(conteineres)}/protocol/openid-connect/certs",
+               "IDP_ADMIN_URL": administracao(conteineres),
                "OUTBOX_TYPE": "SCHEDULE", "CACHE_HABILITADO": "true",
                "DADOS_DE_TESTE": "true"}
     print("\n".join(f"{c}={v}" for c, v in linhas.items()))

@@ -13,6 +13,8 @@ tags:
   name: Cadastros
 - description: Registro e consulta de créditos e débitos
   name: Lançamentos
+- description: "Gestão dos usuários da empresa, só para o Gerente"
+  name: Usuários
 paths:
   /v1/categories:
     get:
@@ -136,6 +138,53 @@ paths:
       summary: Inativa uma categoria; repetir não tem efeito
       tags:
       - Cadastros
+  /v1/me/password-notice:
+    delete:
+      operationId: dismissPasswordNotice
+      responses:
+        "204":
+          description: Confirmado
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Perfil sem permissão
+      summary: Confirma a leitura do aviso; repetir não tem efeito
+      tags:
+      - Usuários
+    get:
+      operationId: getPasswordNotice
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasswordNotice"
+          description: Há uma redefinição não confirmada
+        "204":
+          description: Nada a avisar
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Perfil sem permissão
+      summary: "Aviso de senha redefinida (OPERADOR, GERENTE)"
+      tags:
+      - Usuários
   /v1/payment-methods:
     get:
       operationId: listPaymentMethods
@@ -356,6 +405,289 @@ paths:
       summary: Estorna um lançamento pelo valor total (GERENTE)
       tags:
       - Lançamentos
+  /v1/users:
+    get:
+      operationId: listUsers
+      parameters:
+      - description: "Filtra por situação; sem ele, lista todos"
+        in: query
+        name: status
+        required: false
+        schema:
+          type: string
+          enum:
+          - ATIVO
+          - DESABILITADO
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          maximum: 10000
+          minimum: 0
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPage"
+          description: Até 20 usuários por página
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Filtro ou página inválidos
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Só o Gerente ativo da empresa
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Gestão de usuários indisponível; o registro de lançamentos
+            continua
+      summary: Lista os usuários da empresa (GERENTE)
+      tags:
+      - Usuários
+    post:
+      description: "Só esta resposta traz a senha provisória. Se ela se perder, consulte\
+        \ a lista e gere outra."
+      operationId: createUser
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserCreated"
+          description: Usuário criado
+          headers:
+            Location:
+              description: Endereço do usuário
+              schema:
+                type: string
+              style: simple
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Campo inválido ou desconhecido
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Só o Gerente ativo da empresa
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Nome de usuário ou e-mail já em uso; o campo vem em field
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Gestão de usuários indisponível; o registro de lançamentos
+            continua
+      summary: Cadastra um usuário na empresa do autor (GERENTE)
+      tags:
+      - Usuários
+  /v1/users/{userId}/disable:
+    post:
+      description: As sessões abertas perdem o acesso em até 5 minutos. Repetir não
+        tem efeito.
+      operationId: disableUser
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+          description: Situação atual
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Identificador malformado
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Só o Gerente ativo da empresa
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Usuário inexistente ou de outra empresa
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: O próprio usuário ou o último Gerente ativo
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Gestão de usuários indisponível; o registro de lançamentos
+            continua
+      summary: Desabilita e encerra as sessões (GERENTE)
+      tags:
+      - Usuários
+  /v1/users/{userId}/enable:
+    post:
+      description: Repetir não tem efeito.
+      operationId: enableUser
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+          description: Situação atual
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Identificador malformado
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Só o Gerente ativo da empresa
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Usuário inexistente ou de outra empresa
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Gestão de usuários indisponível; o registro de lançamentos
+            continua
+      summary: Reabilita com o mesmo perfil e senha (GERENTE)
+      tags:
+      - Usuários
+  /v1/users/{userId}/temporary-password:
+    post:
+      description: A senha anterior deixa de valer na hora.
+      operationId: createTemporaryPassword
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemporaryPassword"
+          description: Senha exibida uma única vez
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Identificador malformado
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Só o Gerente ativo da empresa
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Usuário inexistente ou de outra empresa
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: O próprio usuário ou usuário desabilitado
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Gestão de usuários indisponível; o registro de lançamentos
+            continua
+      summary: Gera nova senha provisória e encerra as sessões (GERENTE)
+      tags:
+      - Usuários
 components:
   schemas:
     Category:
@@ -387,6 +719,20 @@ components:
           pattern: "^[^\\x00-\\x1F\\x7F]*$"
       required:
       - name
+    PasswordNotice:
+      type: object
+      description: Redefinição de senha ainda não confirmada pelo usuário
+      properties:
+        reset_at:
+          type: string
+          format: date-time
+        reset_by:
+          type: string
+          description: Nome de usuário do Gerente
+          example: gerente.a
+      required:
+      - reset_at
+      - reset_by
     PaymentMethod:
       type: object
       description: Meio de pagamento
@@ -437,6 +783,19 @@ components:
           pattern: "^[^\\x00-\\x1F\\x7F]*$"
       required:
       - reason
+    TemporaryPassword:
+      type: object
+      description: "Senha provisória, que não é exibida de novo"
+      properties:
+        expires_at:
+          type: string
+          format: date-time
+          description: 72 horas após a geração
+        temporary_password:
+          type: string
+      required:
+      - expires_at
+      - temporary_password
     Transaction:
       type: object
       description: Lançamento registrado
@@ -547,6 +906,107 @@ components:
       - payment_method_id
       - transaction_date
       - type
+    User:
+      type: object
+      description: Usuário da empresa
+      properties:
+        email:
+          type: string
+          example: maria@empresa.com.br
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Maria Silva
+        password_change_pending:
+          type: boolean
+          description: Ainda não criou a própria senha
+        role:
+          type: string
+          enum:
+          - OPERADOR
+          - GERENTE
+        status:
+          type: string
+          enum:
+          - ATIVO
+          - DESABILITADO
+        username:
+          type: string
+          example: maria.silva
+      required:
+      - email
+      - id
+      - name
+      - password_change_pending
+      - role
+      - status
+      - username
+    UserCreated:
+      type: object
+      description: "Usuário criado, com a senha provisória, que não é exibida de novo"
+      properties:
+        expires_at:
+          type: string
+          format: date-time
+          description: 72 horas após o cadastro
+        temporary_password:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+      - expires_at
+      - temporary_password
+      - user
+    UserPage:
+      type: object
+      description: "Até 20 usuários, em ordem de nome de usuário"
+      properties:
+        has_next:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+      required:
+      - has_next
+      - items
+    UserRequest:
+      type: object
+      description: Novo usuário da empresa de quem cadastra; a empresa não é aceita
+        aqui
+      properties:
+        email:
+          type: string
+          format: email
+          description: Único no sistema
+          example: maria@empresa.com.br
+          maxLength: 254
+          minLength: 0
+        name:
+          type: string
+          example: Maria Silva
+          maxLength: 100
+          minLength: 2
+          pattern: "(?=\\S)[^\\p{Cntrl}<>&\"$%!#?§;*~/\\\\|^=\\[\\]{}()]{2,100}(?<=\\\
+            S)"
+        role:
+          type: string
+          description: Perfil de acesso
+          enum:
+          - OPERADOR
+          - GERENTE
+        username:
+          type: string
+          description: Único no sistema; não muda depois
+          example: maria.silva
+          pattern: "[a-z0-9._-]{3,50}"
+      required:
+      - email
+      - name
+      - role
+      - username
   securitySchemes:
     bearerAuth:
       bearerFormat: JWT

@@ -15,3 +15,5 @@ management:
 app:
   seguranca:
     emissor: https://localhost:9443/realms/fluxo-caixa
+  identidade:
+    admin-url: https://localhost:9443/admin/realms/fluxo-caixa

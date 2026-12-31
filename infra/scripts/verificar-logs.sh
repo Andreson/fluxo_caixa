@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# NFR-009: valores, descrições, motivos e tokens não podem aparecer nos logs.
+# NFR-009 e gestão de usuários: valores, descrições, motivos, tokens, links, senhas, nomes e e-mails não podem aparecer nos logs.
 # Registra um lançamento com dados únicos, estorna, consulta, exporta e procura esses dados nos logs.
-# Deixa dois lançamentos na empresa B, que se anulam.
+# Deixa na empresa B dois lançamentos, que se anulam, e um usuário desabilitado.
 set -euo pipefail
 . "$(dirname "$0")/ambiente.sh"
 SERVICOS=(core-api producer-outbox-relay consumer-consolidation-data reports-api frontend)
@@ -45,13 +45,34 @@ try:
     gravar("core/v1/transactions", {"type": "X", "amount": f"{inteiro}.{centavos}", "description": descricao})
 except urllib.error.HTTPError as e:
     assert e.code in (400, 422), e.code
+# Cadastro, repetição recusada e nova senha.
+marca = uuid.uuid4().hex[:20]
+pessoa = {"name": f"Nome{marca}", "username": f"log.{marca}", "email": f"email{marca}@exemplo.com", "role": "OPERADOR"}
+criado = gravar("core/v1/users", pessoa)
+try:
+    gravar("core/v1/users", pessoa)
+except urllib.error.HTTPError as e:
+    assert e.code == 409, e.code
+usuario = f"core/v1/users/{criado['user']['id']}"
+nova = gravar(f"{usuario}/temporary-password", {})
+gravar(f"{usuario}/disable", {})
 time.sleep(5)
 chamar(f"{BASE}/reports/v1/reports/daily-balance?start_date={hoje}&end_date={hoje}", cabecalhos=auth)
 gravar("reports/v1/reports/export", {"start_date": hoje, "end_date": hoje})
+pdf = f"reports/v1/reports/export/{gravar('reports/v1/reports/export', {'start_date': hoje, 'end_date': hoje, 'format': 'PDF'})['job_id']}"
+for _ in range(30):
+    time.sleep(1)
+    if chamar(f"{BASE}/{pdf}", cabecalhos=auth)["status"] not in ("PENDENTE", "PROCESSANDO"):
+        break
+link = gravar(f"{pdf}/download-link", {})["url"]
+with urllib.request.urlopen(link, context=contexto, timeout=30) as r:
+    assert r.read(5) == b"%PDF-"
+assinatura = urllib.parse.parse_qs(urllib.parse.urlsplit(link).query)["X-Amz-Signature"][0]
 time.sleep(5)
 with open(sys.argv[2], "w") as f:
-    f.write("\n".join([str(inteiro), f"{inteiro:,}", f"{inteiro:,}".replace(",", "."), descricao, motivo,
-                       token.split(".")[2]]) + "\n")
+    f.write("\n".join([str(inteiro), f"{inteiro:,}", f"{inteiro:,}".replace(",", "."), descricao, motivo, pessoa["name"],
+                       pessoa["email"], criado["temporary_password"], nova["temporary_password"],
+                       token.split(".")[2], assinatura]) + "\n")
 with open(sys.argv[3], "w") as f:
     f.write(lancamento)
 PY
@@ -70,5 +91,5 @@ for arquivo in "$pasta"/*.log; do
   echo "$(basename "$arquivo" .log): $n ocorrências em $(wc -l < "$arquivo" | tr -d ' ') linhas"
   [ "$n" = 0 ] || falhas=1
 done
-[ "$falhas" = 0 ] || falhar "há dados financeiros ou tokens nos logs"
-echo "PASSOU: nenhum valor, descrição, motivo ou token nos logs."
+[ "$falhas" = 0 ] || falhar "há dados financeiros, dados pessoais, senhas tokens ou links nos logs"
+echo "PASSOU: nenhum valor, descrição, motivo, token, link, senha, nome ou e-mail nos logs."

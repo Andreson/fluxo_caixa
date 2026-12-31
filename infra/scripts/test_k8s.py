@@ -42,6 +42,9 @@ class ManifestosTest(unittest.TestCase):
                 (ingress,) = self.do_tipo(camada, "Ingress").values()
                 rotas = {p["path"]: p["backend"]["service"]
                          for r in ingress["spec"]["rules"] for p in r["http"]["paths"]}
+                # No ambiente local, o MinIO faz o papel do S3 e só atende o caminho dos links assinados.
+                if camada in ("overlays/local", "overlays/homologacao"):
+                    self.assertEqual(rotas.pop("/fluxo-caixa-exportacoes"), {"name": "minio", "port": {"number": 9000}})
                 self.assertEqual({c: s["name"] for c, s in rotas.items()}, EXPOSTOS)
                 self.assertEqual({s["port"]["name"] for s in rotas.values()}, {"https"})
                 for nome, servico in self.do_tipo(camada, "Service").items():
@@ -79,13 +82,22 @@ class ManifestosTest(unittest.TestCase):
             self.assertFalse([o for o in objetos if o["kind"] == "Secret"], camada)
             for o in objetos:
                 if o["kind"] == "ConfigMap":
-                    suspeitos = [c for c in o.get("data", {}) if "PASSWORD" in c or "SENHA" in c or "MONGO_URI" in c]
+                    suspeitos = [c for c in o.get("data", {}) if any(n in c for n in ("PASSWORD", "SENHA", "SEGREDO", "MONGO_URI"))]
                     self.assertFalse(suspeitos, o["metadata"]["name"])
+
+    def test_so_a_core_api_alcanca_a_administracao_do_provedor(self):
+        for camada in ("overlays/local", "overlays/homologacao", "overlays/aws"):
+            com_endereco = [o["metadata"]["name"].rsplit("-", 1)[0] for o in self.camadas[camada]
+                            if o["kind"] == "ConfigMap" and "IDP_ADMIN_URL" in o.get("data", {})]
+            self.assertEqual(com_endereco, ["core-api"], camada)
+        self.assertIn("IDP_GESTAO_SEGREDO", (K8S / "base/segredos.exemplo.yaml").read_text())
 
     def test_api_sem_pods_nao_cai_no_frontend(self):
         (traefik,) = [o for o in self.camadas["overlays/local"]
                       if o["kind"] == "Deployment" and o["metadata"]["name"] == "traefik"]
         self.assertIn("--providers.kubernetesIngress.allowEmptyServices=true",
+                      traefik["spec"]["template"]["spec"]["containers"][0]["args"])
+        self.assertIn("--providers.kubernetesIngress.allowExternalNameServices=true",
                       traefik["spec"]["template"]["spec"]["containers"][0]["args"])
 
     def test_homologacao_usa_imagens_publicadas_sem_derrubar_a_versao_atual(self):

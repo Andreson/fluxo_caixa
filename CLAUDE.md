@@ -15,6 +15,8 @@ Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de 
 - `specs/001-fluxo-caixa-diario/spec.md`: spec única do MVP (requisitos `FR-xxx`). Na mesma pasta: `plan.md`, `research.md` (decisões D1 a D12), `data-model.md`, `contracts/` e `quickstart.md`. Tarefas em `tasks.md`; continuar com `/speckit-implement`.
 - `specs/002-outbox-cdc-schedule/`: modos de leitura do outbox (`OUTBOX_TYPE`), com decisões C1 a C11 em `research.md` e a troca de modo em `quickstart.md`. Resultados e recomendações de uso: `docs/decisoes/outbox-cdc.md`.
 - `specs/003-subpacotes-por-papel/`: regra de subpacotes por papel da classe (tabela em Arquitetura).
+- `specs/006-gestao-usuarios/`: cadastro, bloqueio e nova senha de usuários pelo Gerente (decisões U1 a U10 em `research.md`).
+- `specs/005-exportacao-pdf/`: exportação em PDF com link temporário (decisões P1 a P7 em `research.md`).
 - `.claude/hooks/guardas.py`: hooks que bloqueiam violações da constituição e classes no subpacote errado, e cobram testes e `swagger.yaml` ao encerrar. Se uma regra mudar, ajuste-o e rode `python3 .claude/hooks/test_guardas.py`; não contorne o bloqueio.
 - `docs/diagrams/data/`: C1, C2 e modelos de dados (`dados-*-mvp` e `dados-*-final`) em PlantUML. Implementar o `mvp`; o `final` é evolução. Regenerar os SVG com `plantuml -tsvg docs/diagrams/data/*.puml`.
 - `propmt_build_PRD.md` (só local, fora do Git): prompt que originou o PRD. **Está desatualizado e contradiz o PRD**: descreve CQRS em um único PostgreSQL (`read_schema`). Vale o PRD: MongoDB no read side.
@@ -59,7 +61,7 @@ npm --prefix frontend run dev              # https://localhost:5173, com /api/* 
 PW_CHANNEL=chrome npm --prefix frontend run e2e   # usa o Chrome instalado; exige o ambiente local no ar
 ```
 
-- No frontend, os tokens ficam só na memória. Lançamento e estorno usam `httpClient.gravar` e, em `SituacaoNaoConfirmada`, reenvia com a mesma chave.
+- No frontend, os tokens ficam só na memória; ao recarregar, a sessão é retomada no provedor com `prompt=none` (research D16). Lançamento e estorno usam `httpClient.gravar` e, em `SituacaoNaoConfirmada`, reenvia com a mesma chave.
 - Toda tela nova entra em `tests/e2e/acessibilidade.spec.ts` (WCAG 2.2 AA em 360 e 1280 px). O navegador só pode guardar indicadores, nunca dado financeiro (research D16 a D18).
 - Usuários de desenvolvimento: `infra/keycloak/README.md`. Swagger UI: `https://localhost:8443/api/core/swagger-ui/index.html` e `https://localhost:8444/api/reports/swagger-ui/index.html`. Saúde e métricas: portas internas 9081 (core), 9082 (relay), 9083 (consolidação) e 9084 (reports).
 - Identidade visual: `frontend/src/estilo.css` e o tema de login em `infra/keycloak/tema` usam as mesmas cores e fonte; mude os dois juntos.
@@ -67,7 +69,7 @@ PW_CHANNEL=chrome npm --prefix frontend run e2e   # usa o Chrome instalado; exig
 - ECS Fargate (`infra/ecs/README.md`): `infra/scripts/ecs.py` implanta as aplicações; em homologação, `ecs_conteineres.py` implanta PostgreSQL, MongoDB, RabbitMQ, Redis e Keycloak em contêineres; em produção, eles são serviços gerenciados (`infra/ecs/dados`). Ao mudar, rode `test_ecs.py` e `test_ecs_conteineres.py`. Todo deploy de contêiner no ECS é pelo GitHub Actions; o Terraform só cria infraestrutura e não pode definir tarefas nem serviços. Nunca executado na AWS.
 - Operação: `infra/scripts/` tem `reprocessar-dlq.sh`, `reconstruir-projecoes.sh`, `verificar-logs.sh`, `conferir_saldos.py` e `teste-isolamento.sh` (usam `ambiente.sh` ou o Compose). Alertas: `infra/observabilidade/`.
 - Os testes de integração usam contêineres reais com os usuários e permissões de `infra/`; nas APIs, estendem `IntegracaoBase`.
-- O Keycloak guarda tudo no volume `keycloak-dados`: mudar `realm-fluxo-caixa.json` não altera um volume existente (ver `infra/keycloak/README.md`).
+- O Keycloak guarda tudo no volume `keycloak-dados`: mudar `realm-fluxo-caixa.json` não altera um volume existente; `infra/scripts/atualizar-realm.sh` leva as mudanças da gestão de usuários e mantém senhas. O token vale 4 minutos: testes longos precisam renová-lo.
 - Os scripts `run-*.sh` executam os jars de `target/`: pare-os antes de rodar `verify`.
 - No MongoDB, datas de negócio são texto ISO (`yyyy-MM-dd`) e ids são texto; instantes são `Date`.
 
@@ -119,17 +121,19 @@ Pontos que atravessam os módulos:
 - **Isolamento de falhas:** a `core-api` precisa continuar disponível com `reports-api`, `consumer-consolidation-data` ou Redis fora do ar.
 - **Idempotência nas duas pontas:** `Idempotency-Key` única por comerciante na `core-api`; `eventos_processados` no consumidor. As projeções e esse registro são gravados na mesma transação MongoDB, e o `ack` só sai após o commit. Por isso o MongoDB precisa ser replica set, inclusive localmente e nos testes.
 - **Corte diário:** segue o timezone do comerciante (padrão `America/Sao_Paulo`), não o do servidor.
-- **Exportação de relatórios:** assíncrona (`202` + polling do job), com download autenticado por 15 min (sem URL pré-assinada).
+- **Exportação de relatórios:** assíncrona (`202` + polling do job), válida por 15 min. O CSV tem download autenticado; o PDF sai por URL pré-assinada, que não renova o prazo e nunca vai para log (spec 005).
+- **Usuários:** existem só no provedor de identidade; o PostgreSQL guarda validade e aviso (`senha_provisoria`), nunca a senha. Só a `core-api` usa a API administrativa, e nunca dentro do registro de lançamentos.
 - **Rastreamento:** `correlation_id`/`traceparent` é propagado de HTTP até o MongoDB e também nos headers AMQP.
 
 ## Regras de negócio decididas
 
-- **Perfis:** o Operador cadastra categorias e faz lançamentos, sem acesso a saldo ou relatórios. O Gerente faz o mesmo e também estorna, acessa relatórios e exporta. Validar sempre no servidor.
+- **Perfis:** o Operador cadastra categorias e faz lançamentos, sem acesso a saldo ou relatórios. O Gerente faz o mesmo e também estorna, acessa relatórios, exporta e gere os usuários da própria empresa. Validar sempre no servidor.
 - **Estorno:** conta no dia em que é feito; o original continua somando no próprio dia. É sempre total e não pode ser estornado.
 - **Retroativo:** até 7 dias corridos, recalculando os saldos seguintes; data futura é recusada.
 - **Saldo:** começa em zero e pode ficar negativo. Com filtro por tipo, categoria ou meio de pagamento, mostrar só os totais do recorte.
 - **Atraso:** 95% dos lançamentos visíveis em até 60 s, incluindo o tempo em cache; exibir "atualizado até HH:MM".
-- **Exportação:** somente CSV no MVP (separador `;`, vírgula decimal, saídas negativas); no ambiente local, o arquivo vai para o MinIO (compatível com S3).
+- **Usuários:** bloqueio com efeito em até 5 minutos; ninguém desabilita a si mesmo nem o último Gerente ativo; senha provisória exibida uma vez e válida por 72 horas. Nunca registrar em log senha, nome ou e-mail.
+- **Exportação:** CSV (separador `;`, vírgula decimal, saídas negativas) ou PDF, com os mesmos lançamentos; no ambiente local, o arquivo vai para o MinIO (compatível com S3).
 
 ## Restrições obrigatórias (PRD §8)
 

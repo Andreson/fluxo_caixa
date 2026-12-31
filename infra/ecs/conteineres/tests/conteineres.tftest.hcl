@@ -22,7 +22,7 @@ run "cada_app_so_alcanca_os_proprios_servicos" {
       "postgres-core-api", "postgres-producer-outbox-relay", "postgres-keycloak",
       "mongo-consumer-consolidation-data", "mongo-reports-api",
       "rabbitmq-producer-outbox-relay", "rabbitmq-consumer-consolidation-data",
-      "redis-reports-api", "keycloak-alb", "keycloak-saude",
+      "redis-reports-api", "keycloak-core-api", "keycloak-alb", "keycloak-saude",
     ])
     error_message = "A separação entre escrita e leitura precisa valer na rede."
   }

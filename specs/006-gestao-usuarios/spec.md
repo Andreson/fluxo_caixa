@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-31
 
-**Status**: Ready for Plan
+**Status**: Implementada
 
 **Input**: User description: "Crie uma feature para o usuário do tipo gerente poder cadastrar novos usuários. Apenas o usuário do tipo gerente pode criar novos usuários. Ele pode criar usuários do tipo gerente e do tipo operador. Crie também uma funcionalidade para que o gerente possa desabilitar o usuário."
 

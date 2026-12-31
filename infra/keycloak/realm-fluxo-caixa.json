@@ -5,12 +5,15 @@
   "displayName": "Fluxo de Caixa",
   "loginTheme": "fluxo-caixa",
   "internationalizationEnabled": true,
-  "supportedLocales": ["pt-BR"],
+  "supportedLocales": [
+    "pt-BR"
+  ],
   "defaultLocale": "pt-BR",
   "registrationAllowed": false,
   "bruteForceProtected": true,
   "defaultSignatureAlgorithm": "RS256",
-  "accessTokenLifespan": 900,
+  "passwordPolicy": "length(12) and notUsername and passwordHistory(1)",
+  "accessTokenLifespan": 240,
   "ssoSessionIdleTimeout": 1800,
   "roles": {
     "realm": [
@@ -22,6 +25,20 @@
       }
     ]
   },
+  "groups": [
+    {
+      "name": "OPERADOR",
+      "realmRoles": [
+        "OPERADOR"
+      ]
+    },
+    {
+      "name": "GERENTE",
+      "realmRoles": [
+        "GERENTE"
+      ]
+    }
+  ],
   "clients": [
     {
       "clientId": "fluxo-caixa-web",
@@ -80,7 +97,16 @@
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "https://localhost:5173/*"
-      }
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": []
     },
     {
       "clientId": "postman",
@@ -129,7 +155,35 @@
       ],
       "name": "Testes manuais (somente ambiente local)",
       "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": true
+      "directAccessGrantsEnabled": true,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "fluxo-caixa-gestao",
+      "name": "Gestão de usuários (core-api)",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "enabled": true,
+      "secret": "${IDP_GESTAO_SEGREDO}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "components": {
@@ -164,7 +218,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
+      "groups": [
         "OPERADOR"
       ]
     },
@@ -187,7 +241,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
+      "groups": [
         "GERENTE"
       ]
     },
@@ -210,7 +264,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
+      "groups": [
         "OPERADOR"
       ]
     },
@@ -233,9 +287,22 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
+      "groups": [
         "GERENTE"
       ]
+    },
+    {
+      "username": "service-account-fluxo-caixa-gestao",
+      "enabled": true,
+      "serviceAccountClientId": "fluxo-caixa-gestao",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "query-groups"
+        ]
+      }
     }
   ]
 }

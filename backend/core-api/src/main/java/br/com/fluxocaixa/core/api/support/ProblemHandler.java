@@ -3,7 +3,10 @@ package br.com.fluxocaixa.core.api.support;
 import br.com.fluxocaixa.core.application.dto.UsuarioAutenticado;
 import br.com.fluxocaixa.core.application.exceptions.CategoriaDuplicadaException;
 import br.com.fluxocaixa.core.application.exceptions.ChaveReutilizadaException;
+import br.com.fluxocaixa.core.application.exceptions.GestaoRecusadaException;
 import br.com.fluxocaixa.core.application.exceptions.NaoEncontradoException;
+import br.com.fluxocaixa.core.application.exceptions.ProvedorIndisponivelException;
+import br.com.fluxocaixa.core.application.exceptions.UsuarioDuplicadoException;
 import br.com.fluxocaixa.core.domain.exceptions.EstornoRecusadoException;
 import br.com.fluxocaixa.core.domain.exceptions.RegraNegocioException;
 import br.com.fluxocaixa.core.infrastructure.audit.AuditoriaWriter;
@@ -65,6 +68,25 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ResponseEntity<Object> categoriaDuplicada(CategoriaDuplicadaException e) {
         return problema(HttpStatus.CONFLICT, "categoria-duplicada", "Categoria duplicada", e.getMessage());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> usuarioDuplicado(UsuarioDuplicadoException e) {
+        ResponseEntity<Object> r = problema(
+                HttpStatus.CONFLICT, "usuario-duplicado", "Usuário já cadastrado", e.getMessage());
+        ((ProblemDetail) r.getBody()).setProperty("field", e.campo());
+        return r;
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> gestaoRecusada(GestaoRecusadaException e) {
+        return problema(HttpStatus.CONFLICT, e.codigo(), "Operação recusada", e.getMessage());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> gestaoIndisponivel(ProvedorIndisponivelException e) {
+        return problema(HttpStatus.SERVICE_UNAVAILABLE, "gestao-indisponivel", "Gestão de usuários indisponível",
+                "Não foi possível concluir agora. Confira a lista de usuários antes de tentar de novo.");
     }
 
     @ExceptionHandler

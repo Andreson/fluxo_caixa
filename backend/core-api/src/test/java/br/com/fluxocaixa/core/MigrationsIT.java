@@ -59,8 +59,11 @@ class MigrationsIT extends IntegracaoBase {
         "core_api     | SELECT 1 FROM log_auditoria",
         "core_api     | DELETE FROM log_auditoria",
         "core_api     | CREATE TABLE x (id INT)",
+        "core_api     | UPDATE senha_provisoria SET expira_em = now()",
+        "core_api     | DELETE FROM senha_provisoria",
+        "outbox_relay | SELECT 1 FROM senha_provisoria",
         "outbox_relay | SELECT 1 FROM lancamento_caixa",
-        "outbox_relay | SELECT razao_social FROM empresa",
+        "outbox_relay | SELECT documento FROM empresa",
         "outbox_relay | UPDATE outbox_event SET payload = '{}'",
         "outbox_relay | DELETE FROM outbox_event"
     })
@@ -73,6 +76,27 @@ class MigrationsIT extends IntegracaoBase {
         assertThat(executar("outbox_relay",
                 "UPDATE outbox_event SET status = 'PUBLISHED', published_at = now() WHERE aggregate_id = '%s'"
                         .formatted(id))).isEqualTo(1);
+    }
+
+    @Test
+    void relayLeONomeDaEmpresa() throws SQLException {
+        assertThat(executar("outbox_relay", "SELECT id, ativo, razao_social FROM empresa")).isZero();
+    }
+
+    @Test
+    void senhaProvisoriaTemUmaPendentePorUsuarioEAvisoSoNaRedefinicao() throws SQLException {
+        String usuario = java.util.UUID.randomUUID().toString();
+        String inserir = """
+                INSERT INTO senha_provisoria (id, usuario_id, empresa_id, motivo, gerada_por, gerada_em, expira_em)
+                VALUES (gen_random_uuid(), '%s', '%s', '%s', 'gerente.a', now(), now() + interval '72 hours')""";
+        assertThat(executar("core_api", inserir.formatted(usuario, EMPRESA_A, "CADASTRO"))).isEqualTo(1);
+
+        recusa("core_api", inserir.formatted(usuario, EMPRESA_A, "REDEFINICAO"), "23505");
+        recusa("core_api", inserir.formatted(java.util.UUID.randomUUID(), EMPRESA_A, "OUTRO"), "23514");
+        recusa("core_api", "UPDATE senha_provisoria SET aviso_lido_em = now() WHERE usuario_id = '%s'"
+                .formatted(usuario), "23514");
+        recusa("core_api", "UPDATE senha_provisoria SET situacao = 'OUTRA' WHERE usuario_id = '%s'"
+                .formatted(usuario), "23514");
     }
 
     private static void recusa(String usuario, String sql, String estado) {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { mensagemDe, useHttp } from '../../shared/api/contexto'
 import { ProblemaApi } from '../../shared/api/httpClient'
 import { formatarAtualizacao, formatarData, FUSO } from '../../shared/formato'
-import { exportacaoApi, type ConsultaSaldo, type Exportacao } from './api'
+import { exportacaoApi, type ConsultaSaldo, type Exportacao, type Formato } from './api'
 
 const INTERVALO_MS = 2_000
 const EM_ANDAMENTO: Exportacao['status'][] = ['PENDENTE', 'PROCESSANDO']
@@ -18,6 +18,7 @@ export function ExportacaoPanel({ consulta }: { consulta: ConsultaSaldo }) {
   const http = useHttp()
   const api = useMemo(() => exportacaoApi(http), [http])
   const [pedido, setPedido] = useState<Pedido>()
+  const [formato, setFormato] = useState<Formato>('CSV')
   const [baixando, setBaixando] = useState(false)
   const { exportacao, falha } = pedido ?? {}
   const ocupado = !!pedido && !falha && (!exportacao || EM_ANDAMENTO.includes(exportacao.status))
@@ -43,7 +44,7 @@ export function ExportacaoPanel({ consulta }: { consulta: ConsultaSaldo }) {
   function solicitar() {
     if (ocupado || baixando) return
     setPedido({ consulta })
-    void atualizar(consulta, () => api.solicitar(consulta))
+    void atualizar(consulta, () => api.solicitar(consulta, formato))
   }
 
   function verificar() {
@@ -58,7 +59,8 @@ export function ExportacaoPanel({ consulta }: { consulta: ConsultaSaldo }) {
     setBaixando(true)
     setPedido({ consulta: de, exportacao: atual })
     try {
-      salvar(await api.baixar(atual.job_id), `extrato-${de.de}-a-${de.ate}.csv`)
+      if (atual.format === 'PDF') abrir((await api.link(atual.job_id)).url)
+      else salvar(await api.baixar(atual.job_id), `extrato-${de.de}-a-${de.ate}.csv`)
     } catch (erro) {
       // 410: o prazo venceu no servidor.
       if (erro instanceof ProblemaApi && erro.status === 410) {
@@ -76,7 +78,12 @@ export function ExportacaoPanel({ consulta }: { consulta: ConsultaSaldo }) {
   return (
     <section className="exportacao painel" aria-labelledby="exportacao-titulo">
       <h2 id="exportacao-titulo">Exportar extrato</h2>
-      <p className="detalhe">Arquivo CSV com os lançamentos do período e dos filtros consultados.</p>
+      <p className="detalhe">Arquivo com os lançamentos do período e dos filtros consultados.</p>
+      <fieldset className="opcoes">
+        <legend>Formato</legend>
+        <label><input type="radio" name="formato" checked={formato === 'CSV'} onChange={() => setFormato('CSV')} /> CSV (planilha)</label>
+        <label><input type="radio" name="formato" checked={formato === 'PDF'} onChange={() => setFormato('PDF')} /> PDF</label>
+      </fieldset>
       <div className="acoes">
         <button type="button" className="secundario" aria-disabled={ocupado} onClick={solicitar}>
           {ocupado ? 'Gerando…' : 'Gerar arquivo'}
@@ -101,18 +108,28 @@ export function ExportacaoPanel({ consulta }: { consulta: ConsultaSaldo }) {
 }
 
 function descrever({ consulta: { de, ate, tipo, categoria, meio }, exportacao }: Pedido): string {
-  const extrato = `Extrato de ${formatarData(de)} a ${formatarData(ate)}${tipo || categoria || meio ? ', com filtros' : ''}`
+  const extrato = `Extrato${exportacao ? ` em ${exportacao.format}` : ''} de ${formatarData(de)} a ${formatarData(ate)}${tipo || categoria || meio ? ', com filtros' : ''}`
   switch (exportacao?.status) {
     case undefined:
     case 'PENDENTE': return `${extrato}: na fila.`
     case 'PROCESSANDO': return `${extrato}: em processamento.`
     case 'CONCLUIDA': {
       const prazo = exportacao.expires_at ? `, disponível até ${formatarAtualizacao(exportacao.expires_at, FUSO)}` : ''
-      return `${extrato}: pronto${prazo}.`
+      const aviso = exportacao.format === 'PDF' ? ' Quem tiver o link do arquivo pode abri-lo até esse horário.' : ''
+      return `${extrato}: pronto${prazo}.${aviso}`
     }
     case 'FALHOU': return `${extrato}: não foi possível gerar. Gere de novo.`
     case 'EXPIRADA': return `${extrato}: o prazo de 15 minutos terminou. Gere de novo.`
   }
+}
+
+/** Em outra aba, um erro do armazenamento não tira a pessoa da aplicação. */
+function abrir(endereco: string) {
+  const link = document.createElement('a')
+  link.href = endereco
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  link.click()
 }
 
 /** O download exige o token, por isso não pode ser um link comum. */

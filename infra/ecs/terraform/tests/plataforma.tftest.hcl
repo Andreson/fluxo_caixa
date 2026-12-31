@@ -61,6 +61,16 @@ run "cada_app_le_so_o_proprio_segredo" {
   }
 }
 
+run "link_do_pdf_vale_ate_15_minutos" {
+  assert {
+    condition = one([
+      for s in jsondecode(aws_s3_bucket_policy.exportacoes.policy).Statement :
+      s.Condition.NumericGreaterThan["s3:signatureAge"] if s.Sid == "LinkDeAte15Minutos"
+    ]) == "900000"
+    error_message = "O bucket precisa recusar assinaturas com mais de 15 minutos."
+  }
+}
+
 run "um_nat_atende_as_duas_zonas" {
   variables {
     nat_por_zona = false

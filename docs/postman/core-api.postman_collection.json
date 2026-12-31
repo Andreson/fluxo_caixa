@@ -82,6 +82,14 @@
     {
       "key": "exportacao_id",
       "value": ""
+    },
+    {
+      "key": "novo_usuario_id",
+      "value": ""
+    },
+    {
+      "key": "novo_usuario_nome",
+      "value": ""
     }
   ],
   "event": [
@@ -121,7 +129,7 @@
             "method": "POST",
             "header": [],
             "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
-            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 4 minutos.",
             "auth": {
               "type": "noauth"
             },
@@ -166,7 +174,7 @@
             "method": "POST",
             "header": [],
             "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
-            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 4 minutos.",
             "auth": {
               "type": "noauth"
             },
@@ -211,7 +219,7 @@
             "method": "POST",
             "header": [],
             "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
-            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 4 minutos.",
             "auth": {
               "type": "noauth"
             },
@@ -256,7 +264,7 @@
             "method": "POST",
             "header": [],
             "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
-            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 4 minutos.",
             "auth": {
               "type": "noauth"
             },
@@ -593,7 +601,7 @@
             "method": "POST",
             "header": [],
             "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
-            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 4 minutos.",
             "auth": {
               "type": "noauth"
             },
@@ -706,7 +714,7 @@
             "method": "POST",
             "header": [],
             "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
-            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 4 minutos.",
             "auth": {
               "type": "noauth"
             },
@@ -1218,7 +1226,7 @@
             "method": "POST",
             "header": [],
             "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
-            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 4 minutos.",
             "auth": {
               "type": "noauth"
             },
@@ -1490,7 +1498,7 @@
             "method": "POST",
             "header": [],
             "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
-            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 4 minutos.",
             "auth": {
               "type": "noauth"
             },
@@ -1579,7 +1587,7 @@
             "method": "POST",
             "header": [],
             "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
-            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 4 minutos.",
             "auth": {
               "type": "noauth"
             },
@@ -1786,7 +1794,7 @@
       ]
     },
     {
-      "name": "10. Exportar CSV",
+      "name": "10. Exportar CSV e PDF",
       "item": [
         {
           "name": "Entrar como gerente.a",
@@ -1806,7 +1814,7 @@
             "method": "POST",
             "header": [],
             "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
-            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 4 minutos.",
             "auth": {
               "type": "noauth"
             },
@@ -1951,6 +1959,123 @@
           }
         },
         {
+          "name": "Solicitar PDF (202)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 202\", () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set(\"exportacao_id\", pm.response.json().job_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/export",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "export"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"start_date\": \"{{ha_3_dias}}\",\n  \"end_date\": \"{{hoje}}\",\n  \"format\": \"PDF\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Aceita também `type`, `category_id` e `payment_method_code`."
+          }
+        },
+        {
+          "name": "Situação do PDF (200)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// O processamento roda a cada 2 s.",
+                  "setTimeout(() => {}, 4000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"concluída\", () => pm.expect(pm.response.json().status).to.eql(\"CONCLUIDA\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/export/{{exportacao_id}}",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "export",
+                "{{exportacao_id}}"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Obter o link do PDF (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"não fica em cache\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/export/{{exportacao_id}}/download-link",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "export",
+                "{{exportacao_id}}",
+                "download-link"
+              ],
+              "query": []
+            },
+            "description": "Abra `url` no navegador: não exige login e vence 15 minutos após a conclusão. O endereço local passa por https://localhost:5173, então o frontend precisa estar no ar."
+          }
+        },
+        {
           "name": "Exportação inexistente (404)",
           "event": [
             {
@@ -1979,6 +2104,265 @@
               ],
               "query": []
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Gestão de usuários",
+      "item": [
+        {
+          "name": "Entrar como gerente.a",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 4 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "postman"
+                },
+                {
+                  "key": "username",
+                  "value": "gerente.a"
+                },
+                {
+                  "key": "password",
+                  "value": "gerente.a-dev"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar os ativos (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{core_api}}/v1/users?status=ATIVO&page=0",
+            "description": "Até 20 por página, só da empresa do Gerente."
+          }
+        },
+        {
+          "name": "Cadastrar (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"novo_usuario_nome\", \"postman.\" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"novo_usuario_id\", r.user.id);",
+                  "pm.test(\"senha provisória na resposta\", () => pm.expect(r.temporary_password).to.have.lengthOf(16));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{core_api}}/v1/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Maria de Teste\",\n  \"username\": \"{{novo_usuario_nome}}\",\n  \"email\": \"{{novo_usuario_nome}}@exemplo.com\",\n  \"role\": \"OPERADOR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "É a única resposta que traz a senha. O usuário a troca no primeiro acesso, pela tela."
+          }
+        },
+        {
+          "name": "Repetir o nome de usuário (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"indica o campo\", () => pm.expect(pm.response.json().field).to.eql(\"username\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{core_api}}/v1/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Maria de Teste\",\n  \"username\": \"{{novo_usuario_nome}}\",\n  \"email\": \"outro.{{novo_usuario_nome}}@exemplo.com\",\n  \"role\": \"OPERADOR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Gerar nova senha provisória (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{core_api}}/v1/users/{{novo_usuario_id}}/temporary-password"
+          }
+        },
+        {
+          "name": "Desabilitar (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"situação DESABILITADO\", () => pm.expect(pm.response.json().status).to.eql(\"DESABILITADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{core_api}}/v1/users/{{novo_usuario_id}}/disable"
+          }
+        },
+        {
+          "name": "Reabilitar (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"situação ATIVO\", () => pm.expect(pm.response.json().status).to.eql(\"ATIVO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{core_api}}/v1/users/{{novo_usuario_id}}/enable"
+          }
+        },
+        {
+          "name": "Desabilitar de novo, para encerrar o teste (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"situação DESABILITADO\", () => pm.expect(pm.response.json().status).to.eql(\"DESABILITADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{core_api}}/v1/users/{{novo_usuario_id}}/disable",
+            "description": "Usuários não são apagados pelo sistema."
+          }
+        },
+        {
+          "name": "Aviso de senha redefinida (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{core_api}}/v1/me/password-notice",
+            "description": "`200` com quem redefiniu e quando, se um Gerente gerou uma nova senha para quem está no token."
+          }
+        },
+        {
+          "name": "Confirmar o aviso (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{core_api}}/v1/me/password-notice"
           }
         }
       ]

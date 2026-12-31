@@ -50,7 +50,7 @@ class EventSchemaTest {
     @Test
     void heartbeatSegueOContrato() {
         String json = JSON.writeValueAsString(
-                ConsolidationHeartbeat.de(UUID.randomUUID(), 0, Instant.parse("2026-12-30T12:00:00Z")));
+                ConsolidationHeartbeat.de(UUID.randomUUID(), 0, Instant.parse("2026-12-30T12:00:00Z"), "Padaria São João"));
 
         assertThat(schema.validate(json, InputFormat.JSON)).isEmpty();
     }

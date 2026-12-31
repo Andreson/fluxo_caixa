@@ -6,6 +6,8 @@ export class ProblemaApi extends Error {
     readonly titulo: string,
     readonly detalhe: string,
     readonly tipo?: string,
+    /** Campo do formulário a que a recusa se refere. */
+    readonly campo?: string,
   ) {
     super(detalhe)
   }
@@ -43,6 +45,7 @@ export interface HttpClient {
   gravar<T>(caminho: string, corpo: unknown, chaveIdempotencia: string): Promise<T>
   /** Só para operações sem valor financeiro, que podem ser repetidas sem dano. Lançamentos usam `gravar`. */
   executar<T>(caminho: string, corpo?: unknown): Promise<T>
+  remover(caminho: string): Promise<void>
   baixar(caminho: string): Promise<Blob>
 }
 
@@ -112,6 +115,7 @@ export function criarHttpClient(config: Configuracao): HttpClient {
         },
         () => new ServicoIndisponivel(),
       ),
+    remover: (caminho) => enviar(caminho, { method: 'DELETE' }, () => new ServicoIndisponivel()),
     baixar: (caminho) =>
       enviar(
         caminho, { method: 'GET', headers: { Accept: 'text/csv, application/problem+json' } },
@@ -140,5 +144,6 @@ function problema(status: number, corpo: unknown): ProblemaApi {
     texto('title') ?? 'Não foi possível concluir a operação',
     texto('detail') ?? 'Tente de novo. Se o erro continuar, procure o suporte.',
     texto('type'),
+    texto('field'),
   )
 }

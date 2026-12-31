@@ -9,7 +9,7 @@ import { ApiContext } from '../../src/shared/api/contexto'
 afterEach(cleanup)
 
 const pendente = () => new Promise<never>(() => {})
-const semResposta = { obter: pendente, gravar: pendente, executar: pendente, baixar: pendente }
+const semResposta = { obter: pendente, gravar: pendente, executar: pendente, baixar: pendente, remover: pendente }
 
 function abrir(caminho: string, parcial: Partial<Autenticacao> = {}) {
   const auth: Autenticacao = {
@@ -42,26 +42,31 @@ const links = () => {
 
 describe('sem sessão', () => {
   test.each(['/', '/lancamentos', '/saldo', '/qualquer'])('%s leva à entrada', (caminho) => {
-    abrir(caminho)
-    expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+    const auth = abrir(caminho)
+    expect(titulo('Acesse sua empresa')).toBeTruthy()
+    expect(auth.entrar).toHaveBeenCalledOnce()
     expect(links()).toEqual([])
   })
 
-  test('depois da entrada, volta à tela pedida', async () => {
+  test('abre o formulário sem clique e lembra a tela pedida', () => {
     const auth = abrir('/saldo?de=2026-01-01')
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(screen.queryByRole('button')).toBeNull()
     expect(auth.entrar).toHaveBeenCalledWith('/saldo?de=2026-01-01')
   })
 
-  test('mostra por que a sessão terminou', () => {
-    abrir('/entrar', { aviso: 'Sua sessão expirou.' })
+  test('mostra por que a sessão terminou e espera a pessoa', async () => {
+    const auth = abrir('/entrar', { aviso: 'Sua sessão expirou.' })
     expect(screen.getByRole('alert').textContent).toBe('Sua sessão expirou.')
+    expect(auth.entrar).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar de novo' }))
+    expect(auth.entrar).toHaveBeenCalledOnce()
   })
 
   test('não mostra a entrada enquanto a sessão carrega', () => {
-    abrir('/lancamentos', { estado: 'carregando' })
+    const auth = abrir('/lancamentos', { estado: 'carregando' })
     expect(screen.getByRole('status')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Entrar' })).toBeNull()
+    expect(titulo('Acesse sua empresa')).toBeNull()
+    expect(auth.entrar).not.toHaveBeenCalled()
   })
 })
 
@@ -71,6 +76,12 @@ describe('operador', () => {
     expect(links()).toEqual(['Novo lançamento', 'Lançamentos recentes'])
     expect(titulo('Acesso não permitido')).toBeTruthy()
     expect(titulo('Relatórios')).toBeNull()
+  })
+
+  test('não abre a gestão de usuários', () => {
+    abrir('/usuarios', como('OPERADOR'))
+    expect(titulo('Acesso não permitido')).toBeTruthy()
+    expect(titulo('Usuários')).toBeNull()
   })
 
   test.each([
@@ -83,9 +94,9 @@ describe('operador', () => {
 })
 
 describe('gerente', () => {
-  test('vê as três telas e abre o saldo pelo menu', async () => {
+  test('vê as quatro telas e abre o saldo pelo menu', async () => {
     abrir('/', como('GERENTE'))
-    expect(links()).toEqual(['Novo lançamento', 'Lançamentos recentes', 'Relatórios'])
+    expect(links()).toEqual(['Novo lançamento', 'Lançamentos recentes', 'Relatórios', 'Usuários'])
     await userEvent.click(screen.getByRole('link', { name: 'Relatórios' }))
     expect(titulo('Relatórios')).toBeTruthy()
   })

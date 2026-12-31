@@ -84,6 +84,7 @@ segredo() { aplicar create secret generic "$1" -n fluxo-caixa --from-env-file=/d
 segredo core-api <<FIM
 CORE_API_DB_PASSWORD=$CORE_API_DB_PASSWORD
 CORE_MIGRACAO_PASSWORD=$CORE_MIGRACAO_PASSWORD
+IDP_GESTAO_SEGREDO=$IDP_GESTAO_SEGREDO
 FIM
 segredo producer-outbox-relay <<FIM
 OUTBOX_RELAY_DB_PASSWORD=$OUTBOX_RELAY_DB_PASSWORD

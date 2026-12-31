@@ -84,8 +84,13 @@ class ManifestosTest(unittest.TestCase):
         realm = json.loads(texto)
         self.assertNotIn("localhost", texto)
         self.assertNotIn("-dev", texto)
-        self.assertEqual([c["clientId"] for c in realm["clients"]], ["fluxo-caixa-web"])
+        self.assertEqual([c["clientId"] for c in realm["clients"]], ["fluxo-caixa-web", "fluxo-caixa-gestao"])
         self.assertEqual(realm["clients"][0]["redirectUris"], ["https://app.exemplo/*"])
+
+    def test_segredo_da_gestao_vem_da_core_api_e_nao_fica_no_realm(self):
+        tarefa = conteiner(self.tarefas["keycloak"])
+        self.assertIn("arn:segredo/core-api:IDP_GESTAO_SEGREDO::", [s["valueFrom"] for s in tarefa["secrets"]])
+        self.assertIn('"secret":"${IDP_GESTAO_SEGREDO}"', alvo.realm("app.exemplo"))
 
     def test_senha_da_replicacao_so_no_modo_cdc(self):
         self.assertNotIn("valueFrom\": \"arn:segredo/producer-outbox-relay:OUTBOX_CDC", json.dumps(self.tarefas["postgres"]))
@@ -198,6 +203,13 @@ class SegredosTest(ComAwsSimulada):
         self.assertNotIn("PRIVATE", base64.b64decode(ambiente["SERVICOS_CA_B64"]).decode())
         tarefas = {a: ecs.montar_tarefa(PLATAFORMA, ambiente, a, "v1") for a in ecs.APPS}
         self.assertIn("db/dev", json.dumps(tarefas["core-api"]))
+        gestao = conteiner(tarefas["core-api"])
+        usados = {v["name"]: v["value"] for v in gestao["environment"]}
+        self.assertEqual(usados["IDP_ADMIN_URL"], "https://keycloak.fluxo-caixa.interno:8443/auth/admin/realms/fluxo-caixa")
+        self.assertEqual(usados["IDP_ADMIN_SSL_BUNDLE"], "servicos")
+        for segredo in gestao["secrets"]:
+            arn, campo = segredo["valueFrom"][:-2].rsplit(":", 1)
+            self.assertTrue(json.loads(simulada.segredos[arn])[campo])
         relatorios = conteiner(tarefas["reports-api"])
         usados = {v["name"]: v["value"] for v in relatorios["environment"]}
         self.assertEqual((usados["SPRING_DATA_REDIS_SSL_BUNDLE"], usados["SPRING_MONGODB_SSL_BUNDLE"]), ("servicos", "mongo"))

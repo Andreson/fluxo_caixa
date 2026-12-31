@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
+import { AvisoSenhaRedefinida } from '../auth/AvisoSenhaRedefinida'
 import { CAMINHO_RETORNO } from '../auth/oidc'
 import { useAuth, type Perfil } from '../auth/sessao'
 import { EntradaPage } from '../features/entrada/EntradaPage'
@@ -7,6 +8,7 @@ import { LancamentosRecentesPage } from '../features/lancamentos/LancamentosRece
 import { NovoLancamentoPage } from '../features/lancamentos/NovoLancamentoPage'
 import { usePendencia } from '../features/lancamentos/pendencia'
 import { SaldoDiarioPage } from '../features/saldo/SaldoDiarioPage'
+import { UsuariosPage } from '../features/usuarios/UsuariosPage'
 import { hojePorExtenso } from '../shared/formato'
 import { Icone, Simbolo, type NomeIcone } from '../shared/ui/Icone'
 
@@ -25,6 +27,7 @@ const TELAS: Tela[] = [
   { caminho: '/lancamentos/novo', titulo: 'Novo lançamento', icone: 'novo', perfis: TODOS, conteudo: <NovoLancamentoPage /> },
   { caminho: '/lancamentos', titulo: 'Lançamentos recentes', icone: 'lista', perfis: TODOS, conteudo: <LancamentosRecentesPage /> },
   { caminho: '/saldo', titulo: 'Relatórios', icone: 'relatorio', perfis: ['GERENTE'], conteudo: <SaldoDiarioPage /> },
+  { caminho: '/usuarios', titulo: 'Usuários', icone: 'usuarios', perfis: ['GERENTE'], conteudo: <UsuariosPage /> },
 ]
 
 export function App() {
@@ -88,6 +91,7 @@ function AreaRestrita() {
           </Mensagem>
         )}
       </main>
+      {perfil && <AvisoSenhaRedefinida />}
     </div>
   )
 }

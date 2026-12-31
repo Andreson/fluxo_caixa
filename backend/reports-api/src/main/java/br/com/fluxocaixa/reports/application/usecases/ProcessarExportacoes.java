@@ -1,12 +1,18 @@
 package br.com.fluxocaixa.reports.application.usecases;
 
 import br.com.fluxocaixa.reports.application.dto.JobExportacao;
+import br.com.fluxocaixa.reports.domain.model.Filtro;
+import br.com.fluxocaixa.reports.domain.model.FormatoExportacao;
 import br.com.fluxocaixa.reports.domain.services.CsvWriter;
 import br.com.fluxocaixa.reports.infrastructure.mongo.entities.Controle;
 import br.com.fluxocaixa.reports.infrastructure.mongo.repositories.JobExportacaoRepository;
 import br.com.fluxocaixa.reports.infrastructure.mongo.repositories.ProjecoesLeituraRepository;
+import br.com.fluxocaixa.reports.infrastructure.pdf.ExtratoPdf;
+import br.com.fluxocaixa.reports.infrastructure.pdf.model.CabecalhoPdf;
 import br.com.fluxocaixa.reports.infrastructure.storage.ArquivoStorage;
+import java.io.BufferedOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.file.Files;
@@ -14,6 +20,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -68,10 +75,14 @@ public class ProcessarExportacoes {
         Path temporario = null;
         try {
             // O envio só começa com o arquivo completo: nunca há arquivo parcial.
-            temporario = Files.createTempFile("exportacao-", ".csv");
+            temporario = Files.createTempFile("exportacao-", "." + job.formato().extensao());
             Controle controle = projecoes.controle(job.empresaId());
-            escrever(job, controle.fuso(), temporario);
-            arquivos.gravar(job.chaveArquivo(), temporario);
+            if (job.formato() == FormatoExportacao.PDF) {
+                escreverPdf(job, controle, temporario);
+            } else {
+                escreverCsv(job, controle.fuso(), temporario);
+            }
+            arquivos.gravar(job.chaveArquivo(), job.formato().tipoDeConteudo(), temporario);
             Instant concluido = agora();
             if (jobs.concluir(job, controle.atualizadoAte(), concluido, concluido.plus(VALIDADE))) {
                 LOG.info("Exportação concluída: {}", job.id());
@@ -86,7 +97,7 @@ public class ProcessarExportacoes {
         }
     }
 
-    private void escrever(JobExportacao job, String fuso, Path destino) throws IOException {
+    private void escreverCsv(JobExportacao job, String fuso, Path destino) throws IOException {
         try (Writer saida = Files.newBufferedWriter(destino)) {
             CsvWriter csv = new CsvWriter(saida);
             projecoes.percorrerExtrato(job.empresaId(), job.periodo(), job.filtro(), fuso, linha -> {
@@ -96,6 +107,23 @@ public class ProcessarExportacoes {
                     throw new UncheckedIOException(e);
                 }
             });
+        }
+    }
+
+    private void escreverPdf(JobExportacao job, Controle controle, Path destino) throws IOException {
+        Filtro f = job.filtro();
+        CabecalhoPdf cabecalho = new CabecalhoPdf(controle.razaoSocial(), job.periodo(), f.tipo(),
+                f.categoriaId() == null ? null
+                        : projecoes.nomeDaCategoria(job.empresaId(), job.periodo(), f.categoriaId())
+                                .orElse("sem lançamentos"),
+                f.meioPagamento() == null ? null
+                        : projecoes.descricaoDoMeio(job.empresaId(), job.periodo(), f.meioPagamento())
+                                .orElse(f.meioPagamento()),
+                controle.atualizadoAte(), agora(), job.solicitadoPor(), ZoneId.of(controle.fuso()));
+        try (OutputStream saida = new BufferedOutputStream(Files.newOutputStream(destino))) {
+            ExtratoPdf pdf = new ExtratoPdf(saida, cabecalho);
+            projecoes.percorrerExtrato(job.empresaId(), job.periodo(), f, controle.fuso(), pdf::escrever);
+            pdf.concluir();
         }
     }
 

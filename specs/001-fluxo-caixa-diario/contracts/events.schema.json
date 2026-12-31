@@ -44,7 +44,8 @@
         "schemaVersion": { "const": 1 },
         "empresaId": { "type": "string", "format": "uuid" },
         "ultimaSequencia": { "type": "integer", "minimum": 0 },
-        "capturadoEm": { "type": "string", "format": "date-time" }
+        "capturadoEm": { "type": "string", "format": "date-time" },
+        "razaoSocial": { "type": ["string", "null"], "description": "Opcional. Nome da empresa nos documentos exportados" }
       }
     }
   }

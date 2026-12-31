@@ -13,6 +13,7 @@ entity controle_consolidacao {
   * sequenciasAdiantadas : Long[]
   ultimoHeartbeat : Heartbeat
   atualizadoAte : Date
+  razaoSocial : String
 }
 entity Heartbeat <<embutido>> {
   * sequencia : Long
@@ -86,6 +87,7 @@ entity jobs_exportacao {
   --
   * empresaId : UUID
   * solicitadoPor : String
+  formato : CSV | PDF
   * status : PENDENTE | PROCESSANDO |
   CONCLUIDA | FALHOU | EXPIRADA
   * filtros : Filtros

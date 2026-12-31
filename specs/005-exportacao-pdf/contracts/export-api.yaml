@@ -1,0 +1,43 @@
+# Só as mudanças em relação à spec 001. O contrato completo é gerado em docs/openapi/reports-api/swagger.yaml.
+openapi: 3.0.3
+info: { title: Exportação em PDF, version: "1.0" }
+paths:
+  /v1/reports/export:
+    post:
+      summary: Aceita o campo opcional format
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                format: { type: string, enum: [CSV, PDF], default: CSV }
+      responses:
+        "202": { description: A resposta também traz format }
+        "400": { description: Formato desconhecido }
+  /v1/reports/export/{jobId}:
+    get:
+      responses:
+        "200": { description: "Traz format; download_path só no CSV concluído" }
+  /v1/reports/export/{jobId}/download:
+    get:
+      responses:
+        "404": { description: Também quando a exportação é PDF }
+  /v1/reports/export/{jobId}/download-link:
+    post:
+      summary: Obtém o link temporário do PDF (GERENTE)
+      responses:
+        "200":
+          description: Link válido até expires_at, sem renovar o prazo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, expires_at]
+                properties:
+                  url: { type: string, format: uri }
+                  expires_at: { type: string, format: date-time }
+        "403": { description: Não é Gerente }
+        "404": { description: "Inexistente, de outra empresa ou CSV" }
+        "409": { description: Ainda não concluída ou falhou }
+        "410": { description: Prazo vencido }

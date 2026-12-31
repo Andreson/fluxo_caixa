@@ -22,7 +22,7 @@ Desafio técnico de Arquiteto de Soluções. O MVP roda por completo na máquina
 | Perfil | Pode |
 | :--- | :--- |
 | **Operador** | Registrar entradas e saídas (inclusive de até 7 dias atrás), ver os lançamentos recentes e manter categorias |
-| **Gerente** | O mesmo, e também estornar, consultar o saldo diário com filtros e exportar em CSV |
+| **Gerente** | O mesmo, e também estornar, consultar o saldo diário com filtros, exportar em CSV ou PDF e cadastrar, desabilitar e reabilitar usuários da própria empresa |
 
 O saldo mostra até que horário está atualizado e avisa quando ainda falta algum lançamento, em vez de exibir um valor incompleto como se fosse final.
 
@@ -44,7 +44,9 @@ Abra **https://localhost:5173**. O navegador avisa sobre o certificado, que é g
 | `operador.b` | `operador.b-dev` | Operador da empresa B |
 | `gerente.b` | `gerente.b-dev` | Gerente da empresa B |
 
-São usuários só do ambiente local. Outras formas de executar:
+São usuários só do ambiente local. Para atualizar uma instalação criada antes da gestão de usuários, repita os dois comandos e rode `infra/scripts/atualizar-realm.sh`, que mantém usuários e senhas.
+
+Outras formas de executar:
 
 | Objetivo | Como |
 | :--- | :--- |
@@ -71,7 +73,7 @@ flowchart LR
         K[consumer-consolidation-data] -->|uma transação| M[(MongoDB<br/>saldos prontos)]
         M --> A[reports-api]
         A <--> D[(Redis)]
-        A --> S[(S3 / MinIO<br/>CSV)]
+        A --> S[(S3 / MinIO<br/>CSV e PDF)]
     end
     W -->|registra| C
     W -->|consulta| A
@@ -212,7 +214,7 @@ A migração das consultas pode ser desfeita redirecionando as rotas. Desfazer a
 - **Segundo MVP:** criptografia do corpo do lançamento (JWE), além do TLS.
 - **Não testado:** o modelo da AWS em uma conta real e o DocumentDB com as transações do projeto.
 - **Escala do relay:** hoje por CPU; o alvo é escalar pelos eventos pendentes, com KEDA.
-- **Fora do escopo:** cadastro de usuários e comerciantes pela tela, contas bancárias, lançamentos previstos e histórico analítico.
+- **Fora do escopo:** cadastro de comerciantes pela tela, contas bancárias, lançamentos previstos e histórico analítico.
 
 ## Estrutura do repositório
 

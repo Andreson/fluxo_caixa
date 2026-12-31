@@ -10,10 +10,9 @@ locals {
     mongo    = { porta = 27017, apps = ["consumer-consolidation-data", "reports-api"], uid = 999, gid = 999 }
     rabbitmq = { porta = 5671, apps = ["producer-outbox-relay", "consumer-consolidation-data"], uid = 100, gid = 101 }
     redis    = { porta = 6379, apps = ["reports-api"], uid = null, gid = null }
-    keycloak = { porta = 8443, apps = [], uid = null, gid = null }
+    keycloak = { porta = 8443, apps = ["core-api"], uid = null, gid = null }
   }
 
-  internos    = { for n, s in local.servicos : n => s if n != "keycloak" } # o Keycloak é alcançado pelo ALB
   com_dados   = { for n, s in local.servicos : n => s if s.uid != null }
   keycloak_sg = aws_security_group.servico["keycloak"].id
 
@@ -23,7 +22,7 @@ locals {
     mongo    = ["consumer-consolidation-data", "reports-api"]
     rabbitmq = ["producer-outbox-relay", "consumer-consolidation-data"]
     redis    = ["reports-api"]
-    keycloak = []
+    keycloak = ["core-api"] # o segredo do cliente de gestão de usuários
   }
 }
 
@@ -61,7 +60,7 @@ resource "aws_service_discovery_private_dns_namespace" "interno" {
 }
 
 resource "aws_service_discovery_service" "servico" {
-  for_each = local.internos
+  for_each = local.servicos
 
   name = each.key
 
@@ -75,7 +74,10 @@ resource "aws_service_discovery_service" "servico" {
     }
   }
 
-  health_check_custom_config {}
+  # O valor é sempre 1, mas precisa ser dito: o provider não envia o bloco vazio à AWS.
+  health_check_custom_config {
+    failure_threshold = 1
+  }
 }
 
 # --- Permissões: cada serviço só lê o próprio segredo e os das aplicações que o usam ---

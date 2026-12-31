@@ -90,6 +90,7 @@ public abstract class IntegracaoBase {
         p.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
         p.add("REDIS_PASSWORD", () -> "teste");
         p.add("S3_ENDPOINT", () -> "http://" + MINIO.getHost() + ":" + MINIO.getMappedPort(9000));
+        p.add("S3_ENDPOINT_PUBLICO", () -> "http://" + MINIO.getHost() + ":" + MINIO.getMappedPort(9000));
         p.add("S3_BUCKET", () -> "teste");
         p.add("app.armazenamento.usuario", () -> "minio");
         p.add("app.armazenamento.senha", () -> "teste-minio");

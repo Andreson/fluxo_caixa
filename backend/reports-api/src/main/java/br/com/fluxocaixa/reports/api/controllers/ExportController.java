@@ -1,6 +1,7 @@
 package br.com.fluxocaixa.reports.api.controllers;
 
 import br.com.fluxocaixa.reports.api.dto.ExportJobResponse;
+import br.com.fluxocaixa.reports.api.dto.ExportLinkResponse;
 import br.com.fluxocaixa.reports.api.dto.ExportRequest;
 import br.com.fluxocaixa.reports.api.dto.ProblemResponse;
 import br.com.fluxocaixa.reports.application.dto.JobExportacao;
@@ -37,7 +38,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/v1/reports/export")
-@Tag(name = "Exportação", description = "Extrato detalhado em CSV")
+@Tag(name = "Exportação", description = "Extrato detalhado em CSV ou PDF")
 class ExportController {
 
     private static final String JSON = MediaType.APPLICATION_JSON_VALUE;
@@ -52,7 +53,7 @@ class ExportController {
     }
 
     @PostMapping(consumes = JSON, produces = JSON)
-    @Operation(summary = "Solicita o extrato em CSV (GERENTE)", operationId = "requestExport",
+    @Operation(summary = "Solicita o extrato em CSV ou PDF (GERENTE)", operationId = "requestExport",
             description = "Responde na hora. Consulte a situação no endereço do header Location.")
     @ApiResponses({
         @ApiResponse(responseCode = "202", description = "Aceita",
@@ -71,7 +72,7 @@ class ExportController {
             @Valid @RequestBody ExportRequest pedido,
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
         JobExportacao job = exportacoes.solicitar(TokenClaims.usuario(token),
-                new Periodo(pedido.startDate(), pedido.endDate()), pedido.filtro());
+                new Periodo(pedido.startDate(), pedido.endDate()), pedido.filtro(), pedido.formato());
         return ResponseEntity.accepted()
                 .location(ServletUriComponentsBuilder.fromCurrentRequestUri().pathSegment(job.id().toString())
                         .build().toUri())
@@ -100,6 +101,33 @@ class ExportController {
                 exportacoes.consultar(TokenClaims.usuario(token).empresaId(), jobId), relogio.instant());
     }
 
+    @PostMapping(path = "/{jobId}/download-link", produces = JSON)
+    @Operation(summary = "Obtém o link temporário do PDF (GERENTE)", operationId = "createExportLink",
+            description = "O endereço dispensa login e vence 15 minutos após a conclusão do arquivo. Cada pedido "
+                    + "fica registrado e não prorroga o prazo.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Link temporário",
+                content = @Content(mediaType = JSON, schema = @Schema(implementation = ExportLinkResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Identificador malformado",
+                content = @Content(mediaType = PROBLEMA, schema = @Schema(implementation = ProblemResponse.class))),
+        @ApiResponse(responseCode = "401", description = "Token ausente ou inválido",
+                content = @Content(mediaType = PROBLEMA, schema = @Schema(implementation = ProblemResponse.class))),
+        @ApiResponse(responseCode = "403", description = "Somente o GERENTE exporta",
+                content = @Content(mediaType = PROBLEMA, schema = @Schema(implementation = ProblemResponse.class))),
+        @ApiResponse(responseCode = "404", description = "Inexistente, de outra empresa ou em CSV",
+                content = @Content(mediaType = PROBLEMA, schema = @Schema(implementation = ProblemResponse.class))),
+        @ApiResponse(responseCode = "409", description = "Ainda não concluída, ou falhou",
+                content = @Content(mediaType = PROBLEMA, schema = @Schema(implementation = ProblemResponse.class))),
+        @ApiResponse(responseCode = "410", description = "Prazo de 15 minutos vencido",
+                content = @Content(mediaType = PROBLEMA, schema = @Schema(implementation = ProblemResponse.class))),
+        @ApiResponse(responseCode = "503", description = "Serviço indisponível",
+                content = @Content(mediaType = PROBLEMA, schema = @Schema(implementation = ProblemResponse.class)))
+    })
+    ExportLinkResponse obterLink(
+            @PathVariable UUID jobId, @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
+        return ExportLinkResponse.de(exportacoes.obterLink(TokenClaims.usuario(token), jobId));
+    }
+
     @GetMapping(path = "/{jobId}/download", produces = "text/csv")
     @Operation(summary = "Baixa o CSV (GERENTE)", operationId = "downloadExport",
             description = "UTF-8, separador ponto e vírgula e vírgula decimal. Saídas têm valor negativo. "
@@ -113,7 +141,7 @@ class ExportController {
                 content = @Content(mediaType = PROBLEMA, schema = @Schema(implementation = ProblemResponse.class))),
         @ApiResponse(responseCode = "403", description = "Somente o GERENTE exporta",
                 content = @Content(mediaType = PROBLEMA, schema = @Schema(implementation = ProblemResponse.class))),
-        @ApiResponse(responseCode = "404", description = "Inexistente ou de outra empresa",
+        @ApiResponse(responseCode = "404", description = "Inexistente, de outra empresa ou em PDF",
                 content = @Content(mediaType = PROBLEMA, schema = @Schema(implementation = ProblemResponse.class))),
         @ApiResponse(responseCode = "409", description = "Ainda não concluída, ou falhou",
                 content = @Content(mediaType = PROBLEMA, schema = @Schema(implementation = ProblemResponse.class))),

@@ -49,7 +49,7 @@ export function LancamentosRecentesPage() {
 
   return (
     <>
-      <p className="detalhe">{gerente ? 'Todos os lançamentos' : 'Seus lançamentos'} registrados nos últimos 7 dias.</p>
+      <p className="detalhe">{gerente ? 'Lançamentos da empresa' : 'Seus lançamentos'} nos últimos 7 dias.</p>
       <p ref={mensagem} role="status" tabIndex={-1} className={estorno ? 'sucesso' : undefined}>
         {estorno && `Estorno de ${formatarMoeda(estorno.amount)} registrado em ${formatarData(estorno.transaction_date)}.`}
       </p>

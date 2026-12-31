@@ -13,7 +13,7 @@
 | Situação | `enabled` | `true` = `ATIVO`, `false` = `DESABILITADO` |
 | Troca pendente | ação `UPDATE_PASSWORD` | presente até o usuário criar a própria senha |
 
-Ao alterar, ler a representação completa e devolvê-la com a mudança: um envio parcial pode apagar os atributos (**a confirmar**).
+Ao mudar a situação, enviar só `enabled`: os demais campos e atributos são mantidos, o que `KeycloakUsuariosIT` confirma.
 
 Usuários existentes têm nome e sobrenome separados; a lista mostra os dois juntos.
 
@@ -54,7 +54,7 @@ Usuários existentes têm nome e sobrenome separados; a lista mostra os dois jun
 
 | De | Para | Quando |
 | :--- | :--- | :--- |
-| `PENDENTE` | `USADA` | a rotina ou o aviso constata que o usuário trocou a senha |
+| `PENDENTE` | `USADA` | a rotina constata, no vencimento, que o usuário trocou a senha |
 | `PENDENTE` | `SUBSTITUIDA` | o Gerente gera outra |
 | `PENDENTE` | `EXPIRADA` | passam 72 horas sem troca |
 

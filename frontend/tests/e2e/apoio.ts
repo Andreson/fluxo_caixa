@@ -4,7 +4,6 @@ import { expect, type Page } from '@playwright/test'
 /** Exige o ambiente local (infra/docker-compose.yml). Usuários: infra/keycloak/README.md. */
 export async function entrar(page: Page, usuario: string, caminho = '/') {
   await page.goto(caminho)
-  await page.getByRole('button', { name: 'Entrar' }).click()
   await page.locator('#username').fill(usuario)
   await page.locator('#password').fill(`${usuario}-dev`)
   await page.locator('#kc-login').click()
@@ -23,6 +22,8 @@ export async function tabAte(page: Page, papel: 'textbox' | 'combobox' | 'button
 
 export async function preencher(page: Page, descricao: string, categoria = 'Vendas') {
   await expect(page.getByLabel('Valor (R$)')).toBeVisible()
+  // Uma categoria recém-criada só aparece depois de a lista recarregar.
+  await expect(page.getByRole('option', { name: categoria, exact: true })).toHaveCount(1)
   await tabAte(page, 'textbox', 'Valor (R$)')
   await page.keyboard.type('12,34')
   await tabAte(page, 'combobox', 'Categoria')

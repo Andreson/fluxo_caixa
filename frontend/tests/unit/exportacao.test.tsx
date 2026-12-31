@@ -7,7 +7,7 @@ import { ProblemaApi, ServicoIndisponivel } from '../../src/shared/api/httpClien
 
 const ROTA = '/api/reports/v1/reports/export'
 const consulta: ConsultaSaldo = { de: '2026-01-01', ate: '2026-01-08', agrupar: 'WEEK', tipo: 'SAIDA', categoria: '', meio: '' }
-const job = (status: string) => ({ job_id: 'j1', status, expires_at: status === 'CONCLUIDA' ? '2026-01-08T15:15:00Z' : null })
+const job = (status: string, format = 'CSV') => ({ job_id: 'j1', status, format, expires_at: status === 'CONCLUIDA' ? '2026-01-08T15:15:00Z' : null })
 const obter = vi.fn()
 const executar = vi.fn()
 const baixar = vi.fn()
@@ -28,7 +28,7 @@ afterEach(() => {
 })
 
 const tela = (c: ConsultaSaldo) => (
-  <ApiContext value={{ obter, executar, baixar, gravar: vi.fn() }}><ExportacaoPanel consulta={c} /></ApiContext>)
+  <ApiContext value={{ obter, executar, baixar, gravar: vi.fn(), remover: vi.fn() }}><ExportacaoPanel consulta={c} /></ApiContext>)
 const clicar = (nome: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name: nome })) })
 const avancar = () => act(() => vi.advanceTimersByTimeAsync(2_000))
 const situacao = () => screen.getByRole('status').textContent
@@ -44,9 +44,9 @@ test('acompanha até concluir, para de consultar e baixa', async () => {
   const { rerender } = render(tela(consulta))
   await clicar('Gerar arquivo')
   expect(executar).toHaveBeenCalledExactlyOnceWith(ROTA, {
-    start_date: '2026-01-01', end_date: '2026-01-08', type: 'SAIDA', category_id: null, payment_method_code: null,
+    start_date: '2026-01-01', end_date: '2026-01-08', type: 'SAIDA', category_id: null, payment_method_code: null, format: 'CSV',
   })
-  expect(situacao()).toBe('Extrato de 01/01/2026 a 08/01/2026, com filtros: na fila.')
+  expect(situacao()).toBe('Extrato em CSV de 01/01/2026 a 08/01/2026, com filtros: na fila.')
   // Um segundo clique durante a geração não cria outro pedido.
   await clicar('Gerando…')
   await avancar()
@@ -59,12 +59,38 @@ test('acompanha até concluir, para de consultar e baixa', async () => {
 
   // Mudar os filtros da tela não muda o arquivo já gerado.
   rerender(tela({ ...consulta, de: '2026-01-05' }))
-  expect(situacao()).toContain('Extrato de 01/01/2026')
+  expect(situacao()).toContain('Extrato em CSV de 01/01/2026')
   await clicar('Baixar arquivo')
   expect(baixar).toHaveBeenCalledExactlyOnceWith(`${ROTA}/j1/download`)
   expect(clique.mock.contexts[0]).toMatchObject({ download: 'extrato-2026-01-01-a-2026-01-08.csv' })
   await act(() => vi.advanceTimersByTimeAsync(10_000))
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x')
+})
+
+test('gera em PDF e baixa pelo link temporário, em outra aba', async () => {
+  executar.mockResolvedValueOnce(job('PENDENTE', 'PDF'))
+  obter.mockResolvedValue(job('CONCLUIDA', 'PDF'))
+  render(tela(consulta))
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: 'CSV (planilha)' }).checked).toBe(true)
+  fireEvent.click(screen.getByRole('radio', { name: 'PDF' }))
+  await clicar('Gerar arquivo')
+  expect(executar).toHaveBeenCalledWith(ROTA, expect.objectContaining({ format: 'PDF' }))
+  await avancar()
+  expect(situacao()).toContain('disponível até 12:15. Quem tiver o link do arquivo pode abri-lo')
+
+  // Trocar a opção depois não muda como o arquivo pronto é baixado.
+  fireEvent.click(screen.getByRole('radio', { name: 'CSV (planilha)' }))
+  executar.mockResolvedValueOnce({ url: 'https://armazenamento.exemplo/x.pdf?assinatura' })
+  await clicar('Baixar arquivo')
+  expect(executar).toHaveBeenLastCalledWith(`${ROTA}/j1/download-link`, {})
+  expect(clique.mock.contexts[0]).toMatchObject({
+    href: 'https://armazenamento.exemplo/x.pdf?assinatura', target: '_blank', rel: 'noopener noreferrer',
+  })
+  expect(baixar).not.toHaveBeenCalled()
+
+  executar.mockRejectedValueOnce(new ProblemaApi(410, 'Expirada', 'Prazo vencido.'))
+  await clicar('Baixar arquivo')
+  expect(situacao()).toContain('o prazo de 15 minutos terminou')
 })
 
 test('falha na geração orienta a gerar de novo', async () => {

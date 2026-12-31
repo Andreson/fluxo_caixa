@@ -33,5 +33,10 @@
       "containerPort": 8443
     }
   ],
-  "healthCheckGracePeriodSeconds": 600
+  "healthCheckGracePeriodSeconds": 600,
+  "serviceRegistries": [
+    {
+      "registryArn": "${REGISTRO_ARN}"
+    }
+  ]
 }

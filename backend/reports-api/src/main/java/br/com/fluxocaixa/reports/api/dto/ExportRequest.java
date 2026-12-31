@@ -3,6 +3,7 @@ package br.com.fluxocaixa.reports.api.dto;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import br.com.fluxocaixa.reports.domain.model.Filtro;
+import br.com.fluxocaixa.reports.domain.model.FormatoExportacao;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -19,13 +20,19 @@ public record ExportRequest(
         @Schema(nullable = true) TransactionType type,
         @Schema(nullable = true) @JsonProperty("category_id") UUID categoryId,
         @Schema(nullable = true, example = "PIX") @Pattern(regexp = CODIGO, message = "tem formato inválido")
-        @JsonProperty("payment_method_code") String paymentMethodCode) {
+        @JsonProperty("payment_method_code") String paymentMethodCode,
+        @Schema(nullable = true, defaultValue = "CSV", description = "O PDF é baixado por link temporário")
+        FormatoExportacao format) {
 
     public static final String CODIGO = "[A-Z][A-Z0-9_]{0,29}";
 
     public enum TransactionType {
         ENTRADA,
         SAIDA
+    }
+
+    public FormatoExportacao formato() {
+        return format == null ? FormatoExportacao.CSV : format;
     }
 
     public Filtro filtro() {

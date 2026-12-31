@@ -101,6 +101,7 @@ public abstract class IntegracaoBase {
         p.add("app.seguranca.emissor", () -> EMISSOR);
         p.add("app.seguranca.jwks-uri", () -> EMISSOR + "/jwks");
         p.add("app.seguranca.ssl-bundle", () -> "");
+        p.add("app.identidade.agendamento", () -> "false"); // os testes chamam a rotina diretamente
         // O MockMvc não abre porta; o TLS real é verificado em execução.
         p.add("TLS_CERTIFICADO", () -> "");
         p.add("TLS_CHAVE", () -> "");

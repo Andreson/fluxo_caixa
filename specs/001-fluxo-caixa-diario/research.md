@@ -62,6 +62,8 @@
 
 **Justificativa**: a URL pré-assinada funciona para qualquer pessoa que a receba, o que contraria FR-021. Um agendador apaga arquivos expirados.
 
+**Atualização (spec 005)**: vale para o CSV. O PDF usa URL pré-assinada, a pedido do usuário, com os limites da decisão P4 em `specs/005-exportacao-pdf/research.md`.
+
 **Processamento**: a própria `reports-api` executa os jobs, reservados de forma atômica com prazo de posse, para que outra instância retome um job interrompido.
 
 ## D9. Autenticação
@@ -135,6 +137,8 @@
 **Decisão**: o frontend mede o uso (clique, toque, teclado e rolagem) e encerra a sessão após 30 minutos, com aviso no minuto final. As abas trocam o horário do último uso por `BroadcastChannel`. No encerramento, os dados saem da memória e a sessão do provedor é terminada, para exigir a senha. O Keycloak usa o mesmo limite (`ssoSessionIdleTimeout`) para o caso de a aba ser fechada.
 
 **Justificativa**: a renovação automática do token mantém a sessão do provedor viva enquanto a página está aberta, então o limite do provedor sozinho não atende ao requisito.
+
+**Recarregar a página**: os tokens ficam só na memória e se perdem. Um indicador no `sessionStorage`, sem token nem dado do usuário, faz o frontend consultar o provedor com `prompt=none` e voltar à mesma tela. O indicador sai quando a sessão termina, por saída, falta de uso ou expiração; se a sessão do provedor acabou, aparece a tela de entrada, com aviso.
 
 ## D17. Situação não confirmada (FR-028)
 

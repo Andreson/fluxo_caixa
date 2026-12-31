@@ -1,4 +1,4 @@
-# Arquivos CSV exportados. O download passa sempre pela reports-api: nada aqui é público (research D8).
+# Arquivos exportados. Nada aqui é público: o CSV sai pela reports-api e o PDF, por link temporário (research D8).
 resource "aws_s3_bucket" "exportacoes" {
   bucket = "${var.prefixo}-exportacoes-${data.aws_caller_identity.atual.account_id}"
 }
@@ -35,13 +35,24 @@ resource "aws_s3_bucket_policy" "exportacoes" {
   depends_on = [aws_s3_bucket_public_access_block.exportacoes]
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Sid       = "SomenteTls"
-      Effect    = "Deny"
-      Principal = "*"
-      Action    = "s3:*"
-      Resource  = [aws_s3_bucket.exportacoes.arn, "${aws_s3_bucket.exportacoes.arn}/*"]
-      Condition = { Bool = { "aws:SecureTransport" = "false" } }
-    }]
+    Statement = [
+      {
+        Sid       = "SomenteTls"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [aws_s3_bucket.exportacoes.arn, "${aws_s3_bucket.exportacoes.arn}/*"]
+        Condition = { Bool = { "aws:SecureTransport" = "false" } }
+      },
+      # Mesmo que a aplicação erre a duração, nenhum link funciona por mais de 15 minutos.
+      {
+        Sid       = "LinkDeAte15Minutos"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.exportacoes.arn}/*"
+        Condition = { NumericGreaterThan = { "s3:signatureAge" = "900000" } }
+      },
+    ]
   })
 }

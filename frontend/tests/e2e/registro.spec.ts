@@ -40,7 +40,6 @@ test('recarregar com pendência avisa e, na volta, orienta a conferência', asyn
   })
   await page.reload()
   expect(avisos).toEqual(['beforeunload'])
-  // O provedor ainda tem a sessão, então não pede a senha.
-  await page.getByRole('button', { name: 'Entrar' }).click()
+  // A sessão é retomada sozinha.
   await expect(page.getByText(/ficou sem confirmação/)).toBeVisible()
 })

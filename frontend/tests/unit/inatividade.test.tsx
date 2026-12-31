@@ -74,6 +74,8 @@ test('avisa no minuto final e encerra a sessão no provedor aos 30 minutos', asy
   expect(tela()).toBe('anonimo|Sua sessão foi encerrada após 30 minutos sem uso.')
   expect(aviso()).toBeNull()
   expect(oidc.signoutRedirect).toHaveBeenCalledOnce()
+  // Sem o indicador, recarregar não retoma a sessão encerrada.
+  expect(sessionStorage.getItem('sessao-aberta')).toBeNull()
 })
 
 test('usar a página adia o encerramento', async () => {
@@ -131,6 +133,7 @@ test('sair avisa as outras abas e não conta como falta de uso', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
   await act(async () => {})
   expect(outra.onmessage).toHaveBeenCalledWith({ data: { tipo: 'fim', motivo: 'saida' } })
-  expect(tela()).toBe('anonimo|')
+  // Continua carregando até o provedor levar a outra página: a entrada automática não pode competir com a saída.
+  expect(tela()).toBe('carregando|')
   expect(oidc.signoutRedirect).toHaveBeenCalledOnce()
 })

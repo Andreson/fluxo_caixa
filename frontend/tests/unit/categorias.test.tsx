@@ -28,7 +28,7 @@ afterEach(cleanup)
 async function abrir() {
   render(
     <MemoryRouter>
-      <ApiContext value={{ obter: obter as HttpClient['obter'], executar, gravar: vi.fn(), baixar: vi.fn() }}>
+      <ApiContext value={{ obter: obter as HttpClient['obter'], executar, gravar: vi.fn(), baixar: vi.fn(), remover: vi.fn() }}>
         <NovoLancamentoPage />
       </ApiContext>
     </MemoryRouter>,

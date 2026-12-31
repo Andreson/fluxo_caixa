@@ -11,7 +11,7 @@ System(sistema, "Fluxo de Caixa Diário", "Registra créditos e débitos e mostr
 System_Ext(idp, "Provedor de Identidade", "Keycloak no ambiente local; Amazon Cognito na AWS")
 
 Rel(operador, sistema, "Registra lançamentos e categorias", "HTTPS")
-Rel(gerente, sistema, "Registra, estorna, consulta e exporta CSV", "HTTPS")
+Rel(gerente, sistema, "Registra, estorna, consulta e exporta CSV e PDF", "HTTPS")
 Rel(operador, idp, "Entra", "OIDC")
 Rel(gerente, idp, "Entra", "OIDC")
 Rel(sistema, idp, "Valida identidade, perfil e empresa", "OIDC / JWT")

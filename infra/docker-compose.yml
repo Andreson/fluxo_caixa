@@ -125,6 +125,8 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      # Usado só na importação do realm; em um volume existente, infra/scripts/atualizar-realm.sh aplica o segredo.
+      IDP_GESTAO_SEGREDO: ${IDP_GESTAO_SEGREDO:?execute infra/scripts/preparar-ambiente.sh}
       KC_HOSTNAME: https://localhost:9443
       KC_HTTP_ENABLED: "false"
       KC_HTTPS_CERTIFICATE_FILE: /certs/servidor.crt
@@ -155,6 +157,8 @@ services:
       CORE_API_DB_URL: jdbc:postgresql://postgres:5432/fluxo_caixa
       CORE_API_DB_PASSWORD: ${CORE_API_DB_PASSWORD}
       CORE_MIGRACAO_PASSWORD: ${CORE_MIGRACAO_PASSWORD}
+      IDP_ADMIN_URL: https://keycloak:8443/admin/realms/fluxo-caixa
+      IDP_GESTAO_SEGREDO: ${IDP_GESTAO_SEGREDO}
       # Inclui as empresas e categorias de desenvolvimento.
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/dev
     ports: ["127.0.0.1:8443:8443"]
@@ -219,6 +223,7 @@ services:
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       S3_ENDPOINT: http://minio:9000
+      S3_ENDPOINT_PUBLICO: https://localhost:5173 # ver nginx/apis.conf
       S3_BUCKET: fluxo-caixa-exportacoes
       APP_ARMAZENAMENTO_USUARIO: minio
       APP_ARMAZENAMENTO_SENHA: ${MINIO_ROOT_PASSWORD}

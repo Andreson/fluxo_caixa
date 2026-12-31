@@ -71,6 +71,7 @@ spec:
             - --providers.kubernetesIngress.ingressClass=traefik
             # API sem pods responde 503. Sem isto, a rota some e o frontend responde 200 no lugar dela.
             - --providers.kubernetesIngress.allowEmptyServices=true
+            - --providers.kubernetesIngress.allowExternalNameServices=true # MinIO, no Compose
             - --providers.file.filename=/config/dinamica.yaml
             - --global.checkNewVersion=false
             - --global.sendAnonymousUsage=false

@@ -29,7 +29,16 @@ public final class TokenClaims {
         return new UsuarioAutenticado(
                 UUID.fromString(token.getClaimAsString(EMPRESA)),
                 nome != null ? nome : token.getSubject(),
-                roles(token).contains(GERENTE));
+                roles(token).contains(GERENTE),
+                identificador(token.getSubject()));
+    }
+
+    private static UUID identificador(String sub) {
+        try {
+            return sub == null ? null : UUID.fromString(sub);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static List<String> roles(Jwt token) {

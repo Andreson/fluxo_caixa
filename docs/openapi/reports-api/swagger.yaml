@@ -10,7 +10,7 @@ security:
 tags:
 - description: Saldo diário consolidado e totais
   name: Relatórios
-- description: Extrato detalhado em CSV
+- description: Extrato detalhado em CSV ou PDF
   name: Exportação
 paths:
   /v1/reports/by-category:
@@ -218,7 +218,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: Serviço indisponível
-      summary: Solicita o extrato em CSV (GERENTE)
+      summary: Solicita o extrato em CSV ou PDF (GERENTE)
       tags:
       - Exportação
   /v1/reports/export/{jobId}:
@@ -315,7 +315,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: Inexistente ou de outra empresa
+          description: "Inexistente, de outra empresa ou em PDF"
         "409":
           content:
             application/problem+json:
@@ -335,6 +335,70 @@ paths:
                 $ref: "#/components/schemas/Problem"
           description: Serviço indisponível
       summary: Baixa o CSV (GERENTE)
+      tags:
+      - Exportação
+  /v1/reports/export/{jobId}/download-link:
+    post:
+      description: O endereço dispensa login e vence 15 minutos após a conclusão do
+        arquivo. Cada pedido fica registrado e não prorroga o prazo.
+      operationId: createExportLink
+      parameters:
+      - in: path
+        name: jobId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportLink"
+          description: Link temporário
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Identificador malformado
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Somente o GERENTE exporta
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Inexistente, de outra empresa ou em CSV"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Ainda não concluída, ou falhou"
+        "410":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Prazo de 15 minutos vencido
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Serviço indisponível
+      summary: Obtém o link temporário do PDF (GERENTE)
       tags:
       - Exportação
 components:
@@ -446,13 +510,18 @@ components:
           type:
           - string
           - "null"
-          description: Presente só em CONCLUIDA
+          description: Presente só no CSV em CONCLUIDA; o PDF usa download-link
         expires_at:
           type:
           - string
           - "null"
           format: date-time
           description: 15 minutos após a conclusão
+        format:
+          type: string
+          enum:
+          - CSV
+          - PDF
         job_id:
           type: string
           format: uuid
@@ -465,8 +534,24 @@ components:
           - FALHOU
           - EXPIRADA
       required:
+      - format
       - job_id
       - status
+    ExportLink:
+      type: object
+      description: "Quem tiver o endereço abre o arquivo, sem login, até o vencimento"
+      properties:
+        expires_at:
+          type: string
+          format: date-time
+          description: 15 minutos após a conclusão; pedir de novo não prorroga
+        url:
+          type: string
+          format: uri
+          description: Só leitura e só deste arquivo
+      required:
+      - expires_at
+      - url
     ExportRequest:
       type: object
       description: Período de até 90 dias e filtros opcionais
@@ -480,6 +565,15 @@ components:
           type: string
           format: date
           example: 2026-12-30
+        format:
+          type:
+          - string
+          - "null"
+          default: CSV
+          description: O PDF é baixado por link temporário
+          enum:
+          - CSV
+          - PDF
         payment_method_code:
           type:
           - string

@@ -5,17 +5,23 @@ for (const width of [360, 1280]) {
   test.describe(`${width} px`, () => {
     test.use({ viewport: { width, height: 800 } })
 
-    test('entrada', async ({ page }) => {
+    test('entrada com o provedor fora do ar', async ({ page }) => {
+      await page.route('**/.well-known/openid-configuration', (rota) => rota.abort())
       await page.goto('/entrar')
-      await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+      await expect(page.getByRole('alert')).toContainText('indisponível')
+      await expect(page.getByRole('button', { name: 'Entrar de novo' })).toBeVisible()
       await verificar(page)
     })
 
     test('página de senha do Keycloak, com erro', async ({ page }) => {
       await page.goto('/entrar')
-      await page.getByRole('button', { name: 'Entrar' }).click()
-      await expect(page.getByRole('heading', { name: 'Entre com seu usuário' })).toBeVisible()
+      await expect(page.locator('#username')).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Acesse sua empresa' })).toBeVisible()
       await verificar(page)
+      await page.getByRole('button', { name: 'Exibir senha' }).click()
+      await expect(page.locator('#password')).toHaveAttribute('type', 'text')
+      await page.getByRole('button', { name: 'Ocultar senha' }).click()
+      await expect(page.locator('#password')).toHaveAttribute('type', 'password')
       // Usuário inexistente: não conta como tentativa contra uma conta real.
       await page.locator('#username').fill('nao-existe')
       await page.locator('#password').fill('errada')
@@ -89,8 +95,52 @@ for (const width of [360, 1280]) {
 
       await page.route('**/daily-balance**', (rota) => rota.abort())
       await page.reload()
-      await page.getByRole('button', { name: 'Entrar' }).click()
       await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible()
+      await verificar(page)
+    })
+
+    // Respostas simuladas, para não criar usuários a cada execução.
+    test('usuários, com os diálogos e o aviso de senha redefinida', async ({ page }) => {
+      const pessoa = (id: string, parcial: object) => ({
+        id, name: 'Maria Aparecida dos Santos Albuquerque', username: 'maria.aparecida.santos.albuquerque',
+        email: 'maria.aparecida.santos.albuquerque@empresa.exemplo.com', role: 'OPERADOR', status: 'ATIVO',
+        password_change_pending: false, ...parcial,
+      })
+      const senha = { temporary_password: 'Abcd2345Efgh6789', expires_at: '2026-01-05T15:00:00Z' }
+      await page.route('**/v1/me/password-notice', (rota) => rota.request().method() === 'GET'
+        ? rota.fulfill({ json: { reset_by: 'gerente.a', reset_at: '2026-01-02T15:00:00Z' } })
+        : rota.fulfill({ status: 204 }))
+      await page.route(/\/v1\/users(\?|$)/, (rota) => rota.request().method() === 'GET'
+        ? rota.fulfill({ json: { has_next: true, items: [
+          pessoa('1', { username: 'gerente.a', role: 'GERENTE' }), pessoa('2', { password_change_pending: true }),
+          pessoa('3', { name: 'João Lima', status: 'DESABILITADO' }),
+        ] } })
+        : rota.fulfill({ status: 201, json: { user: pessoa('4', {}), ...senha } }))
+      await entrar(page, 'gerente.a', '/usuarios')
+      await expect(page.getByRole('dialog', { name: 'Sua senha foi redefinida' })).toBeVisible()
+      await verificar(page)
+      await page.getByRole('button', { name: 'Entendi' }).click()
+      await expect(page.getByRole('list', { name: 'Usuários da empresa' })).toBeVisible()
+      await verificar(page)
+
+      await page.getByRole('button', { name: /^Desabilitar/ }).click()
+      await expect(page.getByRole('dialog', { name: /^Desabilitar/ })).toBeVisible()
+      await verificar(page)
+      await page.getByRole('button', { name: 'Cancelar' }).click()
+
+      await page.getByRole('button', { name: 'Novo usuário' }).click()
+      await page.getByRole('button', { name: 'Cadastrar' }).click()
+      await expect(page.getByText('Escolha o perfil de acesso.')).toBeVisible()
+      await verificar(page)
+      await page.getByLabel('Nome', { exact: true }).fill('Maria')
+      await page.getByLabel('Nome de usuário').fill('maria')
+      await page.getByLabel('E-mail').fill('maria@exemplo.com')
+      await page.getByRole('radio', { name: 'Gerente' }).check()
+      await page.getByRole('button', { name: 'Cadastrar' }).click()
+      await expect(page.getByRole('heading', { name: 'Criar um Gerente?' })).toBeFocused()
+      await verificar(page)
+      await page.getByRole('button', { name: 'Confirmar cadastro' }).click()
+      await expect(page.getByRole('dialog', { name: 'Senha provisória' })).toBeVisible()
       await verificar(page)
     })
   })
@@ -99,14 +149,14 @@ for (const width of [360, 1280]) {
 test('aviso de inatividade', async ({ page }) => {
   await page.clock.install()
   await entrar(page, 'gerente.a')
-  // O token dura 15 min: avança até cada renovação, como em uma página aberta de verdade.
-  for (let i = 0; i < 2; i++) {
+  // O token dura 4 min: avança até cada renovação, como em uma página aberta de verdade.
+  for (let i = 0; i < 9; i++) {
     const renovado = page.waitForResponse(/openid-connect\/token/)
-    await page.clock.fastForward('14:05')
+    await page.clock.fastForward('03:05')
     await (await renovado).finished()
     await expect(page.getByRole('alertdialog')).toHaveCount(0)
   }
-  await page.clock.fastForward('01:00')
+  await page.clock.fastForward('01:25')
   await expect(page.getByRole('alertdialog')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continuar' })).toBeFocused()
   await verificar(page)

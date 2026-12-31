@@ -46,11 +46,11 @@ public class PublicarHeartbeat {
         }
         // now() é anterior à leitura: tudo o que foi confirmado até esse instante está na sequência.
         List<ConsolidationHeartbeat> heartbeats = jdbc.sql("""
-                        SELECT e.id, now() AS capturado_em,
+                        SELECT e.id, e.razao_social, now() AS capturado_em,
                                COALESCE((SELECT max(o.sequencia) FROM outbox_event o WHERE o.empresa_id = e.id), 0) AS ultima
                         FROM empresa e WHERE e.ativo""")
                 .query((rs, i) -> ConsolidationHeartbeat.de(rs.getObject("id", UUID.class), rs.getLong("ultima"),
-                        rs.getTimestamp("capturado_em").toInstant()))
+                        rs.getTimestamp("capturado_em").toInstant(), rs.getString("razao_social")))
                 .list();
         try {
             for (ConsolidationHeartbeat h : heartbeats) {

@@ -7,9 +7,10 @@
 // Com o cache desligado (CACHE_HABILITADO=false na reports-api), use -e SEM_CACHE=true: a meta passa a 500 ms.
 import http from 'k6/http';
 import { Counter, Rate } from 'k6/metrics';
-import { BASE, centavos, certificadoLocal, dia, entrar, resumo } from './comum.js';
+import { BASE, centavos, certificadoLocal, dia, entrar, resumo, tokenDe } from './comum.js';
 
 // Linhas do PostgreSQL: { data, tipo, meio, categoria, total (centavos), quantidade }.
+const USUARIO = __ENV.USUARIO || 'gerente.a';
 const linhas = JSON.parse(open(__ENV.ESPERADO));
 const incorretos = new Counter('valores_incorretos');
 const corretas = new Rate('respostas_corretas');
@@ -32,7 +33,7 @@ export const options = {
 
 export function setup() {
   incorretos.add(0);
-  return { token: entrar(__ENV.USUARIO || 'gerente.a') };
+  return { em: Date.now(), token: entrar(USUARIO) };
 }
 
 function somar(filtro) {
@@ -67,7 +68,7 @@ function porCategoria(itens, inicio, fim) {
     iguais(i, somar((l) => l.data >= inicio && l.data <= fim && l.categoria === i.category_name)));
 }
 
-export default function ({ token }) {
+export default function ({ token, em }) {
   const recuo = Math.floor(Math.random() * 30);
   const inicio = dia(-recuo);
   const fim = dia(-Math.floor(Math.random() * (recuo + 1)));
@@ -76,7 +77,7 @@ export default function ({ token }) {
   const rota = sorteio < 0.8 ? 'daily-balance' : 'by-category';
   const url = `${BASE}/api/reports/v1/reports/${rota}?start_date=${inicio}&end_date=${fim}`
     + (meio ? `&payment_method_code=${meio}` : '');
-  const r = http.get(url, { headers: { Authorization: `Bearer ${token}` }, tags: { name: rota } });
+  const r = http.get(url, { headers: { Authorization: `Bearer ${tokenDe(USUARIO, token, em)}` }, tags: { name: rota } });
   if (r.status !== 200) { corretas.add(false); return; } // falha explícita
 
   let certo = false;

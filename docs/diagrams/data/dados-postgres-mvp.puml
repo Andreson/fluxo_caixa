@@ -70,6 +70,18 @@ entity outbox_event {
   * created_at : TIMESTAMPTZ
   published_at : TIMESTAMPTZ
 }
+entity senha_provisoria {
+  * id : UUID <<PK>>
+  --
+  * usuario_id : UUID (sub do provedor)
+  * empresa_id : UUID <<FK>>
+  * motivo : CADASTRO | REDEFINICAO
+  * gerada_por : VARCHAR(255)
+  * gerada_em : TIMESTAMPTZ
+  * expira_em : TIMESTAMPTZ
+  * situacao : PENDENTE | USADA | SUBSTITUIDA | EXPIRADA
+  aviso_lido_em : TIMESTAMPTZ
+}
 entity log_auditoria {
   * id : UUID <<PK>>
   --
@@ -85,6 +97,7 @@ empresa ||--|| empresa_sequencia
 empresa ||--o{ categoria
 empresa ||--o{ lancamento_caixa
 empresa ||--o{ outbox_event
+empresa ||--o{ senha_provisoria
 empresa ||--o{ log_auditoria
 categoria ||--o{ lancamento_caixa
 meio_pagamento ||--o{ lancamento_caixa

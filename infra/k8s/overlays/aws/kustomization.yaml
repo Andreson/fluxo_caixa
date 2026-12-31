@@ -17,6 +17,8 @@ configMapGenerator:
     literals:
       - CORE_API_DB_URL=jdbc:postgresql://SUBSTITUIR:5432/fluxo_caixa?sslmode=require
       - IDP_EMISSOR=https://SUBSTITUIR
+      # Endereço interno do provedor: a API administrativa não deve ficar aberta na internet.
+      - IDP_ADMIN_URL=https://SUBSTITUIR/admin/realms/fluxo-caixa
   - name: reports-api
     behavior: merge
     literals:

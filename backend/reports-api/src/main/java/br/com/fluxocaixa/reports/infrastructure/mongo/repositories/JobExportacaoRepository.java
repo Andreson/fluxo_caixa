@@ -6,6 +6,7 @@ import static org.springframework.data.mongodb.core.query.Query.query;
 import br.com.fluxocaixa.reports.application.dto.JobExportacao;
 import br.com.fluxocaixa.reports.application.dto.JobExportacao.Status;
 import br.com.fluxocaixa.reports.domain.model.Filtro;
+import br.com.fluxocaixa.reports.domain.model.FormatoExportacao;
 import br.com.fluxocaixa.reports.domain.model.Periodo;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,6 +45,7 @@ public class JobExportacaoRepository {
                         .append("tipo", f.tipo())
                         .append("categoriaId", f.categoriaId() == null ? null : f.categoriaId().toString())
                         .append("meioPagamento", f.meioPagamento()))
+                .append("formato", job.formato().name())
                 .append("chaveArquivo", job.chaveArquivo())
                 .append("tentativas", 0)
                 .append("criadoEm", Date.from(agora)), COLECAO);
@@ -103,6 +105,8 @@ public class JobExportacaoRepository {
                 new Periodo(LocalDate.parse(f.getString("inicio")), LocalDate.parse(f.getString("fim"))),
                 new Filtro(f.getString("tipo"), categoria == null ? null : UUID.fromString(categoria),
                         f.getString("meioPagamento")),
+                // Jobs anteriores ao PDF não têm o campo.
+                FormatoExportacao.valueOf(d.get("formato", FormatoExportacao.CSV.name())),
                 instante(d, "posseAte"), d.getInteger("tentativas"), instante(d, "expiraEm"));
     }
 

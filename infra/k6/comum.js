@@ -15,6 +15,17 @@ export function entrar(usuario) {
   return r.json('access_token');
 }
 
+// O token vale 4 minutos: cada usuário virtual renova o seu.
+const RENOVAR_MS = 3 * 60e3;
+const tokens = {};
+
+/** @param token o obtido no setup, em `inicio` */
+export function tokenDe(usuario, token, inicio) {
+  const atual = tokens[usuario] || (tokens[usuario] = { token, em: inicio });
+  if (Date.now() - atual.em > RENOVAR_MS) tokens[usuario] = { token: entrar(usuario), em: Date.now() };
+  return tokens[usuario].token;
+}
+
 /** Dia em America/Sao_Paulo (UTC-3, sem horário de verão), somado a `dias`. */
 export function dia(dias = 0) {
   return new Date(Date.now() - 3 * 3600e3 + dias * 86400e3).toISOString().slice(0, 10);

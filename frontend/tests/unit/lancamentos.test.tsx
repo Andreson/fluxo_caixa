@@ -29,7 +29,8 @@ let recentes: unknown
 beforeEach(() => {
   recentes = { items: [], has_next: false }
   obter.mockReset().mockImplementation(async (caminho: string) =>
-    caminho.endsWith('/categories') ? [categoria] : caminho.endsWith('/payment-methods') ? [meio] : recentes)
+    caminho.endsWith('/categories') ? [categoria] : caminho.endsWith('/payment-methods') ? [meio]
+      : caminho.endsWith('/password-notice') ? undefined : recentes)
   gravar.mockReset().mockResolvedValue(gravado)
   sair.mockClear()
 })
@@ -47,7 +48,7 @@ function abrir(caminho = '/lancamentos/novo', perfil: Perfil = 'OPERADOR') {
         estado: 'autenticado', sessao: { nome: 'maria', perfil }, entrar: async () => {}, sair,
         obterToken: () => 't', sessaoExpirada: () => {},
       }}>
-        <ApiContext value={{ obter, gravar, executar, baixar: vi.fn() }}><App /></ApiContext>
+        <ApiContext value={{ obter, gravar, executar, baixar: vi.fn(), remover: vi.fn() }}><App /></ApiContext>
       </AuthContext>
     </MemoryRouter>,
   )
@@ -239,9 +240,15 @@ test('recentes: lista vazia, falha e páginas', async () => {
   cleanup()
 
   recentes = { items: [gravado], has_next: true }
-  obter.mockRejectedValueOnce(new ServicoIndisponivel())
+  const responder = obter.getMockImplementation()!
+  obter.mockImplementation(async (caminho: string) => {
+    if (caminho.endsWith('/transactions')) throw new ServicoIndisponivel()
+    return responder(caminho)
+  })
   abrir('/lancamentos')
-  await userEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }))
+  const repetir = await screen.findByRole('button', { name: 'Tentar de novo' })
+  obter.mockImplementation(responder)
+  await userEvent.click(repetir)
   await userEvent.click(await screen.findByRole('button', { name: 'Mais antigos' }))
   expect(await screen.findByText('Página 2')).toBeTruthy()
   // Tela de 768 px: cabem 10 cartões de 60 px, com 6 px entre eles e 80 px para a paginação.

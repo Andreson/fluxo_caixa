@@ -56,6 +56,18 @@ test('converte o erro RFC 7807', async () => {
   })
 })
 
+test('o conflito informa o campo recusado', async () => {
+  const { http } = cliente(json({ title: 'Conflito', detail: 'Já em uso.', field: 'email' }, 409))
+  expect(await erroDe(http.executar('/api/x', {}))).toMatchObject({ status: 409, campo: 'email' })
+})
+
+test('remover usa DELETE e aceita resposta vazia', async () => {
+  const buscar = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
+  const http = criarHttpClient({ obterToken: () => 't', aoPerderSessao: () => {}, buscar })
+  await expect(http.remover('/api/x')).resolves.toBeUndefined()
+  expect(buscar.mock.calls[0]?.[1]?.method).toBe('DELETE')
+})
+
 test('erro sem corpo RFC 7807 ainda tem mensagem', async () => {
   const { http } = cliente(async () => new Response('<html>', { status: 404 }))
   const erro = await erroDe(http.obter('/api/x'))

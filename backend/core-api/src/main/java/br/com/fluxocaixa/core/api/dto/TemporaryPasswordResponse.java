@@ -1,0 +1,19 @@
+package br.com.fluxocaixa.core.api.dto;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import br.com.fluxocaixa.core.application.dto.SenhaGerada;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+
+@Schema(name = "TemporaryPassword", description = "Senha provisória, que não é exibida de novo")
+public record TemporaryPasswordResponse(
+        @Schema(requiredMode = REQUIRED) @JsonProperty("temporary_password") String temporaryPassword,
+        @Schema(requiredMode = REQUIRED, description = "72 horas após a geração")
+        @JsonProperty("expires_at") Instant expiresAt) {
+
+    public static TemporaryPasswordResponse de(SenhaGerada g) {
+        return new TemporaryPasswordResponse(g.senha(), g.expiraEm());
+    }
+}

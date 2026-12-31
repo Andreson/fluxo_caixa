@@ -1,6 +1,7 @@
 package br.com.fluxocaixa.reports.application.dto;
 
 import br.com.fluxocaixa.reports.domain.model.Filtro;
+import br.com.fluxocaixa.reports.domain.model.FormatoExportacao;
 import br.com.fluxocaixa.reports.domain.model.Periodo;
 import java.time.Instant;
 import java.util.UUID;
@@ -11,7 +12,7 @@ import java.util.UUID;
  */
 public record JobExportacao(
         UUID id, UUID empresaId, String solicitadoPor, Status status, Periodo periodo, Filtro filtro,
-        Instant posseAte, int tentativas, Instant expiraEm) {
+        FormatoExportacao formato, Instant posseAte, int tentativas, Instant expiraEm) {
 
     public enum Status {
         PENDENTE,
@@ -23,7 +24,7 @@ public record JobExportacao(
 
     /** Definido pelo servidor; nunca usa texto do usuário. */
     public String chaveArquivo() {
-        return "exportacoes/%s/%s.csv".formatted(empresaId, id);
+        return "exportacoes/%s/%s.%s".formatted(empresaId, id, formato.extensao());
     }
 
     /** O prazo vale mesmo antes de o agendador apagar o arquivo. */
