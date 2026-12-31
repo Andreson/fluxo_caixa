@@ -18,7 +18,7 @@ Diagramas: [C1](../../docs/diagrams/data/c1-contexto.puml) e [C2](../../docs/dia
 
 **Storage**: PostgreSQL (escrita), MongoDB em replica set (leitura), Redis (cache), MinIO/S3 (CSV)
 
-**Testing**: JUnit 5, Mockito, Testcontainers, JaCoCo; Vitest e Playwright; k6
+**Testing**: JUnit 5, Mockito, Testcontainers, JaCoCo; Vitest, Playwright e axe-core; k6
 
 **Target Platform**: contêineres Linux; Docker Compose local e Kubernetes; AWS apenas documentada
 
@@ -26,7 +26,7 @@ Diagramas: [C1](../../docs/diagrams/data/c1-contexto.puml) e [C2](../../docs/dia
 
 **Performance Goals**: 50 consultas/s por 10 min, com até 5% de falhas e p95 de até 400 ms; 95% dos lançamentos visíveis em até 60 s
 
-**Constraints**: registro independente da leitura; perda zero de lançamentos; serviços de leitura sem acesso ao PostgreSQL e vice-versa
+**Constraints**: registro independente da leitura; perda zero de lançamentos; serviços de leitura sem acesso ao PostgreSQL e vice-versa; telas a partir de 360 px, WCAG 2.2 AA e sessão de 30 min sem uso (D16 a D18)
 
 **Scale/Scope**: 7 histórias, 4 telas, 4 serviços. O PRD não informa volume; hipótese de dimensionamento e teste: 1.000 lançamentos por dia por empresa
 

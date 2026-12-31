@@ -125,3 +125,21 @@
 **Decisão**: não registrar corpo, valor ou descrição em log; enviar `Cache-Control: no-store` em respostas financeiras; manter TLS também entre o balanceador e o serviço.
 
 **Justificativa**: reduz os vazamentos mais prováveis a um custo baixo.
+
+## D16. Sessão sem uso (FR-029)
+
+**Decisão**: o frontend mede o uso (clique, toque, teclado e rolagem) e encerra a sessão após 30 minutos, com aviso no minuto final. As abas trocam o horário do último uso por `BroadcastChannel`. No encerramento, os dados saem da memória e a sessão do provedor é terminada, para exigir a senha. O Keycloak usa o mesmo limite (`ssoSessionIdleTimeout`) para o caso de a aba ser fechada.
+
+**Justificativa**: a renovação automática do token mantém a sessão do provedor viva enquanto a página está aberta, então o limite do provedor sozinho não atende ao requisito.
+
+## D17. Situação não confirmada (FR-028)
+
+**Decisão**: a pendência começa antes do envio e termina só com uma resposta conclusiva. Lançamento e chave ficam na memória, inclusive ao trocar de tela. O `sessionStorage` guarda apenas um indicador, sem dado do lançamento, usado para orientar a conferência depois de recarregar.
+
+**Limite aceito**: após recarregar, a interface não sabe se o lançamento foi gravado; o usuário confere nos recentes.
+
+## D18. Telas (NFR-011 e NFR-012)
+
+**Decisão**: um só desenho responsivo, com HTML nativo e sem biblioteca de componentes. O `axe-core`, no Playwright, verifica cada tela em 360 px e em 1280 px, e os fluxos principais têm teste só com o teclado.
+
+**Limite aceito**: a verificação automática encontra apenas parte das falhas de acessibilidade; a revisão com leitor de tela continua manual.

@@ -1,8 +1,11 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
 import { CAMINHO_RETORNO } from '../auth/oidc'
 import { useAuth, type Perfil } from '../auth/sessao'
 import { EntradaPage } from '../features/entrada/EntradaPage'
+import { LancamentosRecentesPage } from '../features/lancamentos/LancamentosRecentesPage'
+import { NovoLancamentoPage } from '../features/lancamentos/NovoLancamentoPage'
+import { usePendencia } from '../features/lancamentos/pendencia'
 
 const TODOS: Perfil[] = ['OPERADOR', 'GERENTE']
 
@@ -14,8 +17,8 @@ interface Tela {
 }
 
 const TELAS: Tela[] = [
-  { caminho: '/lancamentos/novo', titulo: 'Novo lançamento', perfis: TODOS, conteudo: <EmConstrucao /> },
-  { caminho: '/lancamentos', titulo: 'Lançamentos recentes', perfis: TODOS, conteudo: <EmConstrucao /> },
+  { caminho: '/lancamentos/novo', titulo: 'Novo lançamento', perfis: TODOS, conteudo: <NovoLancamentoPage /> },
+  { caminho: '/lancamentos', titulo: 'Lançamentos recentes', perfis: TODOS, conteudo: <LancamentosRecentesPage /> },
   { caminho: '/saldo', titulo: 'Saldo diário', perfis: ['GERENTE'], conteudo: <EmConstrucao /> },
 ]
 
@@ -38,13 +41,20 @@ export function App() {
 function AreaRestrita() {
   const { estado, sessao, sair } = useAuth()
   const { pathname, search } = useLocation()
+  const { pendencia } = usePendencia()
 
   if (estado === 'carregando') return <Carregando />
   if (!sessao) return <Navigate to="/entrar" replace state={{ destino: pathname + search }} />
 
   const { perfil } = sessao
+  const aoSair = () => {
+    if (!pendencia || window.confirm('Há um lançamento sem confirmação. Se sair agora, confira os lançamentos recentes antes de registrar de novo. Sair mesmo assim?')) {
+      void sair()
+    }
+  }
   return (
     <>
+      <a href="#conteudo" className="pular">Ir para o conteúdo</a>
       <header className="topo">
         <strong>Fluxo de Caixa</strong>
         <nav aria-label="Principal">
@@ -55,11 +65,11 @@ function AreaRestrita() {
           ))}
         </nav>
         <span className="usuario">{sessao.nome}</span>
-        <button type="button" className="secundario" onClick={() => void sair()}>
+        <button type="button" className="secundario" onClick={aoSair}>
           Sair
         </button>
       </header>
-      <main>
+      <main id="conteudo" tabIndex={-1}>
         {perfil ? <Outlet /> : (
           <Mensagem titulo="Usuário sem perfil">
             Peça ao responsável o perfil de Operador ou de Gerente.
@@ -78,7 +88,7 @@ function TelaRestrita({ tela }: { tela: Tela }) {
   }
   return (
     <>
-      <h1>{tela.titulo}</h1>
+      <Titulo key={tela.caminho}>{tela.titulo}</Titulo>
       {tela.conteudo}
     </>
   )
@@ -87,10 +97,20 @@ function TelaRestrita({ tela }: { tela: Tela }) {
 function Mensagem({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (
     <>
-      <h1>{titulo}</h1>
+      <Titulo>{titulo}</Titulo>
       {children && <p>{children}</p>}
     </>
   )
+}
+
+/** Ao trocar de tela, atualiza o título da aba e leva o foco ao começo, como em uma página nova. */
+function Titulo({ children }: { children: string }) {
+  const titulo = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    document.title = `${children} · Fluxo de Caixa`
+    titulo.current?.focus()
+  }, [children])
+  return <h1 ref={titulo} tabIndex={-1}>{children}</h1>
 }
 
 function Carregando() {

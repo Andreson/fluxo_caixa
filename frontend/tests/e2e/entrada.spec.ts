@@ -1,13 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-
-// Exige o ambiente local (infra/docker-compose.yml). Usuários: infra/keycloak/README.md.
-async function entrar(page: Page, usuario: string, caminho = '/') {
-  await page.goto(caminho)
-  await page.getByRole('button', { name: 'Entrar' }).click()
-  await page.locator('#username').fill(usuario)
-  await page.locator('#password').fill(`${usuario}-dev`)
-  await page.locator('#kc-login').click()
-}
+import { expect, test } from '@playwright/test'
+import { entrar } from './apoio'
 
 test('gerente entra, volta à tela pedida e sai', async ({ page }) => {
   await entrar(page, 'gerente.a', '/saldo')

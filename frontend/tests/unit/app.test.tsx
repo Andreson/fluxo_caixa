@@ -1,11 +1,14 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { App } from '../../src/app/App'
 import { AuthContext, destinoSeguro, perfilDe, type Autenticacao, type Perfil } from '../../src/auth/sessao'
+import { ApiContext } from '../../src/shared/api/contexto'
 
 afterEach(cleanup)
+
+const semResposta = { obter: () => new Promise<never>(() => {}), gravar: () => new Promise<never>(() => {}) }
 
 function abrir(caminho: string, parcial: Partial<Autenticacao> = {}) {
   const auth: Autenticacao = {
@@ -19,7 +22,7 @@ function abrir(caminho: string, parcial: Partial<Autenticacao> = {}) {
   render(
     <MemoryRouter initialEntries={[caminho]}>
       <AuthContext value={auth}>
-        <App />
+        <ApiContext value={semResposta}><App /></ApiContext>
       </AuthContext>
     </MemoryRouter>,
   )
@@ -31,7 +34,10 @@ const como = (perfil: Perfil | undefined): Partial<Autenticacao> => ({
   sessao: { nome: 'maria', perfil },
 })
 const titulo = (name: string) => screen.queryByRole('heading', { name })
-const links = () => screen.queryAllByRole('link').map((l) => l.textContent)
+const links = () => {
+  const menu = screen.queryByRole('navigation', { name: 'Principal' })
+  return menu ? within(menu).queryAllByRole('link').map((l) => l.textContent) : []
+}
 
 describe('sem sessão', () => {
   test.each(['/', '/lancamentos', '/saldo', '/qualquer'])('%s leva à entrada', (caminho) => {

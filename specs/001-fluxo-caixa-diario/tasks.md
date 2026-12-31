@@ -62,6 +62,9 @@
 - [X] T031 [P] Implementar o cliente HTTP com token, erros RFC 7807 e estado "situação não confirmada" em frontend/src/shared/api/httpClient.ts
 - [X] T032 Implementar a tela de entrada, as rotas e a navegação por perfil em frontend/src/app/App.tsx
 - [X] T033 Testar navegação e bloqueio de rotas por perfil em frontend/tests/unit/app.test.tsx
+- [x] T133 Encerrar a sessão após 30 min sem uso, com aviso de 1 min e efeito em todas as abas (FR-029), em frontend/src/auth/{inatividade.ts,AvisoInatividade.tsx} e infra/keycloak/realm-fluxo-caixa.json
+- [x] T134 [P] Testar inatividade, continuação e encerramento entre abas em frontend/tests/unit/inatividade.test.tsx
+- [x] T135 Verificar WCAG 2.2 AA e ausência de rolagem horizontal em 360 px e 1280 px (NFR-011, NFR-012), em frontend/tests/e2e/acessibilidade.spec.ts; toda tela nova entra neste teste
 
 **Checkpoint**: login funciona, APIs recusam tokens inválidos e o banco impede alterar ou apagar lançamentos.
 
@@ -80,7 +83,7 @@
 - [x] T036 [P] [US1] Testar reenvio igual, conflito, envios simultâneos e reenvio após a meia-noite em backend/core-api/src/test/java/br/com/fluxocaixa/core/application/IdempotenciaIT.java
 - [x] T037 [P] [US1] Testar gravação atômica de lançamento e outbox, com rollback, e sequência sem buracos sob concorrência em backend/core-api/src/test/java/br/com/fluxocaixa/core/application/RegistrarLancamentoIT.java
 - [x] T038 [P] [US1] Testar isolamento entre empresas e lista de recentes por perfil em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/LancamentosRecentesIT.java
-- [ ] T039 [P] [US1] Testar o formulário e o reenvio com a mesma chave em frontend/tests/unit/novo-lancamento.test.tsx
+- [x] T039 [P] [US1] Testar o formulário e o reenvio com a mesma chave em frontend/tests/unit/lancamentos.test.tsx
 
 ### Implementation for User Story 1
 
@@ -92,8 +95,10 @@
 - [x] T045 [US1] Implementar a auditoria de lançamentos e acessos negados em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/audit/AuditoriaWriter.java, conforme data-model.md: `log_auditoria.acao`
 - [x] T046 [US1] Implementar POST e GET `/v1/transactions` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/TransactionController.java
 - [x] T047 [US1] Implementar GET `/v1/categories` e GET `/v1/payment-methods` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/CadastroController.java
-- [ ] T048 [US1] Implementar a tela de novo lançamento em frontend/src/features/lancamentos/NovoLancamentoPage.tsx
-- [ ] T049 [US1] Implementar a tela de lançamentos recentes, sem saldo, em frontend/src/features/lancamentos/LancamentosRecentesPage.tsx
+- [x] T048 [US1] Implementar a tela de novo lançamento em frontend/src/features/lancamentos/NovoLancamentoPage.tsx
+- [x] T049 [US1] Implementar a tela de lançamentos recentes, sem saldo, em frontend/src/features/lancamentos/LancamentosRecentesPage.tsx
+- [x] T136 [US1] Manter a pendência do lançamento não confirmado, avisar antes de sair e orientar na volta (FR-028) em frontend/src/features/lancamentos/pendencia.ts
+- [x] T137 [US1] Testar registro e perda de resposta no navegador, só com o teclado, em frontend/tests/e2e/registro.spec.ts
 - [x] T050 [US1] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml
 
 **Checkpoint**: registro completo e utilizável sem nenhum serviço de leitura.
@@ -129,7 +134,7 @@
 - [X] T066 [US2] Implementar o cache de 10 s com retorno ao MongoDB em falha em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/cache/RelatorioCache.java
 - [X] T067 [US2] Implementar GET `/v1/reports/daily-balance`, por dia e sem filtros, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ReportController.java
 - [X] T068 [US2] Implementar a auditoria de acessos negados da leitura em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/audit/AuditoriaLeituraWriter.java
-- [ ] T069 [US2] Implementar a tela de saldo com "atualizado até" e aviso de incompleto em frontend/src/features/saldo/SaldoDiarioPage.tsx
+- [ ] T069 [US2] Implementar a tela de saldo com "atualizado até" e aviso de incompleto, abrindo com hoje e os 7 dias anteriores (FR-018), em frontend/src/features/saldo/SaldoDiarioPage.tsx
 - [ ] T070 [US2] Testar o fluxo de registro até o saldo no navegador em frontend/tests/e2e/registro-e-saldo.spec.ts
 - [X] T071 [US2] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
 

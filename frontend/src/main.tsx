@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router'
 import { App } from './app/App'
 import { AuthProvider } from './auth/AuthProvider'
 import { criarUserManager } from './auth/oidc'
+import { ApiProvider } from './shared/api/ApiProvider'
 import './estilo.css'
 
 const oidc = criarUserManager()
@@ -12,7 +13,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider oidc={oidc}>
-        <App />
+        <ApiProvider>
+          <App />
+        </ApiProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

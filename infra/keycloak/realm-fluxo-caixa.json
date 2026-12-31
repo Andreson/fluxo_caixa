@@ -6,6 +6,7 @@
   "bruteForceProtected": true,
   "defaultSignatureAlgorithm": "RS256",
   "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 1800,
   "roles": {
     "realm": [
       {
