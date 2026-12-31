@@ -47,6 +47,7 @@ jobs:
         with: { persist-credentials: false }
       - run: python3 infra/scripts/test_k8s.py
       - run: python3 infra/scripts/test_ecs.py
+      - run: python3 infra/scripts/test_ecs_conteineres.py
       - name: Regras de alerta
         run: >-
           docker run --rm --entrypoint promtool -v "$PWD/infra/observabilidade:/r:ro"

@@ -2,6 +2,8 @@
 
 **Recomendação: começar com a "Produção inicial", cerca de US$ 1.218 por mês** (US$ 14.619 por ano), na região de São Paulo (`sa-east-1`).
 
+> **Os valores são de São Paulo e ainda não foram refeitos para Ohio (`us-east-2`),** a região que `infra/` passou a usar em 2026-12-31.
+
 É uma estimativa de projeto, não um orçamento: nada foi implantado em uma conta AWS.
 
 | Serviço | Homologação | US$ | **Produção inicial** | US$ | Crescimento | US$ |

@@ -1,0 +1,209 @@
+{
+  "family": "${PREFIXO}-preparar-dados",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "${EXECUTION_ROLE_ARN}",
+  "containerDefinitions": [
+    {
+      "name": "postgres",
+      "image": "public.ecr.aws/docker/library/postgres:17",
+      "essential": false,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        }
+      },
+      "entryPoint": [
+        "bash",
+        "-c"
+      ],
+      "command": [
+        "${ROTEIRO_POSTGRES}"
+      ],
+      "environment": [
+        {
+          "name": "PGHOST",
+          "value": "${POSTGRES_HOST}"
+        },
+        {
+          "name": "PGSSLMODE",
+          "value": "verify-full"
+        },
+        {
+          "name": "CA_AWS",
+          "value": "${MONGO_CA_PEM}"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "PGUSER",
+          "valueFrom": "${ADMIN_POSTGRES_ARN}:username::"
+        },
+        {
+          "name": "PGPASSWORD",
+          "valueFrom": "${ADMIN_POSTGRES_ARN}:password::"
+        },
+        {
+          "name": "CORE_MIGRACAO_PASSWORD",
+          "valueFrom": "${SEGREDO_CORE_API}:CORE_MIGRACAO_PASSWORD::"
+        },
+        {
+          "name": "CORE_API_DB_PASSWORD",
+          "valueFrom": "${SEGREDO_CORE_API}:CORE_API_DB_PASSWORD::"
+        },
+        {
+          "name": "OUTBOX_RELAY_DB_PASSWORD",
+          "valueFrom": "${SEGREDO_RELAY}:OUTBOX_RELAY_DB_PASSWORD::"
+        },
+        {
+          "name": "OUTBOX_CDC_DB_PASSWORD",
+          "valueFrom": "${SEGREDO_RELAY}:OUTBOX_CDC_DB_PASSWORD::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "preparar"
+        }
+      }
+    },
+    {
+      "name": "documentdb",
+      "image": "public.ecr.aws/docker/library/mongo:8.0",
+      "essential": false,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        }
+      },
+      "dependsOn": [
+        {
+          "containerName": "postgres",
+          "condition": "SUCCESS"
+        }
+      ],
+      "entryPoint": [
+        "bash",
+        "-c"
+      ],
+      "command": [
+        "printf '%s\\n' \"$CA_AWS\" > /tmp/ca.pem && exec mongosh --quiet \"mongodb://$MONGO_HOST:27017/admin?tls=true&replicaSet=rs0&retryWrites=false\" --tlsCAFile /tmp/ca.pem -u \"$ADMIN_USUARIO\" -p \"$ADMIN_SENHA\" --eval \"$ROTEIRO\""
+      ],
+      "environment": [
+        {
+          "name": "MONGO_HOST",
+          "value": "${MONGO_HOST}"
+        },
+        {
+          "name": "CA_AWS",
+          "value": "${MONGO_CA_PEM}"
+        },
+        {
+          "name": "ROTEIRO",
+          "value": "${ROTEIRO_MONGO}"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "ADMIN_USUARIO",
+          "valueFrom": "${ADMIN_DOCUMENTDB_ARN}:username::"
+        },
+        {
+          "name": "ADMIN_SENHA",
+          "valueFrom": "${ADMIN_DOCUMENTDB_ARN}:password::"
+        },
+        {
+          "name": "CONSOLIDATION_MONGO_URI",
+          "valueFrom": "${SEGREDO_CONSOLIDACAO}:CONSOLIDATION_MONGO_URI::"
+        },
+        {
+          "name": "REPORTS_MONGO_URI",
+          "valueFrom": "${SEGREDO_REPORTS}:REPORTS_MONGO_URI::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "preparar"
+        }
+      }
+    },
+    {
+      "name": "rabbitmq",
+      "image": "public.ecr.aws/docker/library/python:3.14-slim",
+      "essential": true,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        }
+      },
+      "dependsOn": [
+        {
+          "containerName": "documentdb",
+          "condition": "SUCCESS"
+        }
+      ],
+      "entryPoint": [
+        "python3",
+        "-c"
+      ],
+      "command": [
+        "${ROTEIRO_RABBITMQ}"
+      ],
+      "environment": [
+        {
+          "name": "RABBITMQ_URL",
+          "value": "${RABBITMQ_URL}"
+        },
+        {
+          "name": "DEFINICOES",
+          "value": "${DEFINICOES_RABBITMQ}"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "ADMIN_INICIAL",
+          "valueFrom": "${ADMIN_RABBITMQ_ARN}:inicial::"
+        },
+        {
+          "name": "ADMIN_DEFINITIVA",
+          "valueFrom": "${ADMIN_RABBITMQ_ARN}:definitiva::"
+        },
+        {
+          "name": "OUTBOX_RELAY_RABBITMQ_PASSWORD",
+          "valueFrom": "${SEGREDO_RELAY}:OUTBOX_RELAY_RABBITMQ_PASSWORD::"
+        },
+        {
+          "name": "CONSOLIDATION_RABBITMQ_PASSWORD",
+          "valueFrom": "${SEGREDO_CONSOLIDACAO}:CONSOLIDATION_RABBITMQ_PASSWORD::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "preparar"
+        }
+      }
+    }
+  ]
+}

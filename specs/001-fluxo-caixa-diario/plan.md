@@ -20,7 +20,7 @@ Diagramas: [C1](../../docs/diagrams/data/c1-contexto.puml) e [C2](../../docs/dia
 
 **Testing**: JUnit 5, Mockito, Testcontainers, JaCoCo; Vitest, Playwright e axe-core; k6
 
-**Target Platform**: contêineres Linux; Docker Compose local e Kubernetes; AWS apenas documentada
+**Target Platform**: contêineres Linux; Docker Compose local e Kubernetes; AWS apenas documentada. Toda a infraestrutura na AWS fica em `us-east-2` (PRD RNF-011)
 
 **Project Type**: aplicação web com quatro serviços de backend
 

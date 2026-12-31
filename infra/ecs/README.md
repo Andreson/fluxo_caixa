@@ -5,40 +5,52 @@ Alternativa ao Kubernetes, com as mesmas imagens, portas, variáveis e limites d
 | Pasta | Conteúdo |
 | :--- | :--- |
 | `terraform/` | VPC em duas zonas, cluster, ALB com TLS, WAF, ECR, permissões, segredos (sem valores), logs e bucket das exportações |
-| `dados/` | RDS PostgreSQL, DocumentDB, Amazon MQ (RabbitMQ), ElastiCache (Redis) e a tarefa que cria usuários, permissões e filas |
+| `dados/` | RDS PostgreSQL, DocumentDB, Amazon MQ (RabbitMQ), ElastiCache (Redis) e as permissões da tarefa que cria usuários e filas |
+| `conteineres/` | **Só homologação:** os mesmos serviços e o Keycloak em contêineres no ECS, no lugar de `dados/` ([guia](conteineres/README.md)) |
 | `ca/` | CAs públicas da AWS, exigidas pelo DocumentDB |
-| `manifestos/<app>/` | `task-definition.json`, `service.json` e `autoscaling.json` |
-| `../scripts/ecs.py` | Grava os segredos, envia as imagens e faz o deploy |
+| `manifestos/<app>/` | `task-definition.json`, `service.json` e, nas aplicações, `autoscaling.json` |
+| `../scripts/ecs.py` | Grava os segredos e, no GitHub Actions, faz o deploy das aplicações |
+| `../scripts/ecs_conteineres.py` | O mesmo para os serviços de `conteineres/` |
 
-O Terraform muda pouco e não conhece a versão das aplicações. Cada deploy usa só o script.
+**Quem faz o quê:**
+
+| Ferramenta | Responsabilidade |
+| :--- | :--- |
+| Terraform | Só infraestrutura: cluster, rede, ALB, volumes, registros de imagem, permissões, logs e bancos gerenciados |
+| GitHub Actions | Todo deploy de contêiner: definições de tarefa, serviços, imagens e escala ([guia](GITHUB.md)) |
+| `ecs.py` e `ecs_conteineres.py` | Na sua máquina, só gravam senhas e removem serviços; `imagens`, `deploy` e `preparar-dados` recusam rodar fora do GitHub Actions |
 
 `dados/` tem state próprio: alterar ou destruir a plataforma não atinge os bancos.
 
 ## O que não é criado aqui
 
-- **Provedor de identidade**, com certificado público e o domínio do sistema entre os endereços de retorno. O token precisa trazer `aud` com `fluxo-caixa-api`, `empresa_id` e `roles`, como em `infra/keycloak`.
+- **Provedor de identidade** (em homologação, `conteineres/` traz um Keycloak), com certificado público e o domínio do sistema entre os endereços de retorno. O token precisa trazer `aud` com `fluxo-caixa-api`, `empresa_id` e `roles`, como em `infra/keycloak`.
 
 ## Pré-requisitos
 
-Terraform 1.11 ou superior, AWS CLI v2 autenticado, Docker, Python 3.9 ou superior, OpenSSL e uma zona pública no Route 53. As tarefas são ARM64: em uma máquina x86, a construção das imagens usa emulação e demora mais.
+Terraform 1.11 ou superior, AWS CLI v2 autenticado, Docker, Python 3.9 ou superior e OpenSSL.
 
 ## 1. Criar a plataforma
 
-O certificado público vem de `infra/jwe`, aplicado sem `cluster_eks`.
+O certificado público vem de `infra/jwe`, emitido em `us-east-2` ([só o certificado](../jwe/README.md#uso)). Espere o status `ISSUED` antes de continuar.
 
 ```bash
 terraform -chdir=infra/jwe output -raw certificado_arn
 
 cd infra/ecs/terraform
-cp terraform.tfvars.example terraform.tfvars      # domínio, zona e certificado
+cp terraform.tfvars.example terraform.tfvars      # domínio e certificado
 terraform init
 terraform plan -out ecs.tfplan
 terraform apply ecs.tfplan
 ```
 
+Depois, obtenha o endereço do ALB com `terraform output -raw alb_dns_name` e crie manualmente um registro `CNAME` no seu provedor DNS apontando o domínio para esse endereço.
+
 Antes do uso real, configure o backend S3 em `versions.tf`.
 
 ## 2. Criar os bancos, o RabbitMQ e o Redis
+
+Em homologação, siga [`conteineres/README.md`](conteineres/README.md) no lugar das etapas 2 e 3 e volte na etapa 4.
 
 ```bash
 terraform -chdir=infra/ecs/terraform output -json dados > infra/ecs/dados/plataforma.json
@@ -69,10 +81,11 @@ cp infra/ecs/ambiente.env.example infra/ecs/ambiente.env   # fica fora do Git
 terraform -chdir=infra/ecs/dados output -raw ambiente      # copie para o ambiente.env no lugar das linhas de mesmo nome
 
 infra/scripts/ecs.py segredos --dados     # gera as senhas e os certificados internos
-infra/scripts/ecs.py preparar-dados       # cria banco, usuários, permissões, exchanges e filas
 ```
 
-Os dois comandos podem ser repetidos: senhas existentes não mudam. Para trocar uma, defina uma variável de ambiente com o nome dela, rode os dois de novo e faça um deploy; até o deploy terminar, a aplicação pode falhar ao abrir conexões. A senha do Redis é a exceção: ela é definida na criação do serviço.
+As senhas são gravadas da sua máquina para que o GitHub nunca tenha acesso a elas. Depois, [configure o GitHub](GITHUB.md) e rode, em *Actions*, **Deploy AWS ECS - bancos e mensageria** com a opção `preparar-dados`, que cria banco, usuários, permissões, exchanges e filas.
+
+Os dois passos podem ser repetidos: senhas existentes não mudam. Para trocar uma, defina uma variável de ambiente com o nome dela, repita os dois e faça um deploy; até o deploy terminar, a aplicação pode falhar ao abrir conexões. A senha do Redis é a exceção: ela é definida na criação do serviço.
 
 Sem `--dados`, o `segredos` pede cada senha. As URIs do MongoDB precisam de usuário, senha e `tls=true`.
 
@@ -80,18 +93,13 @@ O certificado interno é autoassinado, porque o ALB cifra a conexão até a tare
 
 ## 4. Implantar
 
-```bash
-infra/scripts/ecs.py imagens     # constrói o commit atual e envia ao ECR
-infra/scripts/ecs.py deploy      # primeiro a core-api, por causa das migrations; depois as demais
-```
+Em *Actions*, rode **Deploy AWS ECS** com a opção `todas`: primeiro a `core-api`, por causa das migrations; depois as demais.
 
-- **Uma aplicação:** `ecs.py deploy reports-api`.
-- **Voltar a uma versão:** `ecs.py deploy --versao <commit completo>`.
-- **Se a nova versão falhar,** o ECS volta à anterior e o script termina com erro. As migrations não voltam: cada uma precisa ser compatível com a versão anterior.
+- **Uma aplicação:** escolha-a na lista.
+- **Voltar a uma versão:** informe o commit no campo *versao*.
+- **Se a nova versão falhar,** o ECS volta à anterior e o fluxo termina com erro. As migrations não voltam: cada uma precisa ser compatível com a versão anterior.
 - **Se faltar uma imagem,** nada muda.
 - **O endereço do provedor de identidade entra na imagem do frontend.** Se `IDP_EMISSOR` mudar, é preciso um novo commit, porque o ECR não aceita trocar uma etiqueta existente.
-
-Sem o Terraform na máquina do deploy, gere antes (e, para a etapa 3, `saidas-dados.json` com a saída `preparo` de `dados/`) `infra/ecs/saidas.json` com `terraform -chdir=infra/ecs/terraform output -json deploy > infra/ecs/saidas.json`. Ele tem prioridade sobre o state: gere de novo a cada mudança na plataforma.
 
 ## Diferenças em relação ao Kubernetes
 
@@ -113,6 +121,8 @@ Depois, em `dados/` e em seguida em `terraform/`, mude `protecao_exclusao` para 
 
 ```bash
 python3 infra/scripts/test_ecs.py                     # manifestos e deploy, com a AWS simulada
+python3 infra/scripts/test_ecs_conteineres.py         # o mesmo, para os contêineres de homologação
+terraform -chdir=infra/ecs/conteineres test           # contêineres de homologação, sem conta AWS (exige terraform init)
 terraform -chdir=infra/ecs/dados test                 # bancos, RabbitMQ e Redis, sem conta AWS (exige terraform init)
 terraform -chdir=infra/ecs/terraform test             # plataforma, sem conta AWS (exige terraform init)
 ```

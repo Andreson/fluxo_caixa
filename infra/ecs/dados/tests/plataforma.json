@@ -1,6 +1,7 @@
 {
-  "regiao": "sa-east-1", "prefixo": "fluxo-caixa", "vpc_id": "vpc-1", "subnets": ["subnet-a", "subnet-b"],
-  "cluster_arn": "arn:aws:ecs:sa-east-1:123456789012:cluster/fluxo-caixa",
+  "regiao": "us-east-2", "prefixo": "fluxo-caixa", "vpc_id": "vpc-1", "subnets": ["subnet-a", "subnet-b"],
+  "github_role": "fluxo-caixa-github-deploy",
+  "cluster_arn": "arn:aws:ecs:us-east-2:123456789012:cluster/fluxo-caixa",
   "security_groups": {
     "core-api": "sg-core", "reports-api": "sg-reports", "producer-outbox-relay": "sg-relay",
     "consumer-consolidation-data": "sg-consumer", "frontend": "sg-front"

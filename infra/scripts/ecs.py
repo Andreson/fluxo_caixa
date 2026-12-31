@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Deploy das aplicações no ECS Fargate. Passo a passo em infra/ecs/README.md.
 
+imagens, deploy e preparar-dados só rodam no GitHub Actions (infra/ecs/GITHUB.md).
+
   ecs.py segredos [--dados] [--renovar-tls] [app ...]
                                               grava senhas e certificados internos no Secrets Manager;
                                               com --dados, gera as senhas dos serviços de infra/ecs/dados
@@ -12,6 +14,7 @@
 Sem --versao, vale o commit atual. Sem apps, valem todas.
 """
 import argparse
+import base64
 import getpass
 import json
 import os
@@ -27,12 +30,20 @@ RAIZ = Path(__file__).resolve().parents[2]
 ECS = RAIZ / "infra" / "ecs"
 # A core-api vem primeiro porque é ela que aplica as migrations usadas pelo relay.
 APPS = ["core-api", "producer-outbox-relay", "consumer-consolidation-data", "reports-api", "frontend"]
+SEGREDOS_DAS_APPS = {"SEGREDO_CORE_API": "core-api", "SEGREDO_RELAY": "producer-outbox-relay",
+                     "SEGREDO_CONSOLIDACAO": "consumer-consolidation-data", "SEGREDO_REPORTS": "reports-api"}
 TLS = ("TLS_CERTIFICADO", "TLS_CHAVE")
 INTERVALO, LIMITE = 10, 30 * 60
 
 
 class Falha(Exception):
     pass
+
+
+def exigir_actions():
+    """O GitHub Actions é o único caminho de deploy: tudo sai da main, com registro e aprovação."""
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        raise Falha("o deploy é feito só pelo GitHub Actions. Veja infra/ecs/GITHUB.md")
 
 
 def executar(*comando, entrada=None, **opcoes):
@@ -95,8 +106,13 @@ def dispensados(ambiente):
     if ambiente.get("OUTBOX_TYPE") != "CDC":
         nomes.add("OUTBOX_CDC_DB_PASSWORD")
     if sem_cache(ambiente):
-        nomes |= {"REDIS_HOST", "REDIS_PASSWORD", "SPRING_DATA_REDIS_SSL_ENABLED"}
-    if not ambiente.get("MONGO_CA"):  # vale a lista de CAs do Java
+        nomes |= {"REDIS_HOST", "REDIS_PASSWORD", "SPRING_DATA_REDIS_SSL_ENABLED", "SPRING_DATA_REDIS_SSL_BUNDLE"}
+    if ambiente.get("DADOS_DE_TESTE") != "true":
+        nomes.add("SPRING_FLYWAY_LOCATIONS")
+    if not ambiente.get("SERVICOS_CA_B64"):  # só infra/ecs/conteineres usa CA própria
+        nomes |= {"SPRING_RABBITMQ_SSL_BUNDLE", "SPRING_DATA_REDIS_SSL_BUNDLE",
+                  "SPRING_SSL_BUNDLE_PEM_SERVICOS_TRUSTSTORE_CERTIFICATE"}
+    if not ambiente.get("MONGO_CA") and not ambiente.get("SERVICOS_CA_B64"):  # vale a lista de CAs do Java
         nomes |= {"SPRING_MONGODB_SSL_BUNDLE", "SPRING_SSL_BUNDLE_PEM_MONGO_TRUSTSTORE_CERTIFICATE"}
     return nomes
 
@@ -131,6 +147,9 @@ def valores_da_app(plataforma, ambiente, app, versao):
         if not arquivo.is_file():
             raise Falha(f"MONGO_CA: não há infra/ecs/ca/{ambiente['MONGO_CA']}")
         valores["MONGO_CA_PEM"] = arquivo.read_text()
+    elif ambiente.get("SERVICOS_CA_B64"):
+        ca = base64.b64decode(ambiente["SERVICOS_CA_B64"]).decode()
+        valores |= {"MONGO_CA_PEM": ca, "SERVICOS_CA_PEM": ca}
     return valores
 
 
@@ -164,14 +183,15 @@ def gerar_certificado(app):
 def gerar_segredo(regiao, dados, nome):
     """Senha nova; a do Redis já existe, porque o ElastiCache a recebe na criação."""
     usuarios = {"CONSOLIDATION_MONGO_URI": ("consolidation", 3000, 10000), "REPORTS_MONGO_URI": ("reports", 2000, 5000)}
-    if nome == "REDIS_PASSWORD":
+    if nome == "REDIS_PASSWORD" and dados.get("REDIS_SEGREDO_ARN"):
         return aws(regiao, "secretsmanager", "get-secret-value",
                    "--secret-id", dados["REDIS_SEGREDO_ARN"])["SecretString"]
     if nome in usuarios:
         usuario, conexao, resposta = usuarios[nome]
         # Os usuários do DocumentDB ficam no banco admin, e ele não aceita retryWrites.
+        opcoes = dados.get("MONGO_OPCOES", "replicaSet=rs0&retryWrites=false")
         return (f"mongodb://{usuario}:{secrets.token_hex(24)}@{dados['MONGO_HOST']}:27017/fluxo_caixa"
-                f"?authSource=admin&tls=true&replicaSet=rs0&retryWrites=false&serverSelectionTimeoutMS={conexao}"
+                f"?authSource=admin&tls=true&{opcoes}&serverSelectionTimeoutMS={conexao}"
                 f"&connectTimeoutMS={conexao}&socketTimeoutMS={resposta}")
     return secrets.token_hex(24)
 
@@ -210,10 +230,27 @@ def gravar_segredos(plataforma, ambiente, apps, renovar_tls, dados=None):
     print("As tarefas em execução só leem os novos valores no próximo deploy.")
 
 
-def preparar_dados(plataforma, dados):
+def valores_dos_roteiros(plataforma):
+    """Roteiros e segredos das aplicações, usados também por ecs_conteineres.py."""
+    pasta = ECS / "dados" / "preparar"
+    return {
+        **{nome: plataforma["apps"][app]["SEGREDO_ARN"] for nome, app in SEGREDOS_DAS_APPS.items()},
+        "ROTEIRO_POSTGRES": (pasta / "postgres.sh").read_text(), "ROTEIRO_MONGO": (pasta / "mongo.js").read_text(),
+        "ROTEIRO_RABBITMQ": (pasta / "rabbitmq.py").read_text(),
+        "DEFINICOES_RABBITMQ": json.dumps(json.loads((RAIZ / "infra/rabbitmq/definitions.json").read_text())),
+    }
+
+
+def montar_preparo(plataforma, ambiente, dados):
+    como_app = {**plataforma, "apps": {"preparar-dados": {**dados, "REPOSITORIO": ""}}}
+    return montar_tarefa(como_app, {**ambiente, **valores_dos_roteiros(plataforma)}, "preparar-dados", "")
+
+
+def preparar_dados(plataforma, ambiente, dados):
     regiao, cluster = plataforma["REGIAO"], plataforma["CLUSTER"]
+    tarefa = aws(regiao, "ecs", "register-task-definition", corpo=montar_preparo(plataforma, ambiente, dados))
     resposta = aws(regiao, "ecs", "run-task", corpo={
-        "cluster": cluster, "taskDefinition": dados["TASK_DEFINITION_ARN"], "launchType": "FARGATE",
+        "cluster": cluster, "taskDefinition": tarefa["taskDefinition"]["taskDefinitionArn"], "launchType": "FARGATE",
         "networkConfiguration": {"awsvpcConfiguration": {
             "subnets": [plataforma["SUBNET_A"], plataforma["SUBNET_B"]],
             "securityGroups": [dados["SECURITY_GROUP"]], "assignPublicIp": "DISABLED"}}})
@@ -254,13 +291,23 @@ def imagem_existe(plataforma, app, versao):
         raise
 
 
+def entrar_no_ecr(regiao, repositorio):
+    senha = executar("aws", "ecr", "get-login-password", "--region", regiao)
+    executar("docker", "login", "--username", "AWS", "--password-stdin", repositorio.split("/", 1)[0], entrada=senha)
+
+
+def construir_e_enviar(app, imagem, origem):
+    print(f"{app}: construindo e enviando", flush=True)
+    for comando in (["build", "--platform", "linux/arm64", "-t", imagem, *origem], ["push", imagem]):
+        if subprocess.run(["docker", *map(str, comando)]).returncode:
+            raise Falha(f"docker {comando[0]} de {app}")
+
+
 def enviar_imagens(plataforma, ambiente, apps, versao):
     # A etiqueta é o commit: construir com mudanças locais, ou em outro commit, mentiria sobre o conteúdo.
     if versao != commit_atual() or executar("git", "-C", RAIZ, "status", "--porcelain", "--", "backend", "frontend"):
         raise Falha("a imagem leva o número do commit: faça checkout dele, sem mudanças em backend/ e frontend/")
-    registro = plataforma["apps"][apps[0]]["REPOSITORIO"].split("/", 1)[0]
-    senha = executar("aws", "ecr", "get-login-password", "--region", plataforma["REGIAO"])
-    executar("docker", "login", "--username", "AWS", "--password-stdin", registro, entrada=senha)
+    entrar_no_ecr(plataforma["REGIAO"], plataforma["apps"][apps[0]]["REPOSITORIO"])
     for app in apps:
         if imagem_existe(plataforma, app, versao):
             print(f"{app}: a versão já está no ECR")
@@ -270,10 +317,7 @@ def enviar_imagens(plataforma, ambiente, apps, versao):
             origem = ["--build-arg", f"VITE_OIDC_AUTHORITY={ambiente['IDP_EMISSOR']}", RAIZ / "frontend"]
         else:
             origem = ["--build-arg", f"MODULO={app}", RAIZ / "backend"]
-        print(f"{app}: construindo e enviando", flush=True)
-        for comando in (["build", "--platform", "linux/arm64", "-t", imagem, *origem], ["push", imagem]):
-            if subprocess.run(["docker", *map(str, comando)]).returncode:
-                raise Falha(f"docker {comando[0]} de {app}")
+        construir_e_enviar(app, imagem, origem)
 
 
 # --- deploy ---
@@ -350,10 +394,10 @@ def deploy(plataforma, ambiente, apps, versao):
             configurar_escala(plataforma, app)
 
 
-def remover(plataforma):
-    if input(f"Digite {plataforma['CLUSTER']} para apagar os serviços desse cluster: ") != plataforma["CLUSTER"]:
+def remover(plataforma, apps=APPS):
+    if input(f"Digite {plataforma['CLUSTER']} para apagar desse cluster {', '.join(apps)}: ") != plataforma["CLUSTER"]:
         raise Falha("cancelado")
-    for app in reversed(APPS):
+    for app in reversed(apps):
         if buscar_servico(plataforma, app):
             aws(plataforma["REGIAO"], "ecs", "delete-service", "--cluster", plataforma["CLUSTER"],
                 "--service", app, "--force")
@@ -372,12 +416,14 @@ def main():
         leitor.error(f"apps válidas: {', '.join(APPS)}")
     apps = [a for a in APPS if a in opcoes.apps or not opcoes.apps]
     try:
+        if opcoes.acao in ("imagens", "deploy", "preparar-dados"):
+            exigir_actions()
         plataforma = ler_plataforma()
         if opcoes.acao == "remover":
             return remover(plataforma)
-        if opcoes.acao == "preparar-dados":
-            return preparar_dados(plataforma, ler_dados())
         ambiente = ler_ambiente()
+        if opcoes.acao == "preparar-dados":
+            return preparar_dados(plataforma, ambiente, ler_dados())
         if opcoes.acao == "segredos":
             return gravar_segredos(plataforma, ambiente, apps, opcoes.renovar_tls,
                                    ler_dados() if opcoes.dados else None)

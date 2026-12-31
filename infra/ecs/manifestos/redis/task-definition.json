@@ -1,0 +1,78 @@
+{
+  "family": "${PREFIXO}-redis",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "${EXECUTION_ROLE_ARN}",
+  "containerDefinitions": [
+    {
+      "name": "app",
+      "image": "public.ecr.aws/docker/library/redis:8-alpine",
+      "essential": true,
+      "user": "999:1000",
+      "memory": 512,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        },
+        "initProcessEnabled": false
+      },
+      "portMappings": [
+        {
+          "containerPort": 6379,
+          "protocol": "tcp"
+        }
+      ],
+      "entryPoint": [
+        "sh",
+        "-c"
+      ],
+      "command": [
+        "set -eu; umask 077; printf \"%s\\n\" \"$TLS_CERTIFICADO\" > /tmp/servidor.crt; printf \"%s\\n\" \"$TLS_CHAVE\" > /tmp/servidor.key; printf \"%s\\n\" \"port 0\" \"tls-port 6379\" \"tls-cert-file /tmp/servidor.crt\" \"tls-key-file /tmp/servidor.key\" \"tls-auth-clients no\" \"requirepass $REDIS_PASSWORD\" 'save \"\"' \"appendonly no\" \"maxmemory 256mb\" \"maxmemory-policy allkeys-lru\" > /tmp/redis.conf; exec redis-server /tmp/redis.conf"
+      ],
+      "environment": [],
+      "secrets": [
+        {
+          "name": "TLS_CERTIFICADO",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CERTIFICADO::"
+        },
+        {
+          "name": "TLS_CHAVE",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CHAVE::"
+        },
+        {
+          "name": "REDIS_PASSWORD",
+          "valueFrom": "${SEGREDO_REPORTS}:REDIS_PASSWORD::"
+        }
+      ],
+      "stopTimeout": 110,
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "REDISCLI_AUTH=\"$REDIS_PASSWORD\" redis-cli --tls --insecure ping | grep -q PONG"
+        ],
+        "interval": 10,
+        "timeout": 5,
+        "retries": 5,
+        "startPeriod": 30
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "app"
+        }
+      }
+    }
+  ]
+}

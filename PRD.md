@@ -132,6 +132,7 @@ Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam 
 | **RNF-008** | **Documentação de API (Swagger / OpenAPI 3)** | As APIs REST (`core-api` e `reports-api`) devem usar **Springdoc OpenAPI + Swagger UI** (`springdoc-openapi-starter-webmvc-ui`), conter **anotações de documentação completas** nas classes (Controllers, DTOs, parâmetros e respostas) e gerar/atualizar automaticamente o arquivo **`swagger.yaml`** via comando Maven (`springdoc-openapi-maven-plugin`). |
 | **RNF-009** | Exposição de Dados | Corpo de requisição, valores e descrições fora dos logs; `Cache-Control: no-store` nas respostas financeiras; TLS também entre o balanceador e os serviços. |
 | **RNF-010** | Criptografia de Mensagem (segundo MVP) | Corpo do `POST /v1/transactions` aceito em **JWE** (`RSA-OAEP-256` + `A256GCM`), como complemento ao TLS. Não se aplica aos demais endpoints. |
+| **RNF-011** | Região de Implantação | **Toda** a infraestrutura na AWS **deve** ficar na região `us-east-2` (Ohio): rede, contêineres, bancos, mensageria, cache, arquivos, segredos e certificados. Nenhum recurso regional pode ser criado em outra região. |
 
 ---
 
@@ -212,6 +213,9 @@ Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam 
 ## 6. Arquitetura de Implantação (AWS + Kubernetes)
 
 ### 6.1 Serviços Gerenciados na AWS
+
+Todos na região `us-east-2` (RNF-011).
+
 | Camada | Serviço AWS | Finalidade |
 | :--- | :--- | :--- |
 | Orquestração | Amazon EKS | Execução dos 4 workloads Java |

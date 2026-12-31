@@ -184,7 +184,7 @@ Coleção para testes manuais: [docs/postman](docs/postman).
 
 O desenho usa EKS para os serviços, RDS PostgreSQL Multi-AZ, DocumentDB ou MongoDB Atlas, Amazon MQ, ElastiCache, S3, Cognito e ALB com WAF. O modelo dos manifestos está em [infra/k8s/overlays/aws](infra/k8s/overlays/aws/kustomization.yaml).
 
-Estimativa mensal em São Paulo, com preços sob demanda e sem impostos:
+A infraestrutura está configurada para Ohio (`us-east-2`). A estimativa mensal abaixo ainda é de São Paulo, com preços sob demanda e sem impostos:
 
 | Combinação | Homologação | Produção inicial | Crescimento |
 | :--- | ---: | ---: | ---: |

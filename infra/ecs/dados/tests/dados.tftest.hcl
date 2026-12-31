@@ -64,8 +64,19 @@ run "cdc_prepara_a_replicacao" {
     error_message = "O CDC exige replicação lógica."
   }
   assert {
-    condition     = strcontains(aws_ecs_task_definition.preparo.container_definitions, "OUTBOX_CDC_DB_PASSWORD::")
-    error_message = "O CDC exige o usuário de replicação."
+    condition     = strcontains(output.ambiente, "OUTBOX_TYPE=CDC")
+    error_message = "O CDC exige o usuário de replicação, criado conforme OUTBOX_TYPE."
+  }
+}
+
+run "github_executa_o_preparo_sem_ler_segredos" {
+  assert {
+    condition = alltrue(flatten([
+      for s in jsondecode(aws_iam_role_policy.github[0].policy).Statement : [
+        for a in s.Action : contains(["ecs:RunTask", "ecs:DescribeTasks", "iam:PassRole"], a) && s.Resource != ["*"]
+      ]
+    ]))
+    error_message = "O GitHub só pode executar e acompanhar esta tarefa."
   }
 }
 

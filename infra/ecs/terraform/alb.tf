@@ -124,20 +124,3 @@ resource "aws_wafv2_web_acl_association" "alb" {
   resource_arn = aws_lb.principal.arn
   web_acl_arn  = aws_wafv2_web_acl.principal.arn
 }
-
-data "aws_route53_zone" "publica" {
-  name         = var.zona_route53
-  private_zone = false
-}
-
-resource "aws_route53_record" "sistema" {
-  zone_id = data.aws_route53_zone.publica.zone_id
-  name    = var.dominio
-  type    = "A"
-
-  alias {
-    name                   = aws_lb.principal.dns_name
-    zone_id                = aws_lb.principal.zone_id
-    evaluate_target_health = false
-  }
-}

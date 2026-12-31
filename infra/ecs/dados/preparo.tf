@@ -1,68 +1,12 @@
-# Tarefa avulsa que cria usuários, permissões e filas de dentro da VPC: ecs.py preparar-dados.
+# Permissões e log da tarefa que cria usuários, permissões e filas. A tarefa em si fica em
+# infra/ecs/manifestos/preparar-dados e é executada pelo GitHub Actions.
 locals {
   rabbitmq_url  = aws_mq_broker.rabbitmq.instances[0].console_url
   rabbitmq_host = regex("^https://([^:/]+)", local.rabbitmq_url)[0]
-  ca_aws        = file("${path.module}/../ca/rds-${local.plataforma.regiao}.pem")
   segredos      = local.plataforma.segredos
   admin_pg      = aws_db_instance.postgres.master_user_secret[0].secret_arn
   admin_docdb   = aws_docdb_cluster.leitura.master_user_secret[0].secret_arn
   admin_mq      = aws_secretsmanager_secret.rabbitmq.arn
-
-  # Um depois do outro; só o último é "essential", porque o fim dele encerra a tarefa.
-  preparo = [
-    {
-      name       = "postgres"
-      image      = "public.ecr.aws/docker/library/postgres:17"
-      entryPoint = ["bash", "-c"]
-      command    = [file("${path.module}/preparar/postgres.sh")]
-      ambiente   = { PGHOST = aws_db_instance.postgres.address, PGSSLMODE = "verify-full", CA_AWS = local.ca_aws }
-      segredos = merge({
-        PGUSER                   = "${local.admin_pg}:username::"
-        PGPASSWORD               = "${local.admin_pg}:password::"
-        CORE_MIGRACAO_PASSWORD   = "${local.segredos["core-api"]}:CORE_MIGRACAO_PASSWORD::"
-        CORE_API_DB_PASSWORD     = "${local.segredos["core-api"]}:CORE_API_DB_PASSWORD::"
-        OUTBOX_RELAY_DB_PASSWORD = "${local.segredos["producer-outbox-relay"]}:OUTBOX_RELAY_DB_PASSWORD::"
-        }, var.cdc ? {
-        OUTBOX_CDC_DB_PASSWORD = "${local.segredos["producer-outbox-relay"]}:OUTBOX_CDC_DB_PASSWORD::"
-      } : {})
-    },
-    {
-      name       = "documentdb"
-      image      = "public.ecr.aws/docker/library/mongo:8.0"
-      entryPoint = ["bash", "-c"]
-      command = [join(" ", [
-        "printf '%s\\n' \"$CA_AWS\" > /tmp/ca.pem &&",
-        "exec mongosh --quiet \"mongodb://$MONGO_HOST:27017/admin?tls=true&replicaSet=rs0&retryWrites=false\"",
-        "--tlsCAFile /tmp/ca.pem -u \"$ADMIN_USUARIO\" -p \"$ADMIN_SENHA\" --eval \"$ROTEIRO\"",
-      ])]
-      ambiente = {
-        MONGO_HOST = aws_docdb_cluster.leitura.endpoint, CA_AWS = local.ca_aws
-        ROTEIRO    = file("${path.module}/preparar/mongo.js")
-      }
-      segredos = {
-        ADMIN_USUARIO           = "${local.admin_docdb}:username::"
-        ADMIN_SENHA             = "${local.admin_docdb}:password::"
-        CONSOLIDATION_MONGO_URI = "${local.segredos["consumer-consolidation-data"]}:CONSOLIDATION_MONGO_URI::"
-        REPORTS_MONGO_URI       = "${local.segredos["reports-api"]}:REPORTS_MONGO_URI::"
-      }
-    },
-    {
-      name       = "rabbitmq"
-      image      = "public.ecr.aws/docker/library/python:3.14-slim"
-      entryPoint = ["python3", "-c"]
-      command    = [file("${path.module}/preparar/rabbitmq.py")]
-      ambiente = {
-        RABBITMQ_URL = local.rabbitmq_url
-        DEFINICOES   = file("${path.module}/../../rabbitmq/definitions.json")
-      }
-      segredos = {
-        ADMIN_INICIAL                   = "${local.admin_mq}:inicial::"
-        ADMIN_DEFINITIVA                = "${local.admin_mq}:definitiva::"
-        OUTBOX_RELAY_RABBITMQ_PASSWORD  = "${local.segredos["producer-outbox-relay"]}:OUTBOX_RELAY_RABBITMQ_PASSWORD::"
-        CONSOLIDATION_RABBITMQ_PASSWORD = "${local.segredos["consumer-consolidation-data"]}:CONSOLIDATION_RABBITMQ_PASSWORD::"
-      }
-    },
-  ]
 }
 
 resource "aws_cloudwatch_log_group" "preparo" {
@@ -109,37 +53,32 @@ resource "aws_iam_role_policy" "preparo" {
   })
 }
 
-resource "aws_ecs_task_definition" "preparo" {
-  family                   = "${local.nome}-preparar-dados"
-  requires_compatibilities = ["FARGATE"]
-  network_mode             = "awsvpc"
-  cpu                      = 512
-  memory                   = 1024
-  execution_role_arn       = aws_iam_role.preparo.arn
+# O GitHub Actions registra e executa a tarefa com a role criada em infra/ecs/terraform/github.tf.
+resource "aws_iam_role_policy" "github" {
+  count = local.plataforma.github_role == null ? 0 : 1
 
-  runtime_platform {
-    cpu_architecture        = "ARM64"
-    operating_system_family = "LINUX"
-  }
-
-  container_definitions = jsonencode([
-    for i, c in local.preparo : {
-      name        = c.name
-      image       = c.image
-      entryPoint  = c.entryPoint
-      command     = c.command
-      essential   = i == length(local.preparo) - 1
-      dependsOn   = i == 0 ? [] : [{ containerName = local.preparo[i - 1].name, condition = "SUCCESS" }]
-      environment = [for n, v in c.ambiente : { name = n, value = v }]
-      secrets     = [for n, v in c.segredos : { name = n, valueFrom = v }]
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.preparo.name
-          awslogs-region        = local.plataforma.regiao
-          awslogs-stream-prefix = "preparar"
-        }
-      }
-    }
-  ])
+  name = "preparar-dados"
+  role = local.plataforma.github_role
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect    = "Allow"
+        Action    = ["ecs:RunTask"]
+        Resource  = ["arn:aws:ecs:${local.plataforma.regiao}:${data.aws_caller_identity.atual.account_id}:task-definition/${local.nome}-preparar-dados:*"]
+        Condition = { ArnEquals = { "ecs:cluster" = local.plataforma.cluster_arn } }
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ecs:DescribeTasks"]
+        Resource = ["${replace(local.plataforma.cluster_arn, ":cluster/", ":task/")}/*"]
+      },
+      {
+        Effect    = "Allow"
+        Action    = ["iam:PassRole"]
+        Resource  = [aws_iam_role.preparo.arn]
+        Condition = { StringEquals = { "iam:PassedToService" = "ecs-tasks.amazonaws.com" } }
+      },
+    ]
+  })
 }

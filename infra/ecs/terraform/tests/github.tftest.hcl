@@ -2,29 +2,28 @@
 
 mock_provider "aws" {
   mock_data "aws_availability_zones" {
-    defaults = { names = ["sa-east-1a", "sa-east-1b", "sa-east-1c"] }
+    defaults = { names = ["us-east-2a", "us-east-2b", "us-east-2c"] }
   }
   mock_data "aws_caller_identity" {
     defaults = { account_id = "123456789012" }
   }
   mock_resource "aws_lb" {
-    defaults = { arn = "arn:aws:elasticloadbalancing:sa-east-1:123456789012:loadbalancer/app/x/1" }
+    defaults = { arn = "arn:aws:elasticloadbalancing:us-east-2:123456789012:loadbalancer/app/x/1" }
   }
   mock_resource "aws_lb_listener" {
-    defaults = { arn = "arn:aws:elasticloadbalancing:sa-east-1:123456789012:listener/app/x/1/2" }
+    defaults = { arn = "arn:aws:elasticloadbalancing:us-east-2:123456789012:listener/app/x/1/2" }
   }
   mock_resource "aws_lb_target_group" {
-    defaults = { arn = "arn:aws:elasticloadbalancing:sa-east-1:123456789012:targetgroup/x/1" }
+    defaults = { arn = "arn:aws:elasticloadbalancing:us-east-2:123456789012:targetgroup/x/1" }
   }
   mock_resource "aws_wafv2_web_acl" {
-    defaults = { arn = "arn:aws:wafv2:sa-east-1:123456789012:regional/webacl/x/1" }
+    defaults = { arn = "arn:aws:wafv2:us-east-2:123456789012:regional/webacl/x/1" }
   }
 }
 
 variables {
-  zona_route53    = "exemplo.com.br"
   dominio         = "app.exemplo.com.br"
-  certificado_arn = "arn:aws:acm:sa-east-1:123456789012:certificate/abc"
+  certificado_arn = "arn:aws:acm:us-east-2:123456789012:certificate/abc"
 }
 
 run "so_o_ambiente_aws_do_repositorio_entra" {

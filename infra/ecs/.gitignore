@@ -7,5 +7,6 @@ ambiente.env
 saidas.json
 plataforma.json
 saidas-dados.json
+saidas-conteineres.json
 # CAs públicas da AWS, não são segredo.
 !ca/*.pem

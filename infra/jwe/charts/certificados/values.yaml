@@ -1,6 +1,6 @@
 # Valores enviados por kubernetes.tf; estes servem só para helm lint e helm template.
 prefixo: fluxo-caixa
-regiao: sa-east-1
+regiao: us-east-2
 servicosTls: [core-api]
 jwe:
   modo: disabled

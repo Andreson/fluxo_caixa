@@ -6,11 +6,11 @@ namespace: fluxo-caixa
 resources:
   - ../../base
 images:
-  - { name: fluxo-caixa/core-api, newName: SUBSTITUIR.dkr.ecr.sa-east-1.amazonaws.com/fluxo-caixa/core-api, newTag: SUBSTITUIR }
-  - { name: fluxo-caixa/reports-api, newName: SUBSTITUIR.dkr.ecr.sa-east-1.amazonaws.com/fluxo-caixa/reports-api, newTag: SUBSTITUIR }
-  - { name: fluxo-caixa/producer-outbox-relay, newName: SUBSTITUIR.dkr.ecr.sa-east-1.amazonaws.com/fluxo-caixa/producer-outbox-relay, newTag: SUBSTITUIR }
-  - { name: fluxo-caixa/consumer-consolidation-data, newName: SUBSTITUIR.dkr.ecr.sa-east-1.amazonaws.com/fluxo-caixa/consumer-consolidation-data, newTag: SUBSTITUIR }
-  - { name: fluxo-caixa/frontend, newName: SUBSTITUIR.dkr.ecr.sa-east-1.amazonaws.com/fluxo-caixa/frontend, newTag: SUBSTITUIR }
+  - { name: fluxo-caixa/core-api, newName: SUBSTITUIR.dkr.ecr.us-east-2.amazonaws.com/fluxo-caixa/core-api, newTag: SUBSTITUIR }
+  - { name: fluxo-caixa/reports-api, newName: SUBSTITUIR.dkr.ecr.us-east-2.amazonaws.com/fluxo-caixa/reports-api, newTag: SUBSTITUIR }
+  - { name: fluxo-caixa/producer-outbox-relay, newName: SUBSTITUIR.dkr.ecr.us-east-2.amazonaws.com/fluxo-caixa/producer-outbox-relay, newTag: SUBSTITUIR }
+  - { name: fluxo-caixa/consumer-consolidation-data, newName: SUBSTITUIR.dkr.ecr.us-east-2.amazonaws.com/fluxo-caixa/consumer-consolidation-data, newTag: SUBSTITUIR }
+  - { name: fluxo-caixa/frontend, newName: SUBSTITUIR.dkr.ecr.us-east-2.amazonaws.com/fluxo-caixa/frontend, newTag: SUBSTITUIR }
 configMapGenerator:
   - name: core-api
     behavior: merge

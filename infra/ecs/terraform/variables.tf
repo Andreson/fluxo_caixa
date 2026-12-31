@@ -1,7 +1,12 @@
 variable "regiao" {
   description = "Região da AWS, a mesma do certificado do ACM."
   type        = string
-  default     = "sa-east-1"
+  default     = "us-east-2"
+
+  validation {
+    condition     = var.regiao == "us-east-2"
+    error_message = "Toda a infraestrutura fica em us-east-2 (PRD RNF-011)."
+  }
 }
 
 variable "prefixo" {
@@ -20,14 +25,14 @@ variable "dominio" {
   type        = string
 }
 
-variable "zona_route53" {
-  description = "Zona pública já existente no Route 53 que contém o domínio."
-  type        = string
-}
-
 variable "certificado_arn" {
   description = "Certificado público do ACM: saída certificado_arn de infra/jwe."
   type        = string
+
+  validation {
+    condition     = can(regex("^arn:aws:acm:us-east-2:[0-9]{12}:certificate/", var.certificado_arn))
+    error_message = "O ALB só aceita certificado da própria região: emita-o em us-east-2 com infra/jwe."
+  }
 }
 
 variable "cidr" {

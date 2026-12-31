@@ -13,12 +13,14 @@ import ecs
 VERSAO = "a" * 40
 AMBIENTE = {"POSTGRES_HOST": "pg", "RABBITMQ_HOST": "mq", "REDIS_HOST": "redis", "IDP_EMISSOR": "https://idp",
             "IDP_JWKS_URI": "https://idp/certs", "OUTBOX_TYPE": "CDC", "CACHE_HABILITADO": "true",
-            "MONGO_CA": "rds-sa-east-1.pem"}
-DADOS = {"TASK_DEFINITION_ARN": "arn:td/preparo", "SECURITY_GROUP": "sg-preparo", "LOG_GROUP": "/ecs/preparo",
+            "MONGO_CA": "rds-us-east-2.pem"}
+DADOS = {"EXECUTION_ROLE_ARN": "arn:exec/preparo", "RABBITMQ_URL": "https://mq", "ADMIN_POSTGRES_ARN": "arn:adm/pg",
+         "ADMIN_DOCUMENTDB_ARN": "arn:adm/docdb", "ADMIN_RABBITMQ_ARN": "arn:adm/mq",
+         "SECURITY_GROUP": "sg-preparo", "LOG_GROUP": "/ecs/preparo",
          "MONGO_HOST": "docdb", "REDIS_SEGREDO_ARN": "arn:redis"}
 EXPOSTAS = {"core-api": 8443, "reports-api": 8444, "frontend": 8443}
 PLATAFORMA = {
-    "REGIAO": "sa-east-1", "CLUSTER": "fluxo-caixa", "PREFIXO": "fluxo-caixa", "SUBNET_A": "subnet-a",
+    "REGIAO": "us-east-2", "CLUSTER": "fluxo-caixa", "PREFIXO": "fluxo-caixa", "SUBNET_A": "subnet-a",
     "SUBNET_B": "subnet-b", "S3_BUCKET": "bucket",
     "apps": {a: {"REPOSITORIO": f"1.dkr.ecr/fluxo-caixa/{a}", "EXECUTION_ROLE_ARN": f"arn:exec/{a}",
                  "TASK_ROLE_ARN": "arn:task" if a == "reports-api" else None, "SEGREDO_ARN": f"arn:segredo/{a}",
@@ -83,6 +85,11 @@ class ManifestosTest(unittest.TestCase):
         ambiente = {**AMBIENTE, "OUTBOX_TYPE": "SCHEDULE", "CACHE_HABILITADO": "false", "REDIS_HOST": ""}
         self.assertNotIn("OUTBOX_CDC", json.dumps(ecs.montar_tarefa(PLATAFORMA, ambiente, "producer-outbox-relay", VERSAO)))
         self.assertNotIn("REDIS", json.dumps(ecs.montar_tarefa(PLATAFORMA, ambiente, "reports-api", VERSAO)))
+
+    def test_dados_de_teste_so_quando_pedidos(self):
+        self.assertNotIn("db/dev", json.dumps(self.tarefas["core-api"]))
+        tarefa = ecs.montar_tarefa(PLATAFORMA, {**AMBIENTE, "DADOS_DE_TESTE": "true"}, "core-api", VERSAO)
+        self.assertIn("db/dev", json.dumps(tarefa))
 
     def test_ca_do_documentdb_so_quando_informada(self):
         for app in ("reports-api", "consumer-consolidation-data"):
@@ -202,12 +209,39 @@ class DeployTest(unittest.TestCase):
         self.assertRegex(gravado["REPORTS_MONGO_URI"], r"^mongodb://reports:\w{48}@docdb:27017/.*authSource=admin.*retryWrites=false")
         self.assertIn("sem mudança", saida)
 
+    def test_deploy_so_pelo_github_actions(self):
+        for acao in ("imagens", "deploy", "preparar-dados"):
+            simulada = AwsSimulada()
+            with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": ""}), mock.patch("sys.argv", ["ecs.py", acao]), \
+                    mock.patch.object(ecs, "aws", simulada), self.assertRaisesRegex(SystemExit, "GitHub Actions"):
+                ecs.main()
+            self.assertEqual(simulada.chamadas, [])
+
+    def test_toda_a_infra_em_us_east_2(self):  # PRD RNF-011
+        arquivos = ecs.executar("git", "-C", ecs.RAIZ, "ls-files", "-co", "--exclude-standard", "infra", ".github").split()
+        for arquivo in (ecs.RAIZ / a for a in arquivos):
+            if arquivo.suffix in (".tf", ".json", ".yml", ".yaml", ".example", ".tpl", ".sh") and arquivo.exists():
+                regioes = set(re.findall(r"\b(?:sa|us|eu|ca|ap)-(?:north|south|east|west|central)+-\d", arquivo.read_text()))
+                self.assertLessEqual(regioes, {"us-east-2"}, arquivo)
+
+    def test_terraform_nao_define_conteineres(self):
+        for arquivo in ecs.ECS.glob("*/*.tf"):
+            self.assertNotRegex(arquivo.read_text(), "aws_ecs_(task_definition|service|task_set)", arquivo)
+
+    def test_preparo_em_ordem_e_com_senha_da_replicacao_so_no_cdc(self):
+        cdc = ecs.montar_preparo(PLATAFORMA, AMBIENTE, DADOS)
+        self.assertEqual([(c["name"], c["essential"]) for c in cdc["containerDefinitions"]],
+                         [("postgres", False), ("documentdb", False), ("rabbitmq", True)])
+        self.assertIn("OUTBOX_CDC_DB_PASSWORD::", json.dumps(cdc))
+        schedule = ecs.montar_preparo(PLATAFORMA, {**AMBIENTE, "OUTBOX_TYPE": "SCHEDULE"}, DADOS)
+        self.assertNotIn("OUTBOX_CDC_DB_PASSWORD::", json.dumps(schedule))
+
     def test_preparo_dos_dados_informa_falha(self):
         simulada = AwsSimulada()
-        self.assertIn("prontos", self.rodar(simulada, ecs.preparar_dados, DADOS))
+        self.assertIn("prontos", self.rodar(simulada, ecs.preparar_dados, AMBIENTE, DADOS))
         simulada.saidas_preparo = (0, 1, None)
         with self.assertRaisesRegex(ecs.Falha, r"documentdb, rabbitmq"):
-            self.rodar(simulada, ecs.preparar_dados, DADOS)
+            self.rodar(simulada, ecs.preparar_dados, AMBIENTE, DADOS)
 
     def test_corpo_vai_por_arquivo_e_nao_pela_linha_de_comando(self):
         def cli(comando, **_):
@@ -217,7 +251,7 @@ class DeployTest(unittest.TestCase):
             self.assertNotIn("s1", " ".join(comando))
             return mock.Mock(returncode=0, stdout="{}")
         with mock.patch.object(ecs.subprocess, "run", cli):
-            ecs.aws("sa-east-1", "secretsmanager", "put-secret-value", corpo={"SecretString": "s1"})
+            ecs.aws("us-east-2", "secretsmanager", "put-secret-value", corpo={"SecretString": "s1"})
 
 
 if __name__ == "__main__":

@@ -1,0 +1,172 @@
+{
+  "family": "${PREFIXO}-mongo",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "${EXECUTION_ROLE_ARN}",
+  "volumes": [
+    {
+      "name": "dados",
+      "efsVolumeConfiguration": {
+        "fileSystemId": "${EFS_ID}",
+        "transitEncryption": "ENABLED",
+        "authorizationConfig": {
+          "accessPointId": "${ACCESS_POINT_ID}",
+          "iam": "DISABLED"
+        }
+      }
+    }
+  ],
+  "containerDefinitions": [
+    {
+      "name": "app",
+      "image": "public.ecr.aws/docker/library/mongo:8.0",
+      "essential": true,
+      "user": "999:999",
+      "memory": 768,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        },
+        "initProcessEnabled": false
+      },
+      "portMappings": [
+        {
+          "containerPort": 27017,
+          "protocol": "tcp"
+        }
+      ],
+      "entryPoint": [
+        "bash",
+        "-c"
+      ],
+      "command": [
+        "set -eu; umask 077; printf \"%s\\n\" \"$TLS_CERTIFICADO\" > /tmp/servidor.crt; printf \"%s\\n\" \"$TLS_CHAVE\" > /tmp/servidor.key; cat /tmp/servidor.crt /tmp/servidor.key > /tmp/servidor.pem; printf \"%s\\n\" \"$CA\" > /tmp/ca.pem; printf \"%s\" \"$CHAVE_REPLICA\" > /tmp/chave; exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /tmp/chave --bind_ip_all --tlsMode requireTLS --tlsCertificateKeyFile /tmp/servidor.pem --tlsCAFile /tmp/ca.pem --tlsAllowConnectionsWithoutCertificates --wiredTigerCacheSizeGB 0.25"
+      ],
+      "environment": [
+        {
+          "name": "MONGO_INITDB_ROOT_USERNAME",
+          "value": "root"
+        },
+        {
+          "name": "CA",
+          "value": "${SERVICOS_CA_PEM}"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "MONGO_INITDB_ROOT_PASSWORD",
+          "valueFrom": "${SEGREDO_ARN}:MONGO_INITDB_ROOT_PASSWORD::"
+        },
+        {
+          "name": "CHAVE_REPLICA",
+          "valueFrom": "${SEGREDO_ARN}:CHAVE_REPLICA::"
+        },
+        {
+          "name": "TLS_CERTIFICADO",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CERTIFICADO::"
+        },
+        {
+          "name": "TLS_CHAVE",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CHAVE::"
+        }
+      ],
+      "stopTimeout": 110,
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "bash -c 'exec 3<>/dev/tcp/127.0.0.1/27017'"
+        ],
+        "interval": 10,
+        "timeout": 5,
+        "retries": 5,
+        "startPeriod": 120
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "app"
+        }
+      },
+      "mountPoints": [
+        {
+          "sourceVolume": "dados",
+          "containerPath": "/data/db"
+        }
+      ]
+    },
+    {
+      "name": "preparar",
+      "image": "public.ecr.aws/docker/library/mongo:8.0",
+      "essential": false,
+      "user": "999:999",
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        }
+      },
+      "dependsOn": [
+        {
+          "containerName": "app",
+          "condition": "HEALTHY"
+        }
+      ],
+      "entryPoint": [
+        "bash",
+        "-c"
+      ],
+      "command": [
+        "set -eu; printf \"%s\\n\" \"$CA\" > /tmp/ca.pem; for i in $(seq 1 30); do if mongosh --quiet \"mongodb://localhost:27017/admin?tls=true&directConnection=true\" --tlsCAFile /tmp/ca.pem -u root -p \"$ADMIN_SENHA\" --eval \"$REPLICA\" --eval \"$ROTEIRO\"; then exit 0; fi; sleep 5; done; exit 1"
+      ],
+      "environment": [
+        {
+          "name": "CA",
+          "value": "${SERVICOS_CA_PEM}"
+        },
+        {
+          "name": "REPLICA",
+          "value": "${ROTEIRO_REPLICA}"
+        },
+        {
+          "name": "ROTEIRO",
+          "value": "${ROTEIRO_MONGO}"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "ADMIN_SENHA",
+          "valueFrom": "${SEGREDO_ARN}:MONGO_INITDB_ROOT_PASSWORD::"
+        },
+        {
+          "name": "CONSOLIDATION_MONGO_URI",
+          "valueFrom": "${SEGREDO_CONSOLIDACAO}:CONSOLIDATION_MONGO_URI::"
+        },
+        {
+          "name": "REPORTS_MONGO_URI",
+          "valueFrom": "${SEGREDO_REPORTS}:REPORTS_MONGO_URI::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "preparar"
+        }
+      }
+    }
+  ]
+}

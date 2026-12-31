@@ -63,6 +63,7 @@ PW_CHANNEL=chrome npm --prefix frontend run e2e   # usa o Chrome instalado; exig
 - Usuários de desenvolvimento: `infra/keycloak/README.md`. Swagger UI: `https://localhost:8443/api/core/swagger-ui/index.html` e `https://localhost:8444/api/reports/swagger-ui/index.html`. Saúde e métricas: portas internas 9081 (core), 9082 (relay), 9083 (consolidação) e 9084 (reports).
 - Identidade visual: `frontend/src/estilo.css` e o tema de login em `infra/keycloak/tema` usam as mesmas cores e fonte; mude os dois juntos.
 - CI em `.github/workflows/ci.yml`: testa tudo e, na `main`, publica as imagens. O deploy fica em repositório privado (`infra/deploy/README.md`): nunca ligar um runner próprio a este repositório, que é público.
+- ECS Fargate (`infra/ecs/README.md`): `infra/scripts/ecs.py` implanta as aplicações; em homologação, `ecs_conteineres.py` implanta PostgreSQL, MongoDB, RabbitMQ, Redis e Keycloak em contêineres; em produção, eles são serviços gerenciados (`infra/ecs/dados`). Ao mudar, rode `test_ecs.py` e `test_ecs_conteineres.py`. Todo deploy de contêiner no ECS é pelo GitHub Actions; o Terraform só cria infraestrutura e não pode definir tarefas nem serviços. Nunca executado na AWS.
 - Operação: `infra/scripts/` tem `reprocessar-dlq.sh`, `reconstruir-projecoes.sh`, `verificar-logs.sh`, `conferir_saldos.py` e `teste-isolamento.sh` (usam `ambiente.sh` ou o Compose). Alertas: `infra/observabilidade/`.
 - Os testes de integração usam contêineres reais com os usuários e permissões de `infra/`; nas APIs, estendem `IntegracaoBase`.
 - O Keycloak guarda tudo no volume `keycloak-dados`: mudar `realm-fluxo-caixa.json` não altera um volume existente (ver `infra/keycloak/README.md`).
@@ -138,6 +139,7 @@ Pontos que atravessam os módulos:
 - Dinheiro sempre em `BigDecimal` (`NUMERIC` no PostgreSQL, `Decimal128` no MongoDB); nunca `Double` ou `Float`.
 - Sem dual-write da `core-api` para o MongoDB, sem leitura do PostgreSQL pela `reports-api` e sem referências entre os dois bancos.
 - Sem chamadas HTTP síncronas da `core-api` para a `reports-api`.
+- Toda a infraestrutura na AWS fica em `us-east-2` (PRD RNF-011); `test_ecs.py` recusa outra região em `infra/`.
 - Apenas `core-api` (`/api/core`) e `reports-api` (`/api/reports`) são expostas no Ingress, além do frontend.
 - Todo endpoint criado ou alterado exige anotações OpenAPI completas (`@Tag`, `@Operation`, `@ApiResponses`, `@Schema`) e o `swagger.yaml` regenerado. Erros seguem RFC 7807.
 - Uma tarefa só está concluída com testes automatizados escritos e passando; bug corrigido exige teste de regressão. Cobertura mínima de 80% no domínio e casos de uso; a integração usa Testcontainers com os serviços reais.

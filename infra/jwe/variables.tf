@@ -1,7 +1,12 @@
 variable "regiao" {
   description = "Região da AWS. Precisa ser a mesma do ALB, por causa do certificado do ACM."
   type        = string
-  default     = "sa-east-1"
+  default     = "us-east-2"
+
+  validation {
+    condition     = var.regiao == "us-east-2"
+    error_message = "Toda a infraestrutura fica em us-east-2 (PRD RNF-011)."
+  }
 }
 
 variable "prefixo" {
@@ -10,13 +15,8 @@ variable "prefixo" {
   default     = "fluxo-caixa"
 }
 
-variable "zona_route53" {
-  description = "Zona pública já existente no Route 53, por exemplo suaempresa.com.br."
-  type        = string
-}
-
 variable "dominio" {
-  description = "Domínio público do sistema, dentro da zona. Frontend e APIs usam o mesmo."
+  description = "Domínio público do sistema. Frontend e APIs usam o mesmo."
   type        = string
 }
 

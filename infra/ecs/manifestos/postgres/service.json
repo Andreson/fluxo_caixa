@@ -1,0 +1,34 @@
+{
+  "cluster": "${CLUSTER}",
+  "serviceName": "postgres",
+  "taskDefinition": "${TASK_DEFINITION_ARN}",
+  "launchType": "FARGATE",
+  "platformVersion": "LATEST",
+  "desiredCount": 1,
+  "deploymentConfiguration": {
+    "minimumHealthyPercent": 0,
+    "maximumPercent": 100,
+    "deploymentCircuitBreaker": {
+      "enable": true,
+      "rollback": true
+    }
+  },
+  "availabilityZoneRebalancing": "DISABLED",
+  "networkConfiguration": {
+    "awsvpcConfiguration": {
+      "subnets": [
+        "${SUBNET_A}",
+        "${SUBNET_B}"
+      ],
+      "securityGroups": [
+        "${SECURITY_GROUP}"
+      ],
+      "assignPublicIp": "DISABLED"
+    }
+  },
+  "serviceRegistries": [
+    {
+      "registryArn": "${REGISTRO_ARN}"
+    }
+  ]
+}

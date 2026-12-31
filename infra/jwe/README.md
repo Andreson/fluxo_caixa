@@ -13,7 +13,7 @@ JWE usa um par de chaves, não um certificado. A chave privada é gerada como re
 
 ## Pré-requisitos
 
-- Terraform 1.11 ou superior, AWS CLI autenticado e uma zona pública no Route 53.
+- Terraform 1.11 ou superior e AWS CLI autenticado.
 - Para a parte do cluster: EKS existente, com provedor OIDC cadastrado no IAM e AWS Load Balancer Controller.
 - Se o cluster já tiver cert-manager ou External Secrets, use `instalar_cert_manager = false` ou `instalar_external_secrets = false`. A CA interna supõe o cert-manager no namespace `cert-manager`.
 
@@ -26,6 +26,19 @@ terraform init
 terraform plan -out jwe.tfplan
 terraform apply jwe.tfplan
 ```
+
+Após o `apply`, rode `terraform output validacao_dns`, crie esse registro `CNAME` manualmente no seu provedor DNS (mantenha-o permanentemente para renovação automática) e aguarde o certificado ficar com status `ISSUED` no ACM antes de aplicar `infra/ecs/terraform`.
+
+**Só o certificado,** sem as chaves JWE, que são do segundo MVP:
+
+```bash
+terraform apply -target=aws_acm_certificate.publico
+terraform output validacao_dns     # CNAME a criar no provedor DNS
+```
+
+O certificado é sempre emitido em `us-east-2` (Ohio), a região do ALB, mesmo que `AWS_REGION` aponte para outra. Um certificado de outra região não pode ser movido nem usado: emita um novo e apague o antigo.
+
+Para acompanhar: `aws acm describe-certificate --region us-east-2 --certificate-arn "$(terraform output -raw certificado_arn)" --query Certificate.Status`.
 
 Sem `cluster_eks`, só a parte da AWS é criada. Informe-o depois e aplique de novo para configurar o cluster. Antes do uso real, configure o backend S3 em `versions.tf`.
 

@@ -16,7 +16,7 @@ mock_provider "aws" {
   }
   mock_resource "aws_acm_certificate" {
     defaults = {
-      arn = "arn:aws:acm:sa-east-1:123456789012:certificate/abc"
+      arn = "arn:aws:acm:us-east-2:123456789012:certificate/abc"
       domain_validation_options = [{
         domain_name           = "app.exemplo.com.br"
         resource_record_name  = "_abc.app.exemplo.com.br."
@@ -30,7 +30,6 @@ mock_provider "aws" {
 mock_provider "helm" {}
 
 variables {
-  zona_route53  = "exemplo.com.br"
   dominio       = "app.exemplo.com.br"
   jwe_kids      = ["2027-01", "2027-07"]
   jwe_kid_ativo = "2027-07"
@@ -48,6 +47,10 @@ run "sem_cluster_cria_so_a_parte_da_aws" {
   assert {
     condition     = alltrue([for v in aws_secretsmanager_secret_version.jwe : v.secret_string == null || v.secret_string == ""])
     error_message = "A chave privada não pode ficar no state."
+  }
+  assert {
+    condition     = output.certificado_arn == "arn:aws:acm:us-east-2:123456789012:certificate/abc" && output.validacao_dns.tipo == "CNAME"
+    error_message = "O certificado e o registro CNAME de validação manual precisam aparecer nas saídas."
   }
 }
 
@@ -85,4 +88,12 @@ run "recusa_modo_desconhecido" {
     jwe_modo = "ligado"
   }
   expect_failures = [var.jwe_modo]
+}
+
+run "recusa_outra_regiao" {
+  command = plan
+  variables {
+    regiao = "us-east-1"
+  }
+  expect_failures = [var.regiao]
 }

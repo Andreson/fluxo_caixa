@@ -26,8 +26,9 @@ if [ -n "${OUTBOX_CDC_DB_PASSWORD:-}" ]; then
   psql -q -v ON_ERROR_STOP=1 -d fluxo_caixa -v senha="$OUTBOX_CDC_DB_PASSWORD" <<'SQL'
 SELECT 'CREATE ROLE outbox_cdc' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'outbox_cdc') \gexec
 ALTER ROLE outbox_cdc LOGIN CONNECTION LIMIT 10 PASSWORD :'senha';
--- No RDS, substitui o atributo REPLICATION.
-GRANT rds_replication TO outbox_cdc;
+-- No RDS, o papel rds_replication substitui o atributo REPLICATION.
+SELECT CASE WHEN EXISTS (SELECT FROM pg_roles WHERE rolname = 'rds_replication')
+  THEN 'GRANT rds_replication TO outbox_cdc' ELSE 'ALTER ROLE outbox_cdc REPLICATION' END \gexec
 SET ROLE core_migracao;
 GRANT CONNECT ON DATABASE fluxo_caixa TO outbox_cdc;
 SQL

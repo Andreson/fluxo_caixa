@@ -1,0 +1,118 @@
+{
+  "family": "${PREFIXO}-rabbitmq",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "${EXECUTION_ROLE_ARN}",
+  "volumes": [
+    {
+      "name": "dados",
+      "efsVolumeConfiguration": {
+        "fileSystemId": "${EFS_ID}",
+        "transitEncryption": "ENABLED",
+        "authorizationConfig": {
+          "accessPointId": "${ACCESS_POINT_ID}",
+          "iam": "DISABLED"
+        }
+      }
+    }
+  ],
+  "containerDefinitions": [
+    {
+      "name": "app",
+      "image": "public.ecr.aws/docker/library/rabbitmq:4.1-alpine",
+      "essential": true,
+      "user": "100:101",
+      "memory": 1024,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        },
+        "initProcessEnabled": false
+      },
+      "portMappings": [
+        {
+          "containerPort": 5671,
+          "protocol": "tcp"
+        }
+      ],
+      "entryPoint": [
+        "bash",
+        "-c"
+      ],
+      "command": [
+        "set -eu; umask 077; printf \"%s\\n\" \"$TLS_CERTIFICADO\" > /tmp/servidor.crt; printf \"%s\\n\" \"$TLS_CHAVE\" > /tmp/servidor.key; printf \"%s\\n\" \"$CA\" > /tmp/ca.crt; printf \"%s\" \"$DEFINICOES\" | sed -e \"s/__RABBITMQ_ADMIN_PASSWORD__/$RABBITMQ_ADMIN_PASSWORD/\" -e \"s/__OUTBOX_RELAY_RABBITMQ_PASSWORD__/$OUTBOX_RELAY_RABBITMQ_PASSWORD/\" -e \"s/__CONSOLIDATION_RABBITMQ_PASSWORD__/$CONSOLIDATION_RABBITMQ_PASSWORD/\" > /tmp/definitions.json; printf \"%s\\n\" \"load_definitions = /tmp/definitions.json\" \"listeners.tcp = none\" \"listeners.ssl.default = 5671\" \"ssl_options.cacertfile = /tmp/ca.crt\" \"ssl_options.certfile = /tmp/servidor.crt\" \"ssl_options.keyfile = /tmp/servidor.key\" \"ssl_options.verify = verify_none\" \"ssl_options.fail_if_no_peer_cert = false\" > /etc/rabbitmq/conf.d/20-ecs.conf; exec docker-entrypoint.sh rabbitmq-server"
+      ],
+      "environment": [
+        {
+          "name": "RABBITMQ_NODENAME",
+          "value": "rabbit@localhost"
+        },
+        {
+          "name": "CA",
+          "value": "${SERVICOS_CA_PEM}"
+        },
+        {
+          "name": "DEFINICOES",
+          "value": "${DEFINICOES_RABBITMQ}"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "RABBITMQ_ADMIN_PASSWORD",
+          "valueFrom": "${SEGREDO_ARN}:RABBITMQ_ADMIN_PASSWORD::"
+        },
+        {
+          "name": "TLS_CERTIFICADO",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CERTIFICADO::"
+        },
+        {
+          "name": "TLS_CHAVE",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CHAVE::"
+        },
+        {
+          "name": "OUTBOX_RELAY_RABBITMQ_PASSWORD",
+          "valueFrom": "${SEGREDO_RELAY}:OUTBOX_RELAY_RABBITMQ_PASSWORD::"
+        },
+        {
+          "name": "CONSOLIDATION_RABBITMQ_PASSWORD",
+          "valueFrom": "${SEGREDO_CONSOLIDACAO}:CONSOLIDATION_RABBITMQ_PASSWORD::"
+        }
+      ],
+      "stopTimeout": 110,
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "nc -z 127.0.0.1 5671"
+        ],
+        "interval": 10,
+        "timeout": 5,
+        "retries": 5,
+        "startPeriod": 120
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "app"
+        }
+      },
+      "mountPoints": [
+        {
+          "sourceVolume": "dados",
+          "containerPath": "/var/lib/rabbitmq"
+        }
+      ]
+    }
+  ]
+}

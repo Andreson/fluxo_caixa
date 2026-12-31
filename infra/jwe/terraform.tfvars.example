@@ -1,6 +1,5 @@
-regiao       = "sa-east-1"
-zona_route53 = "suaempresa.com.br"
-dominio      = "app.suaempresa.com.br"
+regiao  = "us-east-2"
+dominio = "app.suaempresa.com.br"
 
 jwe_kids      = ["2027-01"]
 jwe_kid_ativo = "2027-01"

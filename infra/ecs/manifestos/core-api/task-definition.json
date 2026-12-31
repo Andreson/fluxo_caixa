@@ -90,6 +90,10 @@
         {
           "name": "APP_SEGURANCA_JWKSURI",
           "value": "${IDP_JWKS_URI}"
+        },
+        {
+          "name": "SPRING_FLYWAY_LOCATIONS",
+          "value": "classpath:db/migration,classpath:db/dev"
         }
       ],
       "secrets": [

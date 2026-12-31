@@ -1,0 +1,131 @@
+{
+  "family": "${PREFIXO}-keycloak",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "${EXECUTION_ROLE_ARN}",
+  "containerDefinitions": [
+    {
+      "name": "app",
+      "image": "${IMAGEM}",
+      "essential": true,
+      "user": "1000:0",
+      "memory": 2048,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        },
+        "initProcessEnabled": false
+      },
+      "portMappings": [
+        {
+          "containerPort": 8443,
+          "protocol": "tcp"
+        },
+        {
+          "containerPort": 9000,
+          "protocol": "tcp"
+        }
+      ],
+      "entryPoint": [
+        "bash",
+        "-c"
+      ],
+      "command": [
+        "set -eu; umask 077; printf \"%s\\n\" \"$TLS_CERTIFICADO\" > /tmp/servidor.crt; printf \"%s\\n\" \"$TLS_CHAVE\" > /tmp/servidor.key; mkdir -p /opt/keycloak/data/import; printf \"%s\" \"$REALM\" | sed \"s/__SENHA_USUARIOS__/$SENHA_USUARIOS/g\" > /opt/keycloak/data/import/realm.json; unset REALM SENHA_USUARIOS TLS_CHAVE; exec /opt/keycloak/bin/kc.sh start --optimized --import-realm"
+      ],
+      "environment": [
+        {
+          "name": "REALM",
+          "value": "${REALM_KEYCLOAK}"
+        },
+        {
+          "name": "KC_HOSTNAME",
+          "value": "https://${DOMINIO}/auth"
+        },
+        {
+          "name": "KC_PROXY_HEADERS",
+          "value": "xforwarded"
+        },
+        {
+          "name": "KC_HTTP_ENABLED",
+          "value": "false"
+        },
+        {
+          "name": "KC_HTTPS_CERTIFICATE_FILE",
+          "value": "/tmp/servidor.crt"
+        },
+        {
+          "name": "KC_HTTPS_CERTIFICATE_KEY_FILE",
+          "value": "/tmp/servidor.key"
+        },
+        {
+          "name": "KC_CACHE",
+          "value": "local"
+        },
+        {
+          "name": "KC_DB_URL",
+          "value": "jdbc:postgresql://${POSTGRES_HOST}:5432/keycloak?sslmode=require"
+        },
+        {
+          "name": "KC_DB_USERNAME",
+          "value": "keycloak"
+        },
+        {
+          "name": "KC_BOOTSTRAP_ADMIN_USERNAME",
+          "value": "admin"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "KC_DB_PASSWORD",
+          "valueFrom": "${SEGREDO_ARN}:KC_DB_PASSWORD::"
+        },
+        {
+          "name": "KC_BOOTSTRAP_ADMIN_PASSWORD",
+          "valueFrom": "${SEGREDO_ARN}:KC_BOOTSTRAP_ADMIN_PASSWORD::"
+        },
+        {
+          "name": "SENHA_USUARIOS",
+          "valueFrom": "${SEGREDO_ARN}:SENHA_USUARIOS::"
+        },
+        {
+          "name": "TLS_CERTIFICADO",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CERTIFICADO::"
+        },
+        {
+          "name": "TLS_CHAVE",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CHAVE::"
+        }
+      ],
+      "stopTimeout": 110,
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "bash -c \"exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\\\r\\\\n\\\\r\\\\n' >&3 && grep -q '\\\"UP\\\"' <&3\""
+        ],
+        "interval": 10,
+        "timeout": 5,
+        "retries": 5,
+        "startPeriod": 300
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "app"
+        }
+      }
+    }
+  ]
+}

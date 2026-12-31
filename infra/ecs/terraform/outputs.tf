@@ -3,6 +3,11 @@ output "url" {
   value       = "https://${var.dominio}"
 }
 
+output "alb_dns_name" {
+  description = "Endereço DNS do ALB para configurar manualmente o CNAME do domínio no provedor DNS."
+  value       = aws_lb.principal.dns_name
+}
+
 output "vpc_id" {
   description = "VPC em que os bancos e a mensageria devem ficar."
   value       = aws_vpc.principal.id
@@ -45,7 +50,7 @@ output "deploy" {
 }
 
 output "dados" {
-  description = "Valores lidos por infra/ecs/dados; grave em infra/ecs/dados/plataforma.json."
+  description = "Valores lidos por infra/ecs/dados e infra/ecs/conteineres; grave em plataforma.json na pasta usada."
   value = {
     regiao          = var.regiao
     prefixo         = var.prefixo
@@ -54,5 +59,11 @@ output "dados" {
     security_groups = { for nome, g in aws_security_group.app : nome => g.id }
     segredos        = { for nome, s in aws_secretsmanager_secret.app : nome => s.arn }
     cluster_arn     = aws_ecs_cluster.principal.arn
+    github_role     = one(aws_iam_role.github[*].name)
+
+    # Só para infra/ecs/conteineres.
+    dominio            = var.dominio
+    alb_listener       = aws_lb_listener.https.arn
+    alb_security_group = aws_security_group.alb.id
   }
 }

@@ -21,7 +21,7 @@ terraform {
   # backend "s3" {
   #   bucket       = "<bucket-do-state>"
   #   key          = "fluxo-caixa/jwe.tfstate"
-  #   region       = "sa-east-1"
+  #   region       = "us-east-2"
   #   encrypt      = true
   #   use_lockfile = true
   # }

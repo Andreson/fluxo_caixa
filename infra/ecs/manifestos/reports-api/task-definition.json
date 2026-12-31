@@ -115,6 +115,14 @@
         {
           "name": "SPRING_SSL_BUNDLE_PEM_MONGO_TRUSTSTORE_CERTIFICATE",
           "value": "${MONGO_CA_PEM}"
+        },
+        {
+          "name": "SPRING_DATA_REDIS_SSL_BUNDLE",
+          "value": "servicos"
+        },
+        {
+          "name": "SPRING_SSL_BUNDLE_PEM_SERVICOS_TRUSTSTORE_CERTIFICATE",
+          "value": "${SERVICOS_CA_PEM}"
         }
       ],
       "secrets": [

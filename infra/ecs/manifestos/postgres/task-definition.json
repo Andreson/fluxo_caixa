@@ -1,0 +1,184 @@
+{
+  "family": "${PREFIXO}-postgres",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "${EXECUTION_ROLE_ARN}",
+  "volumes": [
+    {
+      "name": "dados",
+      "efsVolumeConfiguration": {
+        "fileSystemId": "${EFS_ID}",
+        "transitEncryption": "ENABLED",
+        "authorizationConfig": {
+          "accessPointId": "${ACCESS_POINT_ID}",
+          "iam": "DISABLED"
+        }
+      }
+    }
+  ],
+  "containerDefinitions": [
+    {
+      "name": "app",
+      "image": "public.ecr.aws/docker/library/postgres:17",
+      "essential": true,
+      "user": "999:999",
+      "memory": 768,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        },
+        "initProcessEnabled": false
+      },
+      "portMappings": [
+        {
+          "containerPort": 5432,
+          "protocol": "tcp"
+        }
+      ],
+      "entryPoint": [
+        "bash",
+        "-c"
+      ],
+      "command": [
+        "set -eu; umask 077; printf \"%s\\n\" \"$TLS_CERTIFICADO\" > /tmp/servidor.crt; printf \"%s\\n\" \"$TLS_CHAVE\" > /tmp/servidor.key; exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/servidor.crt -c ssl_key_file=/tmp/servidor.key -c wal_level=logical -c max_slot_wal_keep_size=1GB -c max_replication_slots=20 -c max_wal_senders=20"
+      ],
+      "environment": [
+        {
+          "name": "PGDATA",
+          "value": "/var/lib/postgresql/data/pg"
+        },
+        {
+          "name": "POSTGRES_HOST_AUTH_METHOD",
+          "value": "scram-sha-256"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "POSTGRES_PASSWORD",
+          "valueFrom": "${SEGREDO_ARN}:POSTGRES_PASSWORD::"
+        },
+        {
+          "name": "TLS_CERTIFICADO",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CERTIFICADO::"
+        },
+        {
+          "name": "TLS_CHAVE",
+          "valueFrom": "${SEGREDO_ARN}:TLS_CHAVE::"
+        }
+      ],
+      "stopTimeout": 110,
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "pg_isready -q -h 127.0.0.1 -U postgres"
+        ],
+        "interval": 10,
+        "timeout": 5,
+        "retries": 5,
+        "startPeriod": 120
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "app"
+        }
+      },
+      "mountPoints": [
+        {
+          "sourceVolume": "dados",
+          "containerPath": "/var/lib/postgresql/data"
+        }
+      ]
+    },
+    {
+      "name": "preparar",
+      "image": "public.ecr.aws/docker/library/postgres:17",
+      "essential": false,
+      "user": "999:999",
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        }
+      },
+      "dependsOn": [
+        {
+          "containerName": "app",
+          "condition": "HEALTHY"
+        }
+      ],
+      "entryPoint": [
+        "bash",
+        "-c"
+      ],
+      "command": [
+        "${ROTEIRO_POSTGRES}"
+      ],
+      "environment": [
+        {
+          "name": "PGHOST",
+          "value": "localhost"
+        },
+        {
+          "name": "PGUSER",
+          "value": "postgres"
+        },
+        {
+          "name": "PGSSLMODE",
+          "value": "verify-full"
+        },
+        {
+          "name": "CA_AWS",
+          "value": "${SERVICOS_CA_PEM}"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "PGPASSWORD",
+          "valueFrom": "${SEGREDO_ARN}:POSTGRES_PASSWORD::"
+        },
+        {
+          "name": "CORE_MIGRACAO_PASSWORD",
+          "valueFrom": "${SEGREDO_CORE_API}:CORE_MIGRACAO_PASSWORD::"
+        },
+        {
+          "name": "CORE_API_DB_PASSWORD",
+          "valueFrom": "${SEGREDO_CORE_API}:CORE_API_DB_PASSWORD::"
+        },
+        {
+          "name": "OUTBOX_RELAY_DB_PASSWORD",
+          "valueFrom": "${SEGREDO_RELAY}:OUTBOX_RELAY_DB_PASSWORD::"
+        },
+        {
+          "name": "OUTBOX_CDC_DB_PASSWORD",
+          "valueFrom": "${SEGREDO_RELAY}:OUTBOX_CDC_DB_PASSWORD::"
+        },
+        {
+          "name": "KC_DB_PASSWORD",
+          "valueFrom": "${SEGREDO_KEYCLOAK}:KC_DB_PASSWORD::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${REGIAO}",
+          "awslogs-stream-prefix": "preparar"
+        }
+      }
+    }
+  ]
+}
