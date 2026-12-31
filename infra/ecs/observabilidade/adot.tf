@@ -66,7 +66,10 @@ resource "aws_service_discovery_service" "adot" {
     }
   }
 
-  health_check_custom_config {}
+  # O valor é sempre 1, mas precisa ser dito: o provider não envia o bloco vazio à AWS.
+  health_check_custom_config {
+    failure_threshold = 1
+  }
 }
 
 # Role de execução: usada pelo ECS para iniciar a tarefa e ler a config do SSM.
