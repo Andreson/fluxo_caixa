@@ -10,13 +10,21 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Informa, por empresa ativa, a última sequência confirmada no PostgreSQL (D1). */
+/**
+ * Informa, por empresa ativa, a última sequência confirmada no PostgreSQL (D1). Com várias instâncias, só a
+ * primeira de cada ciclo envia.
+ */
 @Service
 public class PublicarHeartbeat {
 
     private static final Logger LOG = LoggerFactory.getLogger(PublicarHeartbeat.class);
+
+    /** Pouco menos que os 15 s do ciclo, para a mesma instância não perder a vez por milissegundos. */
+    private static final int INTERVALO_MINIMO_S = 14;
 
     private final JdbcClient jdbc;
     private final Publicador publicador;
@@ -28,7 +36,14 @@ public class PublicarHeartbeat {
         this.json = json;
     }
 
-    public void executar() {
+    /** @return falso se outra instância já enviou neste ciclo */
+    @Transactional
+    public boolean executar() {
+        // A linha fica bloqueada até o fim: quem esperou relê a condição e desiste.
+        if (jdbc.sql("UPDATE controle_heartbeat SET enviado_em = now() WHERE enviado_em <= now() - make_interval(secs => ?)")
+                .param(INTERVALO_MINIMO_S).update() == 0) {
+            return false;
+        }
         // now() é anterior à leitura: tudo o que foi confirmado até esse instante está na sequência.
         List<ConsolidationHeartbeat> heartbeats = jdbc.sql("""
                         SELECT e.id, now() AS capturado_em,
@@ -44,8 +59,10 @@ public class PublicarHeartbeat {
                         Map.of("correlation_id", id.toString()));
             }
         } catch (AmqpException e) {
-            // Sem nova tentativa: o próximo heartbeat substitui este.
             LOG.warn("Heartbeat não enviado: {}", e.getClass().getSimpleName());
+            // Libera o ciclo para outra instância, que pode ter conexão.
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
         }
+        return true;
     }
 }

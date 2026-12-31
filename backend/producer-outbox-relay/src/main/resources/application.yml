@@ -26,7 +26,8 @@ app:
   outbox:
     tipo: ${OUTBOX_TYPE:SCHEDULE} # SCHEDULE ou CDC
     cdc: # lido só em OUTBOX_TYPE=CDC
-      url: ${spring.datasource.url}
+      # Precisa ser conexão direta: poolers como PgBouncer e RDS Proxy não repassam a replicação.
+      url: ${OUTBOX_CDC_DB_URL:${spring.datasource.url}}
       usuario: outbox_cdc
       senha: ${OUTBOX_CDC_DB_PASSWORD:}
 

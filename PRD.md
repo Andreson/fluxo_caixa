@@ -78,7 +78,7 @@ Permitir estornar um lançamento sem `DELETE` físico.
 ### RF-003 — Publicação Assíncrona via Outbox (`producer-outbox-relay`)
 Ler eventos `PENDING` em `outbox_event` e publicá-los no **RabbitMQ** com garantia *at-least-once*.
 
-A variável `OUTBOX_TYPE` define como os eventos são descobertos; a publicação é a mesma nos dois modos. Detalhes em `specs/002-outbox-cdc-schedule/`.
+A variável `OUTBOX_TYPE` define como os eventos são descobertos; a publicação é a mesma nos dois modos. Usar `SCHEDULE`, salvo necessidade medida de publicação quase imediata; resultados, riscos e recomendações em `docs/decisoes/outbox-cdc.md`, e a especificação em `specs/002-outbox-cdc-schedule/`.
 
 | `OUTBOX_TYPE` | Descoberta | Pré-requisitos |
 | :--- | :--- | :--- |
@@ -230,7 +230,7 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 * **Probes:** `startupProbe`, `readinessProbe` (`/actuator/health/readiness`) e `livenessProbe` (`/actuator/health/liveness`)
 * **`HPA` e `PDB` (`PodDisruptionBudget`):**
   * `core-api`: min 2 / max 6 réplicas (CPU/RAM), `HikariCP max-pool-size: 10`
-  * `producer-outbox-relay`: min 1 / max 2 réplicas, `HikariCP max-pool-size: 5`
+  * `producer-outbox-relay`: min 2 / max 5 réplicas, que dividem os eventos entre si; escalar pela quantidade de pendentes (`outbox_pendentes`, via KEDA), `HikariCP max-pool-size: 4`. No modo CDC, reservar no PostgreSQL um slot e um `wal_sender` por réplica, em dobro para atualizações graduais
   * `consumer-consolidation-data`: min 2 / max 6 réplicas (CPU ou tamanho da fila via KEDA), com pool de conexões MongoDB configurado.
   * `reports-api`: min 2 / max 10 réplicas (CPU 65%, foco nos **50 req/s**), com pool de conexões MongoDB configurado para que o pico de leitura não afete a `core-api`.
 

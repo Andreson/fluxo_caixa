@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.Message;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -103,5 +104,19 @@ class OutboxRelayIT extends IntegracaoBase {
                 assertThat(Instant.parse(h.get("capturadoEm").asString())).isAfter(antes));
         assertThat(recebidos).filteredOn(h -> h.get("empresaId").asString().equals(EMPRESA_A.toString()))
                 .allSatisfy(h -> assertThat(h.get("ultimaSequencia").asLong()).isEqualTo(ultima));
+    }
+
+    @Test
+    void variasInstanciasEnviamUmSoHeartbeatPorCiclo() {
+        List<Boolean> enviou = IntStream.range(0, 4)
+                .mapToObj(i -> CompletableFuture.supplyAsync(heartbeat::executar)).toList()
+                .stream().map(CompletableFuture::join).toList();
+
+        assertThat(enviou).containsOnlyOnce(true);
+        int recebidos = 0;
+        while (ADMIN.receive(FILA, 1_000) != null) {
+            recebidos++;
+        }
+        assertThat(recebidos).as("um por empresa").isEqualTo(2);
     }
 }

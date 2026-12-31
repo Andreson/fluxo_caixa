@@ -45,15 +45,18 @@ O fuso não muda após o primeiro lançamento.
 ### outbox_event
 `id` UUID PK · `empresa_id` · `sequencia` · `aggregate_type` · `aggregate_id` · `event_type` · `payload` JSONB · `correlation_id` · `traceparent` · `status` · `retry_count` · `next_attempt_at` · `created_at` · `published_at`
 
-- **Estados**: `PENDING` → `PUBLISHED`. O relay não desiste; `FAILED` fica reservado a payload impossível de serializar.
+- **Estados**: `PENDING` → `PUBLISHED`. O relay não desiste; `FAILED` fica reservado a evento que nunca poderá ser publicado, como tipo desconhecido; exige correção manual.
 - Índices: (`status`, `next_attempt_at`) e (`empresa_id`, `sequencia` DESC). Sem expurgo no MVP, para permitir a reconstrução.
+
+### controle_heartbeat
+`id` (sempre 1) · `enviado_em`. Linha única que faz só uma instância do relay enviar o heartbeat em cada ciclo.
 
 ### log_auditoria
 `id` · `empresa_id` · `nome_entidade` · `entidade_id` · `acao` · `executado_por` · `executado_em`. Somente inserção. Registra lançamentos, estornos, categorias e acessos negados da `core-api`.
 
 ### Permissões
 - `core-api`: leitura e inserção; `UPDATE` só em `lancamento_caixa.status`, `categoria.ativo` e `empresa_sequencia`.
-- `producer-outbox-relay`: leitura e atualização em `outbox_event`; leitura de `empresa` (`id`, `ativo`).
+- `producer-outbox-relay`: leitura e atualização em `outbox_event`; leitura de `empresa` (`id`, `ativo`); leitura e atualização em `controle_heartbeat`.
 - `outbox_cdc` (só com `OUTBOX_TYPE=CDC`): replicação lógica, sem acesso às tabelas. A publicação `outbox_cdc` contém só o `id` das inclusões em `outbox_event`.
 
 ## MongoDB (leitura)

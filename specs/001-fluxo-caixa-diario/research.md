@@ -8,7 +8,7 @@
 
 1. A `core-api` atribui a cada lançamento uma `sequencia` por empresa, incrementando `empresa_sequencia` na mesma transação. O bloqueio da linha dura até o commit, então a sequência não tem buracos e segue a ordem de commit.
 2. O evento leva a `sequencia`. O consumidor mantém, em `controle_consolidacao`, a maior sequência contígua aplicada e as que chegaram adiantadas.
-3. A cada 15 s, o relay publica um heartbeat por empresa ativa: última sequência confirmada no PostgreSQL e instante da leitura (`capturadoEm`).
+3. A cada 15 s, uma das instâncias do relay publica um heartbeat por empresa ativa: última sequência confirmada no PostgreSQL e instante da leitura (`capturadoEm`).
 4. Quando a sequência contígua alcança a do heartbeat, `atualizadoAte` recebe `capturadoEm`. Assim o horário avança mesmo sem movimento e nunca ultrapassa uma pendência.
 5. A `reports-api` responde `INCOMPLETO` se `atualizadoAte` tiver mais de 60 s ou não existir. Isso cobre evento na DLQ, relay parado e consumidor parado.
 

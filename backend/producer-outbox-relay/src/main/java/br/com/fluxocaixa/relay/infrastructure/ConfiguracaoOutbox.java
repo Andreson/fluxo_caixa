@@ -34,21 +34,24 @@ class ConfiguracaoOutbox {
         return switch (tipo) {
             case SCHEDULE -> new OutboxSchedule(publicar, agendador);
             case CDC -> {
-                medirSlot(metricas, jdbc, "outbox.cdc.atraso", "confirmed_flush_lsn", "Log ainda não lido pelo CDC");
-                medirSlot(metricas, jdbc, "outbox.cdc.retido", "restart_lsn", "Log retido no PostgreSQL para o CDC");
-                yield new OutboxCdc(publicar, agendador, new CdcProperties(
+                OutboxCdc cdc = new OutboxCdc(publicar, agendador, new CdcProperties(
                         env.getRequiredProperty("app.outbox.cdc.url"),
                         env.getRequiredProperty("app.outbox.cdc.usuario"),
-                        env.getProperty("app.outbox.cdc.senha")));
+                        env.getProperty("app.outbox.cdc.senha")), jdbc);
+                medirSlot(metricas, jdbc, cdc, "outbox.cdc.atraso", "confirmed_flush_lsn", "Log ainda não lido pelo CDC");
+                medirSlot(metricas, jdbc, cdc, "outbox.cdc.retido", "restart_lsn", "Log retido no PostgreSQL para o CDC");
+                yield cdc;
             }
         };
     }
 
     /** Sem slot ativo, a métrica fica sem valor (NaN). */
-    private static void medirSlot(MeterRegistry metricas, JdbcClient jdbc, String nome, String coluna, String descricao) {
+    private static void medirSlot(MeterRegistry metricas, JdbcClient jdbc, OutboxCdc cdc, String nome, String coluna,
+            String descricao) {
         String sql = "SELECT pg_wal_lsn_diff(pg_current_wal_lsn(), " + coluna + ")::bigint "
-                + "FROM pg_replication_slots WHERE slot_name = '" + OutboxCdc.SLOT + "'";
-        Gauge.builder(nome, jdbc, j -> j.sql(sql).query(Long.class).optional().map(Long::doubleValue).orElse(Double.NaN))
+                + "FROM pg_replication_slots WHERE slot_name = ?";
+        Gauge.builder(nome, cdc, c -> jdbc.sql(sql).param(c.slot()).query(Long.class).optional()
+                        .map(Long::doubleValue).orElse(Double.NaN))
                 .baseUnit("bytes").description(descricao).register(metricas);
     }
 }

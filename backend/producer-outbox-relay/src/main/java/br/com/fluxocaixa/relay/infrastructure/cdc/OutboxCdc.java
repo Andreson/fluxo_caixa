@@ -24,40 +24,48 @@ import org.postgresql.replication.LogSequenceNumber;
 import org.postgresql.replication.PGReplicationStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.TaskScheduler;
 
 /**
- * Recebe, pela replicação lógica, o id de cada evento confirmado (spec 002).
+ * Recebe, pela replicação lógica, o aviso de cada evento confirmado (spec 002).
  *
- * <p>O slot é temporário: o PostgreSQL o apaga quando a conexão cai e não acumula histórico com o serviço
- * parado. Quem garante a retomada é a situação PENDING, coberta por uma busca a cada 10 s.
+ * <p>O aviso só acorda a instância; o lote é reservado por {@link PublicarOutbox}. Por isso todas as
+ * instâncias podem receber todos os avisos e ainda assim dividir o trabalho.
+ *
+ * <p>Cada conexão tem um slot temporário próprio: o PostgreSQL o apaga quando ela cai e não acumula histórico
+ * com o serviço parado. Quem garante a retomada é a situação PENDING, coberta por uma busca a cada 10 s.
  */
 public class OutboxCdc implements EstrategiaOutbox {
 
-    public static final String SLOT = "outbox_cdc";
+    private static final String PREFIXO_SLOT = "outbox_cdc_";
     private static final String PUBLICACAO = "outbox_cdc";
-    private static final String JA_EXISTE = "42710";
+    /** Sem resposta neste prazo, o PostgreSQL encerra a conexão e o slot. */
+    private static final String TEMPO_LIMITE_SERVIDOR = "-c wal_sender_timeout=30s";
+    private static final Duration VERIFICACAO = Duration.ofSeconds(5);
     private static final Duration BUSCA_DE_SEGURANCA = Duration.ofSeconds(10);
     private static final long PAUSA_MS = 20;
     private static final int TENTATIVAS_VISIBILIDADE = 50; // com a pausa, cerca de 1 s
-    private static final long ESPERA_RESERVA_MS = 5_000;
     private static final long ESPERA_MAXIMA_MS = 30_000;
     private static final Logger LOG = LoggerFactory.getLogger(OutboxCdc.class);
 
-    private enum Estado { PARADA, FALHA, RESERVA, LENDO }
+    private enum Estado { PARADA, FALHA, LENDO }
 
     private final PublicarOutbox publicar;
     private final TaskScheduler agendador;
     private final CdcProperties propriedades;
+    private final JdbcClient jdbc;
     private final AtomicBoolean buscando = new AtomicBoolean();
     private volatile Estado estado = Estado.PARADA;
     private volatile Thread leitura;
+    private volatile String slot = "";
     private ScheduledFuture<?> busca;
 
-    public OutboxCdc(PublicarOutbox publicar, TaskScheduler agendador, CdcProperties propriedades) {
+    public OutboxCdc(PublicarOutbox publicar, TaskScheduler agendador, CdcProperties propriedades, JdbcClient jdbc) {
         this.publicar = publicar;
         this.agendador = agendador;
         this.propriedades = propriedades;
+        this.jdbc = jdbc;
     }
 
     @Override
@@ -65,15 +73,14 @@ public class OutboxCdc implements EstrategiaOutbox {
         return TipoOutbox.CDC;
     }
 
-    /** A instância de reserva também está pronta: outra lê, e esta assume se ela cair. */
     @Override
     public boolean pronta() {
-        return estado == Estado.LENDO || estado == Estado.RESERVA;
+        return estado == Estado.LENDO;
     }
 
-    /** @return verdadeiro se é esta instância que recebe os avisos */
-    public boolean lendo() {
-        return estado == Estado.LENDO;
+    /** @return o slot da conexão atual, para métricas */
+    public String slot() {
+        return slot;
     }
 
     @Override
@@ -117,13 +124,9 @@ public class OutboxCdc implements EstrategiaOutbox {
             try (Connection conexao = conectar()) {
                 verificarPreRequisitos(conexao);
                 PGConnection pg = conexao.unwrap(PGConnection.class);
-                if (criarSlot(pg)) {
-                    espera = 1_000;
-                    ler(pg);
-                } else {
-                    mudarPara(Estado.RESERVA);
-                    dormir(ESPERA_RESERVA_MS);
-                }
+                criarSlot(pg);
+                espera = 1_000;
+                ler(conexao, pg);
             } catch (InterruptedException e) {
                 return;
             } catch (SQLException | RuntimeException e) {
@@ -151,6 +154,7 @@ public class OutboxCdc implements EstrategiaOutbox {
         PGProperty.PREFER_QUERY_MODE.set(p, "simple");
         PGProperty.CONNECT_TIMEOUT.set(p, 5);
         PGProperty.TCP_KEEP_ALIVE.set(p, true);
+        PGProperty.OPTIONS.set(p, TEMPO_LIMITE_SERVIDOR);
         return DriverManager.getConnection(propriedades.url(), p);
     }
 
@@ -160,30 +164,23 @@ public class OutboxCdc implements EstrategiaOutbox {
                         + "SELECT 1 FROM pg_publication WHERE pubname = '" + PUBLICACAO + "')")) {
             r.next();
             if (!"logical".equals(r.getString(1))) {
-                throw new PreRequisitoException("o PostgreSQL precisa de wal_level=logical");
+                throw new InterrupcaoException("o PostgreSQL precisa de wal_level=logical");
             }
             if (!r.getBoolean(2)) {
-                throw new PreRequisitoException("falta a publicação outbox_cdc, criada pela migration V5");
+                throw new InterrupcaoException("falta a publicação outbox_cdc, criada pela migration V5");
             }
         }
     }
 
-    /** @return falso se outra instância já está lendo */
-    private static boolean criarSlot(PGConnection pg) throws SQLException {
-        try {
-            pg.getReplicationAPI().createReplicationSlot().logical().withSlotName(SLOT)
-                    .withTemporaryOption().withOutputPlugin("pgoutput").make();
-            return true;
-        } catch (SQLException e) {
-            if (JA_EXISTE.equals(e.getSQLState())) {
-                return false;
-            }
-            throw e;
-        }
+    private void criarSlot(PGConnection pg) throws SQLException {
+        // Nome novo a cada conexão: o slot anterior pode levar alguns segundos para sumir.
+        slot = PREFIXO_SLOT + UUID.randomUUID().toString().replace("-", "");
+        pg.getReplicationAPI().createReplicationSlot().logical().withSlotName(slot)
+                .withTemporaryOption().withOutputPlugin("pgoutput").make();
     }
 
-    private void ler(PGConnection pg) throws SQLException, InterruptedException {
-        try (PGReplicationStream fluxo = pg.getReplicationAPI().replicationStream().logical().withSlotName(SLOT)
+    private void ler(Connection conexao, PGConnection pg) throws SQLException, InterruptedException {
+        try (PGReplicationStream fluxo = pg.getReplicationAPI().replicationStream().logical().withSlotName(slot)
                 .withSlotOption("proto_version", "1").withSlotOption("publication_names", PUBLICACAO)
                 .withStatusInterval(10, TimeUnit.SECONDS).start()) {
             mudarPara(Estado.LENDO);
@@ -192,6 +189,8 @@ public class OutboxCdc implements EstrategiaOutbox {
 
             Set<UUID> ids = new LinkedHashSet<>();
             int tentativas = 0;
+            boolean haPendentes = false;
+            long proximaVerificacao = System.nanoTime() + VERIFICACAO.toNanos();
             while (ativa()) {
                 ByteBuffer mensagem = fluxo.readPending();
                 if (mensagem != null) {
@@ -202,21 +201,45 @@ public class OutboxCdc implements EstrategiaOutbox {
                 }
                 if (!ids.isEmpty()) {
                     // O aviso pode chegar um instante antes de a linha ficar visível para as outras sessões.
-                    ids.retainAll(publicar.executar(ids));
+                    int avisados = ids.size();
+                    ids.retainAll(publicar.aindaNaoVisiveis(ids));
+                    haPendentes |= ids.size() < avisados;
                     tentativas = ids.isEmpty() ? 0 : tentativas + 1;
                     if (tentativas >= TENTATIVAS_VISIBILIDADE) {
                         ids.clear(); // fica para a busca de segurança
                         tentativas = 0;
                     }
                 }
+                if (haPendentes) {
+                    // Um lote por volta, para continuar respondendo ao PostgreSQL.
+                    haPendentes = publicar.executar();
+                }
                 // A pendência está na tabela, então o histórico lido já pode ser descartado.
                 LogSequenceNumber lido = fluxo.getLastReceiveLSN();
                 fluxo.setAppliedLSN(lido);
                 fluxo.setFlushedLSN(lido);
-                if (mensagem == null || !ids.isEmpty()) {
+                if (System.nanoTime() > proximaVerificacao) {
+                    verificarConexao(conexao);
+                    proximaVerificacao = System.nanoTime() + VERIFICACAO.toNanos();
+                }
+                if (!haPendentes && (mensagem == null || !ids.isEmpty())) {
                     dormir(PAUSA_MS);
                 }
             }
+        }
+    }
+
+    /**
+     * Uma conexão rompida em silêncio parece apenas ociosa. O PostgreSQL percebe a falta de resposta e remove o
+     * slot; aqui se confere, por outra conexão, se ele ainda existe.
+     */
+    private void verificarConexao(Connection conexao) throws SQLException {
+        boolean existe = jdbc.sql("SELECT EXISTS (SELECT 1 FROM pg_replication_slots WHERE slot_name = ? AND active)")
+                .param(slot).query(Boolean.class).single();
+        if (!existe) {
+            // Sem isto, o fechamento normal esperaria uma resposta que não virá.
+            conexao.abort(Runnable::run);
+            throw new InterrupcaoException("conexão de replicação perdida");
         }
     }
 
@@ -249,14 +272,14 @@ public class OutboxCdc implements EstrategiaOutbox {
     /** Sem a mensagem do driver, que pode trazer dados. */
     private static String motivo(Exception e) {
         return switch (e) {
-            case PreRequisitoException p -> p.getMessage();
+            case InterrupcaoException p -> p.getMessage();
             case SQLException s -> "SQLSTATE " + s.getSQLState();
             default -> e.getClass().getSimpleName();
         };
     }
 
-    private static final class PreRequisitoException extends RuntimeException {
-        PreRequisitoException(String mensagem) {
+    private static final class InterrupcaoException extends RuntimeException {
+        InterrupcaoException(String mensagem) {
             super(mensagem);
         }
     }

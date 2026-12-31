@@ -76,6 +76,7 @@ abstract class IntegracaoBase {
     @BeforeEach
     void limpar() {
         banco.sql("UPDATE outbox_event SET status = 'PUBLISHED' WHERE status = 'PENDING'").update();
+        banco.sql("UPDATE controle_heartbeat SET enviado_em = '-infinity'").update();
         ADMIN.execute(canal -> canal.queuePurge(FILA));
     }
 
@@ -98,6 +99,10 @@ abstract class IntegracaoBase {
 
     protected String status(UUID id) {
         return banco.sql("SELECT status FROM outbox_event WHERE id = ?").param(id).query(String.class).single();
+    }
+
+    protected long slots() {
+        return banco.sql("SELECT count(*) FROM pg_replication_slots").query(Long.class).single();
     }
 
     protected long pendentes() {

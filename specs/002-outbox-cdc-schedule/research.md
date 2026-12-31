@@ -10,13 +10,11 @@
 
 **Alternativas**: Debezium com Kafka Connect (nova plataforma, contra o PRD e a constituição); Debezium Engine embutido (dezenas de dependências e controle de posição próprio para ler uma única tabela); `LISTEN/NOTIFY` (não lê o log, e o aviso se perde com o serviço parado).
 
-## C2. O CDC descobre, o código comum publica
+## C2. O CDC avisa, o código comum publica
 
-**Decisão**: a publicação `outbox_cdc` expõe só a coluna `id` e só `INSERT`. O modo CDC recebe os ids e chama o mesmo caso de uso do modo SCHEDULE, que bloqueia as linhas pendentes, publica, espera a confirmação e marca `PUBLISHED`.
+**Decisão**: a publicação `outbox_cdc` expõe só a coluna `id` e só `INSERT`. O aviso apenas acorda a instância, que então executa o mesmo caso de uso do modo SCHEDULE: reservar um lote de pendentes, publicar, esperar a confirmação e marcar `PUBLISHED`.
 
-**Justificativa**: as mensagens são idênticas nos dois modos, a troca não perde eventos e os valores financeiros não passam pelo canal de captura. Marcar como publicado é um `UPDATE`, que não volta pelo CDC.
-
-**Custo aceito**: uma leitura por chave primária a cada lote.
+**Justificativa**: as mensagens são idênticas nos dois modos, a troca não perde eventos e os valores financeiros não passam pelo canal de captura. Marcar como publicado é um `UPDATE`, que não volta pelo CDC. Como o aviso não diz quem publica, várias instâncias podem recebê-lo (C6).
 
 ## C3. Slot temporário, sem histórico retido
 
@@ -40,7 +38,13 @@
 
 ## C6. Várias instâncias
 
-**Decisão**: o nome do slot é fixo. Quem não consegue criá-lo fica de reserva, tenta de novo a cada 5 s e mantém a busca de segurança. O bloqueio das linhas (`SKIP LOCKED`) evita repetição entre instâncias e entre modos.
+**Decisão**: cada instância abre o próprio slot temporário, com nome único, e recebe todos os avisos. O lote é reservado com `FOR UPDATE SKIP LOCKED`, então cada uma leva eventos diferentes. Não há líder nem configuração por réplica.
+
+**Justificativa**: escala mudando só o número de réplicas, e a queda de uma não exige que outra assuma. Nas medições locais, três instâncias publicaram de 1,5 a 2,1 vezes mais que uma ([resultados](../../docs/decisoes/outbox-cdc.md)).
+
+**Custo aceito**: o PostgreSQL decodifica o log uma vez por instância. Limite recomendado no CDC: 5 réplicas. Cada uma usa um slot e um `wal_sender`; reservar o dobro para atualizações graduais.
+
+**Alternativas**: líder com reserva (primeira versão; só tolerava falhas, sem dividir o trabalho); partições por hash (exige redistribuir quando uma réplica entra ou sai).
 
 ## C7. Seleção e desacoplamento
 
@@ -52,15 +56,26 @@
 
 **Decisão**: usuário `outbox_cdc`, com `REPLICATION` e sem acesso às tabelas. O `outbox_relay` não muda.
 
-**Risco aceito**: no PostgreSQL, `REPLICATION` vale para o servidor inteiro: quem tiver essa senha pode ler outras mudanças pelo log. Por isso a credencial é separada e só deve ser entregue a ambientes em modo CDC. No Amazon RDS, usar `rds.logical_replication=1` e o papel `rds_replication`.
+**Risco aceito**: no PostgreSQL, `REPLICATION` vale para o servidor inteiro: quem tiver essa senha pode ler outras mudanças pelo log. Por isso a credencial é separada e só deve ser entregue a ambientes em modo CDC. A conexão precisa ser direta: PgBouncer e RDS Proxy não repassam a replicação (`OUTBOX_CDC_DB_URL`). No Amazon RDS, usar `rds.logical_replication=1` e o papel `rds_replication`.
+
+## C9. Um heartbeat por ciclo
+
+**Decisão**: a tabela `controle_heartbeat` (migration `V6`) guarda o último envio. Cada instância tenta a cada 5 s, e um `UPDATE` condicional deixa só uma enviar a cada 15 s. Se o RabbitMQ falhar, a marca é desfeita e outra instância pode tentar.
+
+**Justificativa**: sem isso, as mensagens de controle cresceriam com o número de réplicas. Relógios diferentes não afetam o resultado, pois vale o do banco.
+
+## C10. Conexão rompida em silêncio
+
+**Decisão**: `wal_sender_timeout=30s` na conexão do CDC e, a cada 5 s, conferir por outra conexão se o slot ainda existe. Se não existir, abortar e reconectar.
+
+**Justificativa**: uma conexão rompida sem aviso parece apenas ociosa, e o serviço continuaria se dizendo pronto.
+
+## C11. Evento de tipo desconhecido
+
+**Decisão**: marcar como `FAILED`, registrar o id e seguir. A métrica `outbox_falhos` indica que há correção manual a fazer: após corrigir, voltar o evento para `PENDING`.
+
+**Justificativa**: antes, o erro desfazia o lote inteiro a cada tentativa. A falta aparece ao usuário, porque o relatório da empresa fica `INCOMPLETO`.
 
 ## Quando usar cada modo
 
-| | SCHEDULE | CDC |
-| :-- | :-- | :-- |
-| Atraso típico de publicação | até 1 s | milissegundos |
-| Pré-requisitos no banco | nenhum | `wal_level=logical`, publicação e usuário com `REPLICATION` |
-| Consultas sem movimento | 1 por segundo | 1 a cada 10 s |
-| Indicado para | padrão; volume atual | menor atraso ou menos consultas ao banco |
-
-O limite de 60 s da spec 001 é atendido pelos dois, por isso `SCHEDULE` continua sendo o padrão.
+Resultados, recomendações, riscos e lista de ativação em produção: [docs/decisoes/outbox-cdc.md](../../docs/decisoes/outbox-cdc.md).

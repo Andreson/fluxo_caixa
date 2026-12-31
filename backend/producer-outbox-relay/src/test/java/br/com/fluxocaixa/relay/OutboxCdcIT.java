@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.fluxocaixa.relay.application.TipoOutbox;
+import br.com.fluxocaixa.relay.infrastructure.cdc.CdcProperties;
 import br.com.fluxocaixa.relay.infrastructure.cdc.OutboxCdc;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.sql.Connection;
@@ -13,7 +14,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -30,11 +30,6 @@ class OutboxCdcIT extends GarantiasOutbox {
     @Override
     TipoOutbox tipoEsperado() {
         return TipoOutbox.CDC;
-    }
-
-    @BeforeEach
-    void esperarLeitura() {
-        esperar("CDC lendo", LIMITE, () -> ((OutboxCdc) estrategia).lendo());
     }
 
     @Test
@@ -65,30 +60,54 @@ class OutboxCdcIT extends GarantiasOutbox {
 
     @Test
     void conexaoDerrubadaEReabertaSemPerda() {
-        superusuario.sql("SELECT pg_terminate_backend(active_pid) FROM pg_replication_slots WHERE slot_name = 'outbox_cdc'")
+        superusuario.sql("SELECT pg_terminate_backend(active_pid) FROM pg_replication_slots ")
                 .query().listOfRows();
         List<String> ids = registrar(50);
 
         esperar("todos publicados", LIMITE, () -> pendentes() == 0);
-        esperar("CDC lendo de novo", LIMITE, () -> ((OutboxCdc) estrategia).lendo());
+        esperar("CDC lendo de novo", LIMITE, estrategia::pronta);
         assertThat(recebidas()).containsExactlyInAnyOrderElementsOf(ids);
     }
 
     @Test
-    void aReservaAssumeQuandoALeitoraPara() {
-        OutboxCdc reserva = new OutboxCdc(publicar, agendador, cdc());
-        reserva.start();
+    void duasInstanciasLeemAoMesmoTempoEUmaBastaSeAOutraParar() {
+        OutboxCdc outra = new OutboxCdc(publicar, agendador, cdc(), jdbc);
+        outra.start();
         try {
-            esperar("reserva pronta", LIMITE, reserva::pronta);
-            assertThat(reserva.lendo()).isFalse();
+            esperar("as duas lendo", LIMITE, () -> outra.pronta() && slots() == 2);
+            List<String> ids = new ArrayList<>(registrar(300));
+            esperar("publicados pelas duas", LIMITE, () -> pendentes() == 0);
 
             estrategia.stop();
+            ids.addAll(registrar(50));
+            esperar("publicados pela que ficou", Duration.ofSeconds(5), () -> pendentes() == 0);
 
-            esperar("reserva lendo", LIMITE, reserva::lendo);
-            UUID id = pendente(EMPRESA_A, "TransactionRecorded");
-            assertThat(recebidas()).containsExactly(id.toString());
+            assertThat(recebidas()).containsExactlyInAnyOrderElementsOf(ids);
         } finally {
-            reserva.stop();
+            outra.stop();
+        }
+    }
+
+    @Test
+    void conexaoRompidaEmSilencioEPercebidaERefeita() throws Exception {
+        estrategia.stop();
+        try (ProxyMudo proxy = new ProxyMudo(url())) {
+            OutboxCdc cdc = new OutboxCdc(publicar, agendador,
+                    new CdcProperties(proxy.url(), "outbox_cdc", "teste"), jdbc);
+            cdc.start();
+            try {
+                esperar("lendo pelo proxy", LIMITE, cdc::pronta);
+                String slotAnterior = cdc.slot();
+
+                proxy.emudecer();
+
+                esperar("conexão refeita", Duration.ofSeconds(90),
+                        () -> cdc.pronta() && !cdc.slot().equals(slotAnterior));
+                pendente(EMPRESA_A, "TransactionRecorded");
+                esperar("CDC publica de novo", Duration.ofSeconds(5), () -> pendentes() == 0);
+            } finally {
+                cdc.stop();
+            }
         }
     }
 
@@ -125,9 +144,5 @@ class OutboxCdcIT extends GarantiasOutbox {
             assertThatThrownBy(() -> cdc.sql("SELECT 1 FROM public." + tabela).query().listOfRows())
                     .hasMessageContaining("permission denied");
         }
-    }
-
-    private long slots() {
-        return banco.sql("SELECT count(*) FROM pg_replication_slots").query(Long.class).single();
     }
 }

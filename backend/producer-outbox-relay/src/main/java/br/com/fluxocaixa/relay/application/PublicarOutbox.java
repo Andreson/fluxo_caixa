@@ -2,6 +2,8 @@ package br.com.fluxocaixa.relay.application;
 
 import br.com.fluxocaixa.events.TransactionEvent;
 import br.com.fluxocaixa.relay.infrastructure.Publicador;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,7 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Publica eventos pendentes do outbox, buscados pelo próprio serviço ou indicados por id. As linhas ficam bloqueadas até o fim da transação, e outra instância as pula.
+ * Publica um lote de eventos pendentes do outbox. As linhas ficam bloqueadas até o fim da transação, e
+ * outra instância as pula: é assim que várias instâncias dividem o trabalho.
  * Se o processo cair após publicar, o lote é reenviado; o consumidor descarta as duplicatas.
  */
 @Service
@@ -29,6 +32,9 @@ public class PublicarOutbox {
 
     public static final int LOTE = 100;
     private static final int ESPERA_MAXIMA_S = 30;
+    private static final Map<String, String> ROTAS = Map.of(
+            TransactionEvent.RECORDED, "transaction.recorded",
+            TransactionEvent.REVERSED, "transaction.reversed");
     private static final Duration ESPERA_CONFIRMACAO = Duration.ofSeconds(5);
     private static final Logger LOG = LoggerFactory.getLogger(PublicarOutbox.class);
 
@@ -36,10 +42,13 @@ public class PublicarOutbox {
 
     private final JdbcClient jdbc;
     private final Publicador publicador;
+    private final Counter contador;
 
-    public PublicarOutbox(JdbcClient jdbc, Publicador publicador) {
+    public PublicarOutbox(JdbcClient jdbc, Publicador publicador, MeterRegistry metricas) {
         this.jdbc = jdbc;
         this.publicador = publicador;
+        this.contador = Counter.builder("outbox.publicados")
+                .description("Eventos publicados por esta instância").register(metricas);
     }
 
     /** @return verdadeiro se o lote veio cheio e foi todo publicado, ou seja, pode haver mais */
@@ -53,34 +62,24 @@ public class PublicarOutbox {
         return publicar(eventos) && eventos.size() == LOTE;
     }
 
-    /**
-     * Publica os eventos indicados que ainda estejam pendentes e livres.
-     *
-     * @return os ids que ainda não aparecem no banco
-     */
-    @Transactional
-    public Set<UUID> executar(Collection<UUID> ids) {
-        // Antes da busca: quem se tornar visível no meio do caminho é informado como ausente e volta depois.
+    /** @return os ids indicados que ainda não aparecem no banco */
+    public Set<UUID> aindaNaoVisiveis(Collection<UUID> ids) {
         Set<UUID> ausentes = new HashSet<>(ids);
         jdbc.sql("SELECT id FROM outbox_event WHERE id IN (:ids)").param("ids", ids)
                 .query(UUID.class).list().forEach(ausentes::remove);
-        publicar(jdbc.sql("""
-                        SELECT id, event_type, payload::text AS payload, correlation_id, traceparent
-                        FROM outbox_event WHERE id IN (:ids) AND status = 'PENDING' AND next_attempt_at <= now()
-                        ORDER BY sequencia FOR UPDATE SKIP LOCKED""")
-                .param("ids", ids).query(Evento.class).list());
         return ausentes;
     }
 
     /** @return verdadeiro se todos foram confirmados pelo RabbitMQ */
-    private boolean publicar(List<Evento> eventos) {
+    private boolean publicar(List<Evento> lote) {
+        List<Evento> eventos = separarInvalidos(lote);
         if (eventos.isEmpty()) {
             return true;
         }
         Map<UUID, CorrelationData> envios = new LinkedHashMap<>();
         try {
             for (Evento e : eventos) {
-                envios.put(e.id(), publicador.enviar(routingKey(e.eventType()), e.id(), e.payload(),
+                envios.put(e.id(), publicador.enviar(ROTAS.get(e.eventType()), e.id(), e.payload(),
                         Map.of("correlation_id", e.correlationId(), "traceparent", e.traceparent())));
             }
         } catch (AmqpException e) {
@@ -98,6 +97,7 @@ public class PublicarOutbox {
         if (!publicados.isEmpty()) {
             jdbc.sql("UPDATE outbox_event SET status = 'PUBLISHED', published_at = now() WHERE id IN (:ids)")
                     .param("ids", publicados).update();
+            contador.increment(publicados.size());
         }
         if (!pendentes.isEmpty()) {
             LOG.warn("{} eventos aguardam nova tentativa", pendentes.size());
@@ -110,11 +110,17 @@ public class PublicarOutbox {
         return pendentes.isEmpty();
     }
 
-    private static String routingKey(String eventType) {
-        return switch (eventType) {
-            case TransactionEvent.RECORDED -> "transaction.recorded";
-            case TransactionEvent.REVERSED -> "transaction.reversed";
-            default -> throw new IllegalStateException("Tipo de evento desconhecido: " + eventType);
-        };
+    /**
+     * Um evento de tipo desconhecido nunca poderá ser publicado e travaria os demais. Fica como FAILED, e o
+     * relatório da empresa continua INCOMPLETO até a correção.
+     */
+    private List<Evento> separarInvalidos(List<Evento> lote) {
+        List<UUID> invalidos = lote.stream().filter(e -> !ROTAS.containsKey(e.eventType())).map(Evento::id).toList();
+        if (invalidos.isEmpty()) {
+            return lote;
+        }
+        LOG.error("Eventos de tipo desconhecido marcados como FAILED: {}", invalidos);
+        jdbc.sql("UPDATE outbox_event SET status = 'FAILED' WHERE id IN (:ids)").param("ids", invalidos).update();
+        return lote.stream().filter(e -> ROTAS.containsKey(e.eventType())).toList();
     }
 }

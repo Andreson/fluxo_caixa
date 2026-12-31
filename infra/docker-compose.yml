@@ -6,7 +6,8 @@ services:
   postgres:
     image: postgres:17
     # Replicação lógica para OUTBOX_TYPE=CDC; o limite impede que um leitor lento encha o disco.
-    command: [postgres, -c, wal_level=logical, -c, max_slot_wal_keep_size=1GB]
+    # Cada instância do relay em CDC usa um slot e um wal_sender.
+    command: [postgres, -c, wal_level=logical, -c, max_slot_wal_keep_size=1GB, -c, max_replication_slots=20, -c, max_wal_senders=20]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?execute infra/scripts/preparar-ambiente.sh}

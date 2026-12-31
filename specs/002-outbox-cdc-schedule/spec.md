@@ -89,7 +89,9 @@ Quem mantém o sistema encontra na documentação como escolher, configurar, mon
 - **Posição de leitura perdida ou histórico descartado:** o serviço recupera os eventos a partir dos que constam como pendentes, sem exigir correção manual dos dados.
 - **Banco sem os pré-requisitos do CDC:** o serviço não troca de modo sozinho; fica como não pronto e informa o que falta.
 - **Conexão com o banco interrompida:** o CDC reconecta sozinho e recupera os eventos pendentes.
-- **Duas instâncias em CDC:** só uma lê as mudanças por vez; se ela cair, a outra assume.
+- **Várias instâncias:** nos dois modos, todas trabalham ao mesmo tempo em eventos diferentes; se uma cair, as demais continuam.
+- **Evento inválido:** é separado para correção manual, sem impedir a publicação dos demais.
+- **Conexão rompida sem aviso:** o serviço percebe em até um minuto e reconecta; até lá, a busca de segurança publica.
 - **Atualização de um evento já gravado** (por exemplo, a marcação de publicado): não gera nova publicação.
 - **Mensagem recusada pela mensageria:** o evento continua pendente e é tentado de novo, sem impedir a publicação dos demais.
 - **Primeira ativação com base existente:** eventos já publicados não são enviados de novo.
@@ -117,7 +119,7 @@ Quem mantém o sistema encontra na documentação como escolher, configurar, mon
 - **FR-012**: O modo CDC MUST publicar os eventos pendentes anteriores à sua ativação e retomar após qualquer parada.
 - **FR-013**: O modo CDC MUST repetir as publicações que falharem, com espera crescente e sem desistir.
 - **FR-014**: O aviso periódico que sustenta o "atualizado até" MUST funcionar nos dois modos.
-- **FR-015**: Com mais de uma instância, os dois modos MUST NOT perder eventos nem alterar o saldo.
+- **FR-015**: Os dois modos MUST permitir várias instâncias dividindo o trabalho, sem perder eventos nem alterar o saldo, e sem configuração por instância. O aviso periódico (FR-014) MUST ser enviado uma vez por ciclo, e não por instância.
 
 **Proteção do registro de lançamentos**
 
@@ -154,6 +156,7 @@ Quem mantém o sistema encontra na documentação como escolher, configurar, mon
 - **SC-005**: Com o CDC parado por 30 minutos, 100% dos registros de lançamento continuam sendo aceitos e, após o retorno, os pendentes são publicados em até 15 minutos.
 - **SC-006**: Todos os testes atuais da publicação continuam passando no modo SCHEDULE, e os cenários de garantia são executados nos dois modos.
 - **SC-007**: Uma pessoa alterna os modos no ambiente local em até 10 minutos usando só a documentação.
+- **SC-008**: Com 3 instâncias, todas publicam eventos, a vazão é maior que a de uma e a queda de uma delas não causa perda.
 
 ## Assumptions
 

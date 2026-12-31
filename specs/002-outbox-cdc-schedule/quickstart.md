@@ -1,5 +1,7 @@
 # Quickstart: alternar entre SCHEDULE e CDC
 
+Qual modo usar: [resultados e recomendações](../../docs/decisoes/outbox-cdc.md).
+
 ## Preparar (uma vez)
 
 ```bash
@@ -28,7 +30,19 @@ curl -s localhost:9082/actuator/health/readiness
 docker compose -f infra/docker-compose.yml exec postgres psql -U postgres -c 'SELECT slot_name, active FROM pg_replication_slots'
 ```
 
-Em `CDC`, há um slot `outbox_cdc` ativo; em `SCHEDULE`, nenhum.
+Em `CDC`, há um slot `outbox_cdc_…` ativo por instância; em `SCHEDULE`, nenhum.
+
+## Várias instâncias
+
+Com o backend no ar, acrescente outra instância do relay em um segundo terminal:
+
+```bash
+set -a; . infra/.env; set +a
+OUTBOX_TYPE=CDC SPRING_PROFILES_ACTIVE=local SERVER_PORT=9092 \
+  java -jar backend/producer-outbox-relay/target/producer-outbox-relay.jar
+```
+
+`outbox_publicados_total` nas portas 9082 e 9092 mostra quanto cada uma publicou.
 
 ## Se o CDC não ficar pronto
 

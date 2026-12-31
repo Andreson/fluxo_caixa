@@ -30,3 +30,12 @@
 
 - [X] T013 [US4] Atualizar PRD.md, CLAUDE.md, docs/diagrams/data/c2-containers.puml e os artefatos da spec 001
 - [X] T014 [US4] Validar o quickstart no ambiente local, nos dois modos, com a coleção do Postman
+
+## Phase 6: Várias instâncias e correções
+
+- [X] T015 [US2] Usar um slot por instância e reservar lotes a cada aviso em infrastructure/cdc/OutboxCdc.java
+- [X] T016 [US2] Enviar um só heartbeat por ciclo, com backend/core-api/src/main/resources/db/migration/V6__controle_heartbeat.sql e application/PublicarHeartbeat.java
+- [X] T017 [US2] Separar eventos de tipo desconhecido em application/PublicarOutbox.java
+- [X] T018 [US2] Detectar a conexão rompida em silêncio e aceitar OUTBOX_CDC_DB_URL
+- [X] T019 [US2] Testar três processos, com queda de um, em VariasInstanciasIT.java
+- [X] T020 [US4] Atualizar a documentação e validar duas instâncias no ambiente local

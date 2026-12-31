@@ -20,6 +20,7 @@ import org.springframework.amqp.core.Message;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.boot.health.contributor.Status;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.test.annotation.DirtiesContext;
 
@@ -37,6 +38,9 @@ abstract class GarantiasOutbox extends IntegracaoBase {
 
     @Autowired
     protected TaskScheduler agendador;
+
+    @Autowired
+    protected JdbcClient jdbc;
 
     @Autowired
     private HealthIndicator outboxHealthIndicator;
@@ -91,11 +95,23 @@ abstract class GarantiasOutbox extends IntegracaoBase {
     }
 
     @Test
+    void eventoInvalidoNaoTravaOsDemais() {
+        UUID invalido = pendente(EMPRESA_A, "TipoDesconhecido");
+        List<String> validos = registrar(20);
+
+        esperar("válidos publicados", LIMITE, () -> pendentes() == 0);
+
+        assertThat(status(invalido)).isEqualTo("FAILED");
+        assertThat(recebidas()).containsExactlyInAnyOrderElementsOf(validos);
+        banco.sql("UPDATE outbox_event SET status = 'PUBLISHED' WHERE id = ?").param(invalido).update();
+    }
+
+    @Test
     void trocarDeModoPublicaOQueFicouPendente() {
         estrategia.stop();
         List<String> ids = new ArrayList<>(registrar(150));
         EstrategiaOutbox outro = tipoEsperado() == TipoOutbox.CDC
-                ? new OutboxSchedule(publicar, agendador) : new OutboxCdc(publicar, agendador, cdc());
+                ? new OutboxSchedule(publicar, agendador) : new OutboxCdc(publicar, agendador, cdc(), jdbc);
         outro.start();
         try {
             esperar("pendentes publicados pelo outro modo", LIMITE, () -> pendentes() == 0);

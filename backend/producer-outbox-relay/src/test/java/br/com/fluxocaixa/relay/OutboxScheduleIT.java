@@ -17,6 +17,6 @@ class OutboxScheduleIT extends GarantiasOutbox {
 
     @Test
     void naoUsaRecursosDoCdc() {
-        assertThat(banco.sql("SELECT count(*) FROM pg_replication_slots").query(Long.class).single()).isZero();
+        assertThat(slots()).isZero();
     }
 }

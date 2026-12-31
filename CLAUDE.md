@@ -12,7 +12,7 @@ Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de 
 - `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.
 - `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.
 - `specs/001-fluxo-caixa-diario/spec.md`: spec única do MVP (requisitos `FR-xxx`). Na mesma pasta: `plan.md`, `research.md` (decisões D1 a D12), `data-model.md`, `contracts/` e `quickstart.md`. Tarefas em `tasks.md`; continuar com `/speckit-implement`.
-- `specs/002-outbox-cdc-schedule/`: modos de leitura do outbox (`OUTBOX_TYPE`), com decisões C1 a C8 em `research.md` e a troca de modo em `quickstart.md`.
+- `specs/002-outbox-cdc-schedule/`: modos de leitura do outbox (`OUTBOX_TYPE`), com decisões C1 a C11 em `research.md` e a troca de modo em `quickstart.md`. Resultados e recomendações de uso: `docs/decisoes/outbox-cdc.md`.
 - `.claude/hooks/guardas.py`: hooks que bloqueiam violações da constituição e cobram testes e `swagger.yaml` ao encerrar. Se uma regra mudar, ajuste-o e rode `python3 .claude/hooks/test_guardas.py`; não contorne o bloqueio.
 - `docs/diagrams/data/`: C1, C2 e modelos de dados (`dados-*-mvp` e `dados-*-final`) em PlantUML. Implementar o `mvp`; o `final` é evolução. Regenerar os SVG com `plantuml -tsvg docs/diagrams/data/*.puml`.
 - `propmt_build_PRD.md`: prompt que originou o PRD. **Está desatualizado e contradiz o PRD**: descreve CQRS em um único PostgreSQL (`read_schema`). Vale o PRD: MongoDB no read side.
@@ -71,7 +71,8 @@ LEITURA   consumer-consolidation-data <────────┘
 Há **um único caminho** do PostgreSQL ao MongoDB: outbox + RabbitMQ. Não há Kafka nem Debezium.
 
 - **Leitura do outbox:** `EstrategiaOutbox` tem duas implementações, `OutboxSchedule` (padrão) e `OutboxCdc` (replicação lógica do PostgreSQL). Elas só descobrem eventos; publicar é sempre com `PublicarOutbox`. Garantia nova vai em `GarantiasOutbox`, que roda nos dois modos.
-- **CDC:** o slot é temporário de propósito, para o PostgreSQL não acumular log com o serviço parado; a retomada usa os eventos `PENDING`. Não trocar por slot permanente.
+- **Várias instâncias do relay:** todas trabalham; o lote é reservado com `SKIP LOCKED`, e `controle_heartbeat` garante um heartbeat por ciclo. Não introduzir líder nem estado por réplica.
+- **CDC:** o aviso só acorda a instância. O slot é um por conexão e temporário de propósito, para o PostgreSQL não acumular log com o serviço parado; a retomada usa os eventos `PENDING`. Não trocar por slot permanente.
 - **Fronteira dos bancos:** `core-api` e `producer-outbox-relay` só acessam PostgreSQL; `consumer-consolidation-data` e `reports-api` só acessam MongoDB.
 - **Evento desnormalizado:** o payload leva nomes de categoria e meio de pagamento, para o consumidor nunca consultar o lado de escrita.
 - **Atualidade:** sequência contígua por empresa mais heartbeat do relay; é assim que a `reports-api` detecta eventos faltantes (research D1).

@@ -22,9 +22,13 @@ class Agendador {
         Gauge.builder("outbox.pendentes", jdbc, j -> j.sql(
                         "SELECT count(*) FROM outbox_event WHERE status = 'PENDING'").query(Long.class).single())
                 .description("Eventos ainda não publicados").register(metricas);
+        Gauge.builder("outbox.falhos", jdbc, j -> j.sql(
+                        "SELECT count(*) FROM outbox_event WHERE status = 'FAILED'").query(Long.class).single())
+                .description("Eventos que exigem correção manual").register(metricas);
     }
 
-    @Scheduled(fixedDelay = 15_000)
+    /** Verifica a cada 5 s; o envio acontece a cada 15 s, por uma única instância. */
+    @Scheduled(fixedDelay = 5_000)
     void publicarHeartbeat() {
         heartbeat.executar();
     }

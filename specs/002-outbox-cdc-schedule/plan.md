@@ -37,14 +37,15 @@ backend/producer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/
 ├── application/
 │   ├── EstrategiaOutbox.java      # interface dos modos
 │   ├── TipoOutbox.java            # valores de OUTBOX_TYPE
-│   ├── PublicarOutbox.java        # publicação comum: por busca ou por ids
-│   └── PublicarHeartbeat.java     # sem mudança; roda nos dois modos
+│   ├── PublicarOutbox.java        # publicação comum, por lotes reservados
+│   └── PublicarHeartbeat.java     # roda nos dois modos; uma instância por ciclo
 └── infrastructure/
     ├── ConfiguracaoOutbox.java    # cria só o modo escolhido
     ├── OutboxHealthIndicator.java # prontidão
     ├── schedule/OutboxSchedule.java
     └── cdc/{OutboxCdc,CdcProperties,LeitorPgoutput}.java
 backend/core-api/src/main/resources/db/migration/V5__publicacao_outbox_cdc.sql
+backend/core-api/src/main/resources/db/migration/V6__controle_heartbeat.sql
 infra/postgres/usuario-cdc.sh
 ```
 
@@ -53,8 +54,9 @@ infra/postgres/usuario-cdc.sh
 | Variável | Uso |
 | :--- | :--- |
 | `OUTBOX_TYPE` | `SCHEDULE` (padrão) ou `CDC` |
+| `OUTBOX_CDC_DB_URL` | Endereço direto do PostgreSQL para o CDC; sem valor, usa o do relay |
 | `OUTBOX_CDC_DB_PASSWORD` | Senha do usuário `outbox_cdc`; só no modo CDC |
 
 ## Métricas
 
-`outbox_modo{tipo}`, `outbox_pendentes`, `outbox_cdc_atraso_bytes` e `outbox_cdc_retido_bytes`.
+Por instância: `outbox_modo{tipo}`, `outbox_publicados_total`, `outbox_cdc_atraso_bytes` e `outbox_cdc_retido_bytes`. Globais, iguais em todas as instâncias (usar `max`, e não `sum`): `outbox_pendentes` e `outbox_falhos`.
