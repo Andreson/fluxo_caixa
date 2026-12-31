@@ -1,0 +1,198 @@
+openapi: 3.1.0
+info:
+  description: "Leitura, somente para GERENTE. A empresa vem sempre do token."
+  title: reports-api
+  version: 1.0.0
+servers:
+- url: /api/reports
+security:
+- bearerAuth: []
+tags:
+- description: Saldo diário consolidado
+  name: Relatórios
+paths:
+  /v1/reports/daily-balance:
+    get:
+      description: Dias sem movimento repetem o último fechamento. Período máximo
+        de 90 dias.
+      operationId: getDailyBalance
+      parameters:
+      - example: 2026-12-01
+        in: query
+        name: start_date
+        required: true
+        schema:
+          type: string
+          format: date
+      - example: 2026-12-30
+        in: query
+        name: end_date
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BalanceReport"
+          description: Relatório
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Período ou parâmetro inválido
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Token ausente ou inválido
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Somente o GERENTE acessa relatórios
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Relatório indisponível
+      summary: Saldo por dia (GERENTE)
+      tags:
+      - Relatórios
+components:
+  schemas:
+    BalanceItem:
+      type: object
+      properties:
+        changed_after_close:
+          type: boolean
+          description: O saldo mudou depois do encerramento do dia
+        closing_balance:
+          type:
+          - string
+          - "null"
+          example: "-30.00"
+        count:
+          type: integer
+          format: int64
+        late_transactions:
+          type: array
+          description: Lançamentos retroativos que mudaram o saldo do período
+          items:
+            $ref: "#/components/schemas/LateTransaction"
+        net:
+          type: string
+        opening_balance:
+          type:
+          - string
+          - "null"
+        period_end:
+          type: string
+          format: date
+        period_start:
+          type: string
+          format: date
+        total_credits:
+          type: string
+        total_debits:
+          type: string
+      required:
+      - changed_after_close
+      - closing_balance
+      - count
+      - net
+      - opening_balance
+      - period_end
+      - period_start
+      - total_credits
+      - total_debits
+    BalanceReport:
+      type: object
+      description: Saldo por período
+      properties:
+        filtered:
+          type: boolean
+          description: "Verdadeiro quando há filtro e, por isso, não há saldo"
+        freshness:
+          $ref: "#/components/schemas/Freshness"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BalanceItem"
+      required:
+      - filtered
+      - freshness
+      - items
+    Freshness:
+      type: object
+      description: Até quando os lançamentos estão totalmente consolidados
+      properties:
+        status:
+          type: string
+          description: INCOMPLETO se houver pendência há mais de 60 s
+          enum:
+          - ATUALIZADO
+          - INCOMPLETO
+        timezone:
+          type: string
+          example: America/Sao_Paulo
+        updated_until:
+          type:
+          - string
+          - "null"
+          format: date-time
+      required:
+      - status
+      - timezone
+      - updated_until
+    LateTransaction:
+      type: object
+      properties:
+        amount:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        transaction_date:
+          type: string
+          format: date
+        type:
+          type: string
+          enum:
+          - ENTRADA
+          - SAIDA
+    Problem:
+      type: object
+      description: Erro no formato RFC 7807
+      properties:
+        correlation_id:
+          type: string
+        detail:
+          type: string
+        status:
+          type: integer
+          format: int32
+        title:
+          type: string
+        type:
+          type: string
+          format: uri
+          example: urn:fluxo-caixa:problema:periodo-invalido
+      required:
+      - status
+      - title
+      - type
+  securitySchemes:
+    bearerAuth:
+      bearerFormat: JWT
+      scheme: bearer
+      type: http

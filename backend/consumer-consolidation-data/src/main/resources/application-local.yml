@@ -1,0 +1,8 @@
+spring:
+  mongodb:
+    uri: mongodb://consolidation:${CONSOLIDATION_MONGO_PASSWORD}@localhost:27017/fluxo_caixa?directConnection=true&serverSelectionTimeoutMS=3000&connectTimeoutMS=3000&socketTimeoutMS=10000
+  rabbitmq:
+    host: localhost
+
+server:
+  address: 127.0.0.1

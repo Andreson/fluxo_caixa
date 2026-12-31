@@ -1,0 +1,17 @@
+spring:
+  mongodb:
+    uri: mongodb://reports:${REPORTS_MONGO_PASSWORD}@localhost:27017/fluxo_caixa?directConnection=true&serverSelectionTimeoutMS=2000&connectTimeoutMS=2000&socketTimeoutMS=5000
+  data:
+    redis:
+      host: localhost
+
+server:
+  address: 127.0.0.1
+
+management:
+  server:
+    address: 127.0.0.1
+
+app:
+  seguranca:
+    emissor: https://localhost:9443/realms/fluxo-caixa

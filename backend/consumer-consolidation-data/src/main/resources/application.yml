@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: consumer-consolidation-data
+  mongodb:
+    uri: ${CONSOLIDATION_MONGO_URI}
+  rabbitmq:
+    host: ${RABBITMQ_HOST}
+    username: consolidation
+    password: ${CONSOLIDATION_RABBITMQ_PASSWORD}
+    connection-timeout: 3s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        concurrency: 4
+        prefetch: 10
+
+# Sem API: a porta serve só probes e métricas e não vai para o Ingress.
+server:
+  port: 9083
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+
+logging:
+  structured:
+    format:
+      console: ecs

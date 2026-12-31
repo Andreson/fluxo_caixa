@@ -50,14 +50,14 @@
 - [x] T019 Testar a serialização das mensagens contra contracts/events.schema.json em backend/event-contracts/src/test/java/br/com/fluxocaixa/events/EventSchemaTest.java
 - [x] T020 [P] Testar a recusa de token adulterado, expirado, de outra audiência, com `alg: none`, e de perfil insuficiente em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/SecurityIT.java
 - [x] T021 Implementar validação do JWT (somente RS256), papéis e empresa do token na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/security/SecurityConfig.java
-- [ ] T022 [P] Testar os mesmos casos de token e perfil na reports-api em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/SecurityIT.java
-- [ ] T023 Implementar validação do JWT, exigência de GERENTE e empresa do token na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/security/SecurityConfig.java
+- [X] T022 [P] Testar os mesmos casos de token e perfil na reports-api em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/SecurityIT.java
+- [X] T023 Implementar validação do JWT, exigência de GERENTE e empresa do token na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/security/SecurityConfig.java
 - [x] T024 [P] Implementar erros RFC 7807 na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/ProblemHandler.java
-- [ ] T025 [P] Implementar erros RFC 7807 na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ProblemHandler.java
+- [X] T025 [P] Implementar erros RFC 7807 na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ProblemHandler.java
 - [x] T026 [P] Implementar `correlation_id`, `traceparent` e `Cache-Control: no-store` na core-api em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/web/RequestContextFilter.java
-- [ ] T027 [P] Implementar `correlation_id`, `traceparent` e `Cache-Control: no-store` na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/web/RequestContextFilter.java
-- [ ] T028 Configurar TLS, logs JSON sem dados financeiros, health probes e métricas dos quatro serviços em backend/core-api/src/main/resources/application.yml, backend/consumer-outbox-relay/src/main/resources/application.yml, backend/consumer-consolidation-data/src/main/resources/application.yml e backend/reports-api/src/main/resources/application.yml (core-api pronta; faltam os outros três serviços)
-- [ ] T029 [P] Configurar OpenAPI com esquema Bearer JWT em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/openapi/OpenApiConfig.java e backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/openapi/OpenApiConfig.java (core-api pronta; falta a reports-api)
+- [X] T027 [P] Implementar `correlation_id`, `traceparent` e `Cache-Control: no-store` na reports-api em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/web/RequestContextFilter.java
+- [X] T028 Configurar TLS, logs JSON sem dados financeiros, health probes e métricas dos quatro serviços em backend/core-api/src/main/resources/application.yml, backend/consumer-outbox-relay/src/main/resources/application.yml, backend/consumer-consolidation-data/src/main/resources/application.yml e backend/reports-api/src/main/resources/application.yml
+- [X] T029 [P] Configurar OpenAPI com esquema Bearer JWT em backend/core-api/src/main/java/br/com/fluxocaixa/core/infrastructure/openapi/OpenApiConfig.java e backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/openapi/OpenApiConfig.java
 - [ ] T030 [P] Implementar login OIDC com PKCE e contexto de perfil em frontend/src/auth/AuthProvider.tsx
 - [ ] T031 [P] Implementar o cliente HTTP com token, erros RFC 7807 e estado "situação não confirmada" em frontend/src/shared/api/httpClient.ts
 - [ ] T032 Implementar a tela de entrada, as rotas e a navegação por perfil em frontend/src/app/App.tsx
@@ -108,30 +108,30 @@
 
 ### Tests for User Story 2
 
-- [ ] T051 [P] [US2] Testar publicação confirmada, RabbitMQ fora do ar, duas instâncias simultâneas e heartbeat em backend/consumer-outbox-relay/src/test/java/br/com/fluxocaixa/relay/OutboxRelayIT.java
-- [ ] T052 [P] [US2] Testar abertura, fechamento, saldo negativo e dias posteriores em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/domain/SaldoDiarioTest.java
-- [ ] T053 [P] [US2] Testar eventos duplicados, fora de ordem e simultâneos da mesma empresa, com resultado sempre igual, em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/ConsolidacaoIT.java
-- [ ] T054 [P] [US2] Testar MongoDB fora do ar sem perda de mensagens e payload inválido na DLQ em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/FalhasConsumoIT.java
-- [ ] T055 [P] [US2] Testar avanço da sequência contígua, lacunas e cálculo de `atualizadoAte` em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/domain/ControleConsolidacaoTest.java
-- [ ] T056 [P] [US2] Testar contrato, dias sem movimento, limite de 90 dias, `INCOMPLETO`, cache e Redis fora do ar em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/DailyBalanceIT.java
+- [X] T051 [P] [US2] Testar publicação confirmada, RabbitMQ fora do ar, duas instâncias simultâneas e heartbeat em backend/consumer-outbox-relay/src/test/java/br/com/fluxocaixa/relay/OutboxRelayIT.java
+- [X] T052 [P] [US2] Testar abertura, fechamento, saldo negativo e dias posteriores em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/domain/SaldoDiarioTest.java
+- [X] T053 [P] [US2] Testar eventos duplicados, fora de ordem e simultâneos da mesma empresa, com resultado sempre igual, em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/ConsolidacaoIT.java
+- [X] T054 [P] [US2] Testar MongoDB fora do ar sem perda de mensagens e payload inválido na DLQ em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/FalhasConsumoIT.java
+- [X] T055 [P] [US2] Testar avanço da sequência contígua, lacunas e cálculo de `atualizadoAte` em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/domain/ControleConsolidacaoTest.java
+- [X] T056 [P] [US2] Testar contrato, dias sem movimento, limite de 90 dias, `INCOMPLETO`, cache e Redis fora do ar em backend/reports-api/src/test/java/br/com/fluxocaixa/reports/api/DailyBalanceIT.java
 - [ ] T057 [P] [US2] Testar saldo, aviso de incompleto e relatório indisponível sem mostrar zero em frontend/tests/unit/saldo-diario.test.tsx
 
 ### Implementation for User Story 2
 
-- [ ] T058 [P] [US2] Implementar a publicação do outbox com confirmação e nova tentativa em backend/consumer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/PublicarOutbox.java, conforme data-model.md: `outbox_event.status` e `outbox_event.next_attempt_at`
-- [ ] T059 [P] [US2] Implementar o heartbeat a cada 15 s por empresa ativa em backend/consumer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/PublicarHeartbeat.java
-- [ ] T060 [P] [US2] Implementar documentos e índices do MongoDB em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/infrastructure/mongo/, conforme data-model.md: `saldo_diario_consolidado.empresaId`, `saldo_diario_consolidado.dataReferencia`, `totais_diarios._id`, `extrato_lancamentos._id` e `eventos_processados.processadoEm`
-- [ ] T061 [P] [US2] Implementar as regras de saldo e de sequência contígua em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/domain/SaldoDiario.java e backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/domain/ControleConsolidacao.java
-- [ ] T062 [US2] Implementar a transação de consolidação na ordem definida em D2 em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java
-- [ ] T063 [US2] Implementar o tratamento do heartbeat em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ProcessarHeartbeat.java
-- [ ] T064 [US2] Implementar o consumo com `ack` após o commit, espera em falha transitória e DLQ em falha permanente (D6) em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/infrastructure/messaging/ConsolidacaoListener.java
-- [ ] T065 [US2] Implementar a consulta de saldo por dia, com dias sem movimento e atualidade, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ConsultarSaldoDiario.java
-- [ ] T066 [US2] Implementar o cache de 10 s com retorno ao MongoDB em falha em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/cache/RelatorioCache.java
-- [ ] T067 [US2] Implementar GET `/v1/reports/daily-balance`, por dia e sem filtros, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ReportController.java
-- [ ] T068 [US2] Implementar a auditoria de acessos negados da leitura em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/audit/AuditoriaLeituraWriter.java
+- [X] T058 [P] [US2] Implementar a publicação do outbox com confirmação e nova tentativa em backend/consumer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/PublicarOutbox.java, conforme data-model.md: `outbox_event.status` e `outbox_event.next_attempt_at`
+- [X] T059 [P] [US2] Implementar o heartbeat a cada 15 s por empresa ativa em backend/consumer-outbox-relay/src/main/java/br/com/fluxocaixa/relay/application/PublicarHeartbeat.java
+- [X] T060 [P] [US2] Implementar documentos e índices do MongoDB em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/infrastructure/mongo/, conforme data-model.md: `saldo_diario_consolidado.empresaId`, `saldo_diario_consolidado.dataReferencia`, `totais_diarios._id`, `extrato_lancamentos._id` e `eventos_processados.processadoEm`
+- [X] T061 [P] [US2] Implementar as regras de saldo e de sequência contígua em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/domain/SaldoDiario.java e backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/domain/ControleConsolidacao.java
+- [X] T062 [US2] Implementar a transação de consolidação na ordem definida em D2 em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java
+- [X] T063 [US2] Implementar o tratamento do heartbeat em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ProcessarHeartbeat.java
+- [X] T064 [US2] Implementar o consumo com `ack` após o commit, espera em falha transitória e DLQ em falha permanente (D6) em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/infrastructure/messaging/ConsolidacaoListener.java
+- [X] T065 [US2] Implementar a consulta de saldo por dia, com dias sem movimento e atualidade, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/application/ConsultarSaldoDiario.java
+- [X] T066 [US2] Implementar o cache de 10 s com retorno ao MongoDB em falha em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/cache/RelatorioCache.java
+- [X] T067 [US2] Implementar GET `/v1/reports/daily-balance`, por dia e sem filtros, em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/api/ReportController.java
+- [X] T068 [US2] Implementar a auditoria de acessos negados da leitura em backend/reports-api/src/main/java/br/com/fluxocaixa/reports/infrastructure/audit/AuditoriaLeituraWriter.java
 - [ ] T069 [US2] Implementar a tela de saldo com "atualizado até" e aviso de incompleto em frontend/src/features/saldo/SaldoDiarioPage.tsx
 - [ ] T070 [US2] Testar o fluxo de registro até o saldo no navegador em frontend/tests/e2e/registro-e-saldo.spec.ts
-- [ ] T071 [US2] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
+- [X] T071 [US2] Gerar o contrato atualizado em docs/openapi/reports-api/swagger.yaml
 
 **Checkpoint**: primeiro fluxo completo, do registro ao saldo. É o MVP demonstrável.
 
@@ -147,13 +147,13 @@
 
 - [x] T072 [P] [US3] Testar tipo inverso, valor total, motivo obrigatório e recusa de segundo estorno e de estorno de estorno em backend/core-api/src/test/java/br/com/fluxocaixa/core/domain/EstornoTest.java
 - [x] T073 [P] [US3] Testar contrato, `403` para operador, `404` entre empresas, categoria inativa e dois gerentes simultâneos em backend/core-api/src/test/java/br/com/fluxocaixa/core/api/EstornoIT.java
-- [ ] T074 [P] [US3] Testar o estorno consolidado antes e depois do original em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/EstornoConsolidacaoIT.java
+- [X] T074 [P] [US3] Testar o estorno consolidado antes e depois do original em backend/consumer-consolidation-data/src/test/java/br/com/fluxocaixa/consolidation/EstornoConsolidacaoIT.java
 
 ### Implementation for User Story 3
 
 - [x] T075 [US3] Implementar o caso de uso em backend/core-api/src/main/java/br/com/fluxocaixa/core/application/EstornarLancamento.java, conforme data-model.md: `lancamento_caixa.estorno_de_id`, `lancamento_caixa.motivo_estorno` e `lancamento_caixa.status`
 - [x] T076 [US3] Implementar POST `/v1/transactions/{id}/reverse` em backend/core-api/src/main/java/br/com/fluxocaixa/core/api/ReversalController.java
-- [ ] T077 [P] [US3] Marcar o original como estornado no extrato, em qualquer ordem de chegada, em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java
+- [X] T077 [P] [US3] Marcar o original como estornado no extrato, em qualquer ordem de chegada, em backend/consumer-consolidation-data/src/main/java/br/com/fluxocaixa/consolidation/application/ConsolidarLancamento.java
 - [ ] T078 [P] [US3] Adicionar a ação de estorno com motivo, visível só ao gerente, em frontend/src/features/lancamentos/EstornoDialog.tsx
 - [ ] T079 [US3] Testar o estorno no navegador em frontend/tests/e2e/estorno.spec.ts
 - [x] T080 [US3] Gerar o contrato atualizado em docs/openapi/core-api/swagger.yaml

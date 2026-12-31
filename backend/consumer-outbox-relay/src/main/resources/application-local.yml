@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/fluxo_caixa
+  rabbitmq:
+    host: localhost
+
+server:
+  address: 127.0.0.1

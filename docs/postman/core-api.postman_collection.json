@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "Fluxo de Caixa - core-api",
+    "name": "Fluxo de Caixa",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Ordem sugerida: entrar, listar cadastros e registrar. Desligue a verificação de certificado ou importe infra/certs/ca.crt nas configurações do Postman."
+    "description": "Ordem sugerida: entrar, listar cadastros, registrar e consultar o saldo. Desligue a verificação de certificado ou importe infra/certs/ca.crt nas configurações do Postman."
   },
   "auth": {
     "type": "bearer",
@@ -18,6 +18,10 @@
     {
       "key": "core_api",
       "value": "https://localhost:8443/api/core"
+    },
+    {
+      "key": "reports_api",
+      "value": "https://localhost:8444/api/reports"
     },
     {
       "key": "idp",
@@ -69,6 +73,10 @@
     },
     {
       "key": "nova_categoria_nome",
+      "value": ""
+    },
+    {
+      "key": "saldo_antes",
       "value": ""
     }
   ],
@@ -1180,6 +1188,367 @@
             "url": "{{core_api}}/v1/transactions",
             "auth": {
               "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Saldo diário",
+      "item": [
+        {
+          "name": "Entrar como gerente.a",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "postman"
+                },
+                {
+                  "key": "username",
+                  "value": "gerente.a"
+                },
+                {
+                  "key": "password",
+                  "value": "gerente.a-dev"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Saldo de hoje (200)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Espera os lançamentos anteriores serem consolidados e o cache de 10 s vencer.",
+                  "setTimeout(() => {}, 13000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"saldo_antes\", pm.response.json().items[0].closing_balance);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/daily-balance?start_date={{hoje}}&end_date={{hoje}}",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "daily-balance"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "{{hoje}}"
+                },
+                {
+                  "key": "end_date",
+                  "value": "{{hoje}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar entrada de 100,00 (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"chave\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"valor preservado\", () => pm.expect(pm.response.json().amount).to.eql(\"100.00\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{chave}}"
+              }
+            ],
+            "url": "{{core_api}}/v1/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTRADA\",\n  \"amount\": \"100.00\",\n  \"transaction_date\": \"{{hoje}}\",\n  \"category_id\": \"{{categoria_id}}\",\n  \"payment_method_id\": \"{{meio_pagamento_id}}\",\n  \"description\": \"Venda de balcão\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Saldo depois do lançamento (200)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Espera a consolidação e o fim do cache de 10 s.",
+                  "setTimeout(() => {}, 13000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "const centavos = v => Math.round(Number(v) * 100);",
+                  "pm.test(\"fechamento subiu 100,00\", () => pm.expect(centavos(r.items[0].closing_balance) - centavos(pm.collectionVariables.get(\"saldo_antes\"))).to.eql(10000));",
+                  "pm.test(\"saldo atualizado\", () => pm.expect(r.freshness.status).to.eql(\"ATUALIZADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/daily-balance?start_date={{hoje}}&end_date={{hoje}}",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "daily-balance"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "{{hoje}}"
+                },
+                {
+                  "key": "end_date",
+                  "value": "{{hoje}}"
+                }
+              ]
+            },
+            "description": "Aguarda 13 s antes de consultar: o cache dura 10 s."
+          }
+        },
+        {
+          "name": "Saldo desde 3 dias atrás (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"um item por dia\", () => pm.expect(pm.response.json().items).to.have.length(4));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/daily-balance?start_date={{ha_3_dias}}&end_date={{hoje}}",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "daily-balance"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "{{ha_3_dias}}"
+                },
+                {
+                  "key": "end_date",
+                  "value": "{{hoje}}"
+                }
+              ]
+            },
+            "description": "`changed_after_close` indica dia alterado por lançamento retroativo; `late_transactions` mostra a causa."
+          }
+        },
+        {
+          "name": "Período invertido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/daily-balance?start_date={{hoje}}&end_date={{ha_3_dias}}",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "daily-balance"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "{{hoje}}"
+                },
+                {
+                  "key": "end_date",
+                  "value": "{{ha_3_dias}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Entrar como operador.a",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{idp}}/realms/fluxo-caixa/protocol/openid-connect/token",
+            "description": "Guarda o token na variável `token`, usada por todas as demais requisições. Vale 15 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "postman"
+                },
+                {
+                  "key": "username",
+                  "value": "operador.a"
+                },
+                {
+                  "key": "password",
+                  "value": "operador.a-dev"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Operador consulta o saldo (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_api}}/v1/reports/daily-balance?start_date={{hoje}}&end_date={{hoje}}",
+              "host": [
+                "{{reports_api}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "daily-balance"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "{{hoje}}"
+                },
+                {
+                  "key": "end_date",
+                  "value": "{{hoje}}"
+                }
+              ]
             }
           }
         }

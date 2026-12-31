@@ -6,8 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de Soluções). O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
 
-- **Pronto:** ambiente local (`infra/`), `event-contracts` e toda a `core-api`, exceto JWE: lançamentos (com 7 dias retroativos), estorno, categorias e meios de pagamento.
-- **Só estrutura:** `consumer-outbox-relay`, `consumer-consolidation-data`, `reports-api` (apenas POM; incluir o `spring-boot-maven-plugin` junto com a classe principal) e `frontend/`.
+- **Pronto:** ambiente local (`infra/`), `event-contracts` toda a `core-api`, exceto JWE, e o saldo diário completo: `consumer-outbox-relay`, `consumer-consolidation-data` e `GET /v1/reports/daily-balance` na `reports-api`.
+- **Falta na `reports-api`:** filtros, agrupamento, totais por categoria e exportação CSV. Um parâmetro ainda não suportado recebe 400, para não devolver números errados.
+- **Só estrutura:** `frontend/`.
 
 - `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.
 - `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.
@@ -23,14 +24,14 @@ Sistema de controle de fluxo de caixa diário (desafio técnico de Arquiteto de 
 - `infra/`: `docker-compose.yml`, `k8s/`, `k6/`, configuração de mensageria
 - `backend/`: projeto Maven multi-módulo com os quatro workloads Java
 - `frontend/`: interface web em React + TypeScript + Vite
-- `docs/postman/`: coleção para testes manuais da `core-api`
+- `docs/postman/`: coleção para testes manuais das duas APIs
 
 ## Comandos
 
 ```bash
 infra/scripts/preparar-ambiente.sh                        # uma vez: senhas (infra/.env) e certificados
 docker compose -f infra/docker-compose.yml up -d --wait
-infra/scripts/run-core-api.sh                             # https://localhost:8443/api/core
+infra/scripts/run-backend.sh                              # os quatro serviços; run-core-api.sh sobe só a core-api
 
 mvn -f backend/pom.xml test                # unitários (*Test.java)
 mvn -f backend/pom.xml verify              # inclui integração (*IT.java, Testcontainers) e cobertura
@@ -43,9 +44,10 @@ mvn -f backend/pom.xml verify -pl core-api -am -Dit.test=NomeDaClasseIT -Dfailsa
 npm --prefix frontend test                 # também: run lint, run build
 ```
 
-- Usuários de desenvolvimento: `infra/keycloak/README.md`. Swagger UI: `/api/core/swagger-ui/index.html`. Saúde e métricas: porta interna 9081.
-- Os testes de integração estendem `IntegracaoBase`, que compartilha um PostgreSQL com os usuários reais de `infra/postgres`.
-- `run-core-api.sh` executa o jar de `target/`: reinicie-o após rodar `verify`.
+- Usuários de desenvolvimento: `infra/keycloak/README.md`. Swagger UI: `https://localhost:8443/api/core/swagger-ui/index.html` e `https://localhost:8444/api/reports/swagger-ui/index.html`. Saúde e métricas: portas internas 9081 (core), 9082 (relay), 9083 (consolidação) e 9084 (reports).
+- Os testes de integração usam contêineres reais com os usuários e permissões de `infra/`; nas APIs, estendem `IntegracaoBase`.
+- Os scripts `run-*.sh` executam os jars de `target/`: pare-os antes de rodar `verify`.
+- No MongoDB, datas de negócio são texto ISO (`yyyy-MM-dd`) e ids são texto; instantes são `Date`.
 
 ## Arquitetura
 
