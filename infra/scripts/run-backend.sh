@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Executa os quatro serviços Java na máquina local, contra os serviços do Compose. Ctrl+C encerra todos.
+# OUTBOX_TYPE=CDC ou SCHEDULE escolhe como o outbox é lido; sem valor, vale o de infra/.env.
 # Os logs ficam em backend/{modulo}/target/{modulo}.log.
 set -euo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
+tipo_outbox="${OUTBOX_TYPE:-}"
 set -a; . "$raiz/infra/.env"; set +a
+export OUTBOX_TYPE="${tipo_outbox:-${OUTBOX_TYPE:-SCHEDULE}}"
 export SPRING_PROFILES_ACTIVE=local
 export TLS_CERTIFICADO="file:$raiz/infra/certs/servidor.crt"
 export TLS_CHAVE="file:$raiz/infra/certs/servidor.key"
@@ -26,6 +29,7 @@ for servico in core-api:9081 producer-outbox-relay:9082 consumer-consolidation-d
     kill -0 "$!" 2>/dev/null || { echo "$modulo não iniciou; veja o log em target/." >&2; exit 1; }
     sleep 1
   done
+  curl -sf -o /dev/null "http://localhost:$porta/actuator/health" || { echo "$modulo não ficou pronto; veja o log em target/." >&2; exit 1; }
   echo "$modulo no ar"
 done
 echo "Pronto: https://localhost:8443/api/core e https://localhost:8444/api/reports"

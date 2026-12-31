@@ -15,7 +15,7 @@ System_Boundary(sistema, "Fluxo de Caixa Diário") {
   Boundary(escrita, "Escrita") {
     Container(core, "core-api", "Java 21, Spring Boot", "Lançamentos, estornos e categorias")
     ContainerDb(pg, "Banco de escrita", "PostgreSQL", "Fonte de verdade: lancamento_caixa e outbox_event")
-    Container(relay, "producer-outbox-relay", "Java 21, Spring Boot", "Publica o outbox e o heartbeat de consolidação")
+    Container(relay, "producer-outbox-relay", "Java 21, Spring Boot", "Descobre eventos por SCHEDULE ou CDC (OUTBOX_TYPE) e os publica, com o heartbeat")
   }
 
   ContainerQueue(mq, "Mensageria", "RabbitMQ", "cashflow.events, fila de consolidação, retry e DLQ")
@@ -38,7 +38,7 @@ Rel(core, idp, "Obtém chaves para validar o JWT", "HTTPS")
 Rel(reports, idp, "Obtém chaves para validar o JWT", "HTTPS")
 
 Rel(core, pg, "Grava lançamento e evento na mesma transação", "JDBC")
-Rel(relay, pg, "Lê e marca eventos pendentes", "JDBC")
+Rel(relay, pg, "Lê e marca eventos pendentes", "JDBC; replicação lógica no modo CDC")
 Rel(relay, mq, "Publica eventos e heartbeat", "AMQP")
 Rel(mq, consumer, "Entrega eventos (ao menos uma vez)", "AMQP")
 Rel(consumer, mongo, "Atualiza projeções em uma transação", "MongoDB")

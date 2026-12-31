@@ -5,9 +5,12 @@ import br.com.fluxocaixa.relay.infrastructure.Publicador;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Publica um lote do outbox. As linhas ficam bloqueadas até o fim da transação, e outra instância as pula.
+ * Publica eventos pendentes do outbox, buscados pelo próprio serviço ou indicados por id. As linhas ficam bloqueadas até o fim da transação, e outra instância as pula.
  * Se o processo cair após publicar, o lote é reenviado; o consumidor descarta as duplicatas.
  */
 @Service
@@ -47,10 +50,33 @@ public class PublicarOutbox {
                         FROM outbox_event WHERE status = 'PENDING' AND next_attempt_at <= now()
                         ORDER BY next_attempt_at, sequencia LIMIT ? FOR UPDATE SKIP LOCKED""")
                 .param(LOTE).query(Evento.class).list();
-        if (eventos.isEmpty()) {
-            return false;
-        }
+        return publicar(eventos) && eventos.size() == LOTE;
+    }
 
+    /**
+     * Publica os eventos indicados que ainda estejam pendentes e livres.
+     *
+     * @return os ids que ainda não aparecem no banco
+     */
+    @Transactional
+    public Set<UUID> executar(Collection<UUID> ids) {
+        // Antes da busca: quem se tornar visível no meio do caminho é informado como ausente e volta depois.
+        Set<UUID> ausentes = new HashSet<>(ids);
+        jdbc.sql("SELECT id FROM outbox_event WHERE id IN (:ids)").param("ids", ids)
+                .query(UUID.class).list().forEach(ausentes::remove);
+        publicar(jdbc.sql("""
+                        SELECT id, event_type, payload::text AS payload, correlation_id, traceparent
+                        FROM outbox_event WHERE id IN (:ids) AND status = 'PENDING' AND next_attempt_at <= now()
+                        ORDER BY sequencia FOR UPDATE SKIP LOCKED""")
+                .param("ids", ids).query(Evento.class).list());
+        return ausentes;
+    }
+
+    /** @return verdadeiro se todos foram confirmados pelo RabbitMQ */
+    private boolean publicar(List<Evento> eventos) {
+        if (eventos.isEmpty()) {
+            return true;
+        }
         Map<UUID, CorrelationData> envios = new LinkedHashMap<>();
         try {
             for (Evento e : eventos) {
@@ -81,7 +107,7 @@ public class PublicarOutbox {
                             WHERE id IN (:ids)""")
                     .param("maximo", ESPERA_MAXIMA_S).param("ids", pendentes).update();
         }
-        return pendentes.isEmpty() && eventos.size() == LOTE;
+        return pendentes.isEmpty();
     }
 
     private static String routingKey(String eventType) {

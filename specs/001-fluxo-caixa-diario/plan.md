@@ -6,9 +6,9 @@
 
 ## Summary
 
-Registrar créditos, débitos e estornos com disponibilidade independente dos relatórios e exibir o saldo diário consolidado em até 60 s. A escrita usa PostgreSQL com outbox; um relay publica no RabbitMQ; um consumidor idempotente mantém as projeções no MongoDB; a API de relatórios lê MongoDB e Redis. Uma sequência contígua por empresa e um heartbeat permitem informar "atualizado até" e "saldo incompleto" sem cruzar a fronteira entre os bancos.
+Registrar créditos, débitos e estornos com disponibilidade independente dos relatórios e exibir o saldo diário consolidado em até 60 s. A escrita usa PostgreSQL com outbox; um relay publica no RabbitMQ (por busca periódica ou CDC, ver [spec 002](../002-outbox-cdc-schedule/spec.md)); um consumidor idempotente mantém as projeções no MongoDB; a API de relatórios lê MongoDB e Redis. Uma sequência contígua por empresa e um heartbeat permitem informar "atualizado até" e "saldo incompleto" sem cruzar a fronteira entre os bancos.
 
-Diagramas: [C1](../../docs/diagrams/c1-contexto.puml) e [C2](../../docs/diagrams/c2-containers.puml).
+Diagramas: [C1](../../docs/diagrams/data/c1-contexto.puml) e [C2](../../docs/diagrams/data/c2-containers.puml).
 
 ## Technical Context
 

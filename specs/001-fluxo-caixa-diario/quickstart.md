@@ -37,6 +37,8 @@ O realm local traz duas empresas, cada uma com um operador e um gerente. As cred
 | 13 | Registrar um lançamento e procurar valor e descrição nos logs dos quatro serviços | Nenhuma ocorrência; respostas com `Cache-Control: no-store` | NFR-009 |
 | 14 | *(opcional)* Com JWE exigido: enviar JWE válido, reenviar com a mesma chave, enviar JWE adulterado e enviar JSON | `201`; `200` com o original; `400`; `415` | NFR-010 |
 
+Os cenários 1, 3 e 4 valem para os dois valores de `OUTBOX_TYPE`; a troca está no [quickstart da spec 002](../002-outbox-cdc-schedule/quickstart.md).
+
 ## Carga
 
 ```bash

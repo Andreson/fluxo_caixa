@@ -42,7 +42,7 @@
 
 **Decisão**: Redis com TTL único de 10 s, chave formada por empresa e parâmetros normalizados. Se o Redis falhar, consultar o MongoDB.
 
-**Justificativa**: cabe com folga no prazo de 60 s (polling 1 s + consumo + heartbeat 15 s + cache 10 s) e dispensa invalidação entre serviços. O TTL de 1 h do PRD manteria saldos vencidos após reprocessar a DLQ.
+**Justificativa**: cabe com folga no prazo de 60 s (descoberta de até 1 s, ou menos com CDC, + consumo + heartbeat 15 s + cache 10 s) e dispensa invalidação entre serviços. O TTL de 1 h do PRD manteria saldos vencidos após reprocessar a DLQ.
 
 ## D6. Falhas de consumo
 

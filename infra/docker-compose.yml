@@ -5,16 +5,20 @@ name: fluxo-caixa
 services:
   postgres:
     image: postgres:17
+    # Replicação lógica para OUTBOX_TYPE=CDC; o limite impede que um leitor lento encha o disco.
+    command: [postgres, -c, wal_level=logical, -c, max_slot_wal_keep_size=1GB]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?execute infra/scripts/preparar-ambiente.sh}
       CORE_MIGRACAO_PASSWORD: ${CORE_MIGRACAO_PASSWORD}
       CORE_API_DB_PASSWORD: ${CORE_API_DB_PASSWORD}
       OUTBOX_RELAY_DB_PASSWORD: ${OUTBOX_RELAY_DB_PASSWORD}
+      OUTBOX_CDC_DB_PASSWORD: ${OUTBOX_CDC_DB_PASSWORD:?execute infra/scripts/preparar-ambiente.sh}
     ports: ["127.0.0.1:5432:5432"]
     volumes:
       - postgres-dados:/var/lib/postgresql/data
       - ./postgres/init-usuarios.sh:/docker-entrypoint-initdb.d/init-usuarios.sh:ro
+      - ./postgres/usuario-cdc.sh:/docker-entrypoint-initdb.d/usuario-cdc.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U core_api -d fluxo_caixa"]
       interval: 5s

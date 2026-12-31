@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Prepara o ambiente local: infra/.env com senhas aleatórias, certificados e definições do RabbitMQ.
-# Pode ser repetido: não troca senhas nem certificados existentes.
+# Pode ser repetido: só cria o que falta, sem trocar senhas nem certificados existentes.
 set -euo pipefail
 infra="$(cd "$(dirname "$0")/.." && pwd)"
 umask 077
 
-if [[ ! -f "$infra/.env" ]]; then
-  while IFS= read -r linha; do
-    if [[ "$linha" == *= ]]; then echo "$linha$(openssl rand -hex 16)"; fi
-  done < "$infra/.env.example" > "$infra/.env"
-  echo "Senhas geradas em $infra/.env"
-fi
+touch "$infra/.env"
+while IFS= read -r linha; do
+  [[ "$linha" == [A-Z]*=* ]] || continue
+  grep -q "^${linha%%=*}=" "$infra/.env" && continue
+  [[ "$linha" == *= ]] && linha+="$(openssl rand -hex 16)"
+  echo "$linha" >> "$infra/.env"
+  echo "Variável criada em infra/.env: ${linha%%=*}"
+done < "$infra/.env.example"
 umask 022
 "$infra/scripts/gerar-certificados.sh"
 

@@ -22,6 +22,14 @@ spring:
       pool:
         size: 2 # o heartbeat não espera o outbox
 
+app:
+  outbox:
+    tipo: ${OUTBOX_TYPE:SCHEDULE} # SCHEDULE ou CDC
+    cdc: # lido só em OUTBOX_TYPE=CDC
+      url: ${spring.datasource.url}
+      usuario: outbox_cdc
+      senha: ${OUTBOX_CDC_DB_PASSWORD:}
+
 # Sem API: a porta serve só probes e métricas e não vai para o Ingress.
 server:
   port: 9082
@@ -31,6 +39,9 @@ management:
     health:
       probes:
         enabled: true
+      group:
+        readiness:
+          include: readinessState,outbox
   endpoints:
     web:
       exposure:

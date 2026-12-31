@@ -1,6 +1,6 @@
 # PRD — Sistema de Controle de Fluxo de Caixa Diário
 
-> **Versão:** 1.7 (projeções alimentadas por outbox + RabbitMQ, sem Kafka/Debezium; decisões da sabatina de 2026-12-30; detalhes em `specs/001-fluxo-caixa-diario/spec.md`)  
+> **Versão:** 1.8 (outbox lido por busca periódica ou CDC, conforme `OUTBOX_TYPE`; projeções alimentadas por outbox + RabbitMQ, sem Kafka/Debezium; decisões da sabatina de 2026-12-30; detalhes em `specs/001-fluxo-caixa-diario/spec.md`)  
 > **Status:** Pronto para SDD (`/speckit-plan` / Harness)  
 > **Stack Principal:** Java 21, Spring Boot 4.2.x, Springdoc OpenAPI / Swagger UI, PostgreSQL (write side), MongoDB (read side), RabbitMQ, Redis, AWS, Kubernetes (EKS)
 > **Objetivo:** Fonte única da verdade (`spec.md` / `constitution`) para implementação do desafio técnico de Arquiteto de Soluções.
@@ -77,9 +77,19 @@ Permitir estornar um lançamento sem `DELETE` físico.
 
 ### RF-003 — Publicação Assíncrona via Outbox (`producer-outbox-relay`)
 Ler eventos `PENDING` em `outbox_event` e publicá-los no **RabbitMQ** com garantia *at-least-once*.
+
+A variável `OUTBOX_TYPE` define como os eventos são descobertos; a publicação é a mesma nos dois modos. Detalhes em `specs/002-outbox-cdc-schedule/`.
+
+| `OUTBOX_TYPE` | Descoberta | Pré-requisitos |
+| :--- | :--- | :--- |
+| `SCHEDULE` (padrão) | Busca periódica a cada 1 s | Nenhum |
+| `CDC` | Replicação lógica do PostgreSQL (`pgoutput`), com busca de segurança a cada 10 s | `wal_level=logical`, publicação `outbox_cdc` (migration `V5`) e usuário `outbox_cdc` |
+
 * **Critérios de Aceitação:**
-  * **Given** registros `PENDING` em `outbox_event`, **When** o relay executa o ciclo de polling (ex.: `SELECT ... FOR UPDATE SKIP LOCKED`), **Then** publica no exchange `cashflow.events` com `publisher confirms` e marca o registro como `PUBLISHED`.
+  * **Given** registros `PENDING` em `outbox_event`, **When** o relay os descobre, por busca periódica ou CDC, e os reserva (`SELECT ... FOR UPDATE SKIP LOCKED`), **Then** publica no exchange `cashflow.events` com `publisher confirms` e marca o registro como `PUBLISHED`.
   * **Given** indisponibilidade temporária do RabbitMQ, **When** a publicação falha, **Then** incrementa `retry_count` com backoff exponencial sem afetar a `core-api`.
+  * **Given** `OUTBOX_TYPE=CDC`, **When** um lançamento é confirmado, **Then** 95% dos eventos são publicados em até 500 ms, e o serviço parado não faz o PostgreSQL acumular histórico.
+  * **Given** eventos pendentes, **When** `OUTBOX_TYPE` muda e o serviço reinicia, **Then** todos são publicados. Valor inválido impede a inicialização.
 
 ### RF-004 — Consolidação Diária Assíncrona e Idempotente (`consumer-consolidation-data`)
 Consumir os eventos de lançamento do RabbitMQ e atualizar idempotentemente as projeções de leitura no MongoDB.
@@ -128,7 +138,7 @@ Permitir que o Gerente exporte o extrato detalhado em **CSV** (XLSX e PDF ficam 
 ## 5. Modelo de Dados, Mensageria e Contratos
 
 ### 5.1 PostgreSQL — Banco Relacional do Write Side
-* **Owner:** `core-api` (comandos) e `producer-outbox-relay` (somente `outbox_event`).
+* **Owner:** `core-api` (comandos) e `producer-outbox-relay` (somente `outbox_event`; no modo CDC, também lê a publicação `outbox_cdc`, que contém só o `id`).
 * **Tabelas do MVP** (nomes em português):
   * `empresa` (`id`, `razao_social`, `documento`, `fuso_horario`, `ativo`, `criado_em`)
   * `categoria` (`id`, `empresa_id`, `nome`, `ativo`) — nome único por empresa

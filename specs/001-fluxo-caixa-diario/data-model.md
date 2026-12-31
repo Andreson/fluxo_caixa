@@ -54,6 +54,7 @@ O fuso não muda após o primeiro lançamento.
 ### Permissões
 - `core-api`: leitura e inserção; `UPDATE` só em `lancamento_caixa.status`, `categoria.ativo` e `empresa_sequencia`.
 - `producer-outbox-relay`: leitura e atualização em `outbox_event`; leitura de `empresa` (`id`, `ativo`).
+- `outbox_cdc` (só com `OUTBOX_TYPE=CDC`): replicação lógica, sem acesso às tabelas. A publicação `outbox_cdc` contém só o `id` das inclusões em `outbox_event`.
 
 ## MongoDB (leitura)
 
