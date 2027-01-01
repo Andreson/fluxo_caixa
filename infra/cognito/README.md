@@ -15,7 +15,7 @@ Terraform para criar e configurar um User Pool no **Amazon Cognito** espelhando 
 | :--- | :--- |
 | `registrationAllowed = false` | `allow_admin_create_user_only = true` |
 | `defaultSignatureAlgorithm = RS256` | Padrão do Cognito (RS256 via JWKS) |
-| `accessTokenLifespan = 900` (15 min) | `access_token_validity = 15` (`minutes`) |
+| `accessTokenLifespan = 240` (4 min) | `access_token_validity = 15` (`minutes`); **não atende** ao bloqueio de usuário em até 5 minutos e precisa ser revisto antes do uso |
 | `ssoSessionIdleTimeout = 1800` (30 min) | `refresh_token_validity = 60` (`minutes`) |
 | Roles `OPERADOR` e `GERENTE` | Grupos `OPERADOR` e `GERENTE` |
 | Atributo `empresa_id` (somente admin edita) | Atributo `custom:empresa_id` (UUID 36 chars, `write_attributes = []`) |

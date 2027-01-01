@@ -28,7 +28,7 @@ Diagramas: [C1](../../docs/diagrams/data/c1-contexto.puml) e [C2](../../docs/dia
 
 **Constraints**: registro independente da leitura; perda zero de lançamentos; serviços de leitura sem acesso ao PostgreSQL e vice-versa; telas a partir de 360 px, WCAG 2.2 AA e sessão de 30 min sem uso (D16 a D18)
 
-**Scale/Scope**: 7 histórias, 4 telas, 4 serviços. O PRD não informa volume; hipótese de dimensionamento e teste: 1.000 lançamentos por dia por empresa
+**Scale/Scope**: 7 histórias, 4 telas (a de usuários veio na spec 006), 4 serviços. O PRD não informa volume; hipótese de dimensionamento e teste: 1.000 lançamentos por dia por empresa
 
 ## Constitution Check
 

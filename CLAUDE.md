@@ -4,11 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-Sistema de controle de fluxo de caixa diário. O andamento fica em `specs/001-fluxo-caixa-diario/tasks.md`.
+Sistema de controle de fluxo de caixa diário. O andamento fica no `tasks.md` de cada pasta de `specs/`.
 
 - **Pronto:** ambiente local (`infra/`) e os quatro serviços Java; imagens de todos no perfil `apps` do Compose e manifestos em `infra/k8s/`.
 - **Pronto no `frontend/`:** todas as telas do MVP.
-- **MVP concluído e validado:** resultados em `docs/validacao-mvp.md`. Aberto só o JWE (T125 a T132), do segundo MVP.
+- **MVP concluído e validado:** specs 001, 002, 003, 005 e 006; resultados em `docs/validacao-*.md`. Aberto o JWE (T125 a T132 da spec 001), do segundo MVP. A spec 004 (perfil do usuário) só tem `spec.md`.
+- **Homologação no ar** em ECS Fargate, com observabilidade (`docs/observabilidade.md`). Desenho em `docs/diagrams/data/implantacao-homologacao.puml`.
+- **Só código, nunca aplicados na AWS:** `infra/ecs/dados`, `infra/ecs/api-gateway`, `infra/cognito` e `infra/s3`.
 
 - `PRD.md`: **fonte da verdade técnica** (stack, dados, contratos). Leia a seção relevante antes de implementar; os IDs `RF-xxx`, `RNF-xxx` e `RN-xxx` servem para rastrear requisitos em specs e testes.
 - `.specify/memory/constitution.md`: princípios do projeto; prevalece sobre os demais documentos.
@@ -18,15 +20,15 @@ Sistema de controle de fluxo de caixa diário. O andamento fica em `specs/001-fl
 - `specs/006-gestao-usuarios/`: cadastro, bloqueio e nova senha de usuários pelo Gerente (decisões U1 a U10 em `research.md`).
 - `specs/005-exportacao-pdf/`: exportação em PDF com link temporário (decisões P1 a P7 em `research.md`).
 - `.claude/hooks/guardas.py`: hooks que bloqueiam violações da constituição e classes no subpacote errado, e cobram testes e `swagger.yaml` ao encerrar. Se uma regra mudar, ajuste-o e rode `python3 .claude/hooks/test_guardas.py`; não contorne o bloqueio.
-- `docs/diagrams/data/`: C1, C2 e modelos de dados (`dados-*-mvp` e `dados-*-final`) em PlantUML. Implementar o `mvp`; o `final` é evolução. Regenerar os SVG com `plantuml -tsvg docs/diagrams/data/*.puml`.
-- `docs/arquitetura-legado-e-transicao.md`: sistema legado (As Is) e transição por Strangler Fig, com imagens em `assets/`. É proposta: não implementar sem pedido.
+- `docs/diagrams/data/`: C1, C2, implantação da homologação e modelos de dados (`dados-*-mvp` e `dados-*-final`) em PlantUML. O `mvp` é o que está implementado e muda junto com o esquema; o `final` é evolução. Regenerar os SVG com `plantuml -tsvg docs/diagrams/data/*.puml`.
+- Sistema legado (As Is) e transição por Strangler Fig: nas seções do `README.md`, com imagens em `assets/`. É proposta: não implementar sem pedido.
 - `propmt_build_PRD.md` (só local, fora do Git): prompt que originou o PRD. **Está desatualizado e contradiz o PRD**: descreve CQRS em um único PostgreSQL (`read_schema`). Vale o PRD: MongoDB no read side.
 - `harness_sdd_migra_o_cqrs_postgresql_mongodb.md` (só local, fora do Git): origem da separação PostgreSQL/MongoDB. O modelo de dados dele é maior que o MVP; vale o recorte do PRD §5.
 - `schema.sql` (só local, fora do Git): **não usar como migration**. Traz o modelo completo e ainda mantém `saldo_diario_consolidado` no PostgreSQL.
 
 ## Estrutura do repositório
 
-- `infra/`: `docker-compose.yml`, `k8s/` (Kustomize; ver `infra/k8s/README.md`), `k6/`, configuração de mensageria
+- `infra/`: `docker-compose.yml`, `k8s/` (Kustomize; ver `infra/k8s/README.md`), `ecs/` (homologação), demais módulos Terraform, `k6/`, configuração de mensageria
 - Toda a infraestrutura AWS em `infra/` e `.github/` usa obrigatoriamente a região `us-east-2` (Ohio, PRD RNF-011), validada por `infra/scripts/test_ecs.py`.
 - `backend/`: projeto Maven multi-módulo com os quatro workloads Java
 - `frontend/`: interface web em React + TypeScript + Vite
@@ -126,7 +128,7 @@ Pontos que atravessam os módulos:
 - **Corte diário:** segue o timezone do comerciante (padrão `America/Sao_Paulo`), não o do servidor.
 - **Exportação de relatórios:** assíncrona (`202` + polling do job), válida por 15 min. O CSV tem download autenticado; o PDF sai por URL pré-assinada, que não renova o prazo e nunca vai para log (spec 005).
 - **Usuários:** existem só no provedor de identidade; o PostgreSQL guarda validade e aviso (`senha_provisoria`), nunca a senha. Só a `core-api` usa a API administrativa, e nunca dentro do registro de lançamentos.
-- **Rastreamento:** `correlation_id`/`traceparent` é propagado de HTTP até o MongoDB e também nos headers AMQP. O envio ao coletor é ligado por `OTEL_TRACING_ENABLED` (desligado por padrão; no ECS, `RASTREAMENTO_HABILITADO` no `ambiente.env`, só com o coletor no ar). Métrica nova só aparece se entrar na lista de `ObservabilidadeConfig` do serviço.
+- **Rastreamento:** `correlation_id`/`traceparent` é propagado de HTTP até o MongoDB e também nos headers AMQP. O envio ao coletor é ligado por `OTEL_TRACING_ENABLED` (desligado por padrão; no ECS, `RASTREAMENTO_HABILITADO` no `ambiente.env`, só com o coletor no ar; ligado na homologação). Métrica nova só aparece se entrar na lista de `ObservabilidadeConfig` do serviço.
 
 ## Regras de negócio decididas
 

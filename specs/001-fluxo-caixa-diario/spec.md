@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-30
 
-**Status**: Ready for Plan
+**Status**: Implementada, exceto o JWE (segundo MVP)
 
 **Input**: Comerciante registra créditos e débitos, corrige erros por estorno e consulta o saldo diário consolidado, com filtros e exportação. O registro continua funcionando mesmo com a consolidação ou os relatórios fora do ar. Dois perfis: Operador e Gerente. Origem: `PRD.md` e decisões do usuário em 2026-12-30.
 

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-31
 
-**Status**: Aprovada
+**Status**: Implementada
 
 **Input**: User description: "crie uma implementacao na app producer-outbox-relay usando CDC, mantenha a implementacao com schedule e crie envs de profile para definir se o outbox vai ser feito via CDC ou SCHEDULE, use interfaces para desacoplar as implementacoes e de acordo com a variavel de ambiente de profile. chame essa env de OUTBOX_TYPE. ATUALIZE AS DOCUMENTACOES"
 

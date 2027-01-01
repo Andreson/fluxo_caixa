@@ -14,6 +14,8 @@ entity controle_consolidacao {
   ultimoHeartbeat : Heartbeat
   atualizadoAte : Date
   razaoSocial : String
+  fusoHorario : String
+  * versao : Int
 }
 entity Heartbeat <<embutido>> {
   * sequencia : Long
@@ -22,34 +24,34 @@ entity Heartbeat <<embutido>> {
 entity saldo_diario_consolidado {
   * _id : empresaId#data
   --
-  * empresaId : UUID
+  * empresaId : UUID em texto
   * dataReferencia : data ISO
   * saldoAbertura : Decimal128
   * totalEntradas : Decimal128
   * totalSaidas : Decimal128
   * saldoFechamento : Decimal128
-  * quantidadeLancamentos : Int
+  * quantidadeLancamentos : Long
   ..
   UK (empresaId, dataReferencia)
 }
 entity totais_diarios {
   * _id : empresaId#data#tipo#categoriaId#meio
   --
-  * empresaId : UUID
+  * empresaId : UUID em texto
   * dataReferencia : data ISO
   * tipo : ENTRADA | SAIDA
-  * categoriaId : UUID
+  * categoriaId : UUID em texto
   * categoriaNome : String
-  * meioPagamentoCodigo : String
+  * meioPagamento : String
   * total : Decimal128
-  * quantidade : Int
+  * quantidade : Long
   ..
   IDX (empresaId, dataReferencia)
 }
 entity extrato_lancamentos {
   * _id : id do lançamento
   --
-  * empresaId : UUID
+  * empresaId : UUID em texto
   * sequencia : Long
   * categoria : Categoria
   * meioPagamento : MeioPagamento
@@ -60,7 +62,7 @@ entity extrato_lancamentos {
   * dataLancamento : data ISO
   * dataRegistro : data ISO
   * retroativo : Boolean
-  estornoDeId : UUID
+  estornoDeId : UUID em texto
   * criadoEm : Date
   * criadoPor : String
   ..
@@ -69,7 +71,7 @@ entity extrato_lancamentos {
   IDX (estornoDeId)
 }
 entity Categoria <<embutido>> {
-  * id : UUID
+  * id : UUID em texto
   * nome : String
 }
 entity MeioPagamento <<embutido>> {
@@ -83,9 +85,9 @@ entity eventos_processados {
   * processadoEm : Date (TTL 90 dias)
 }
 entity jobs_exportacao {
-  * _id : UUID
+  * _id : UUID em texto
   --
-  * empresaId : UUID
+  * empresaId : UUID em texto
   * solicitadoPor : String
   formato : CSV | PDF
   * status : PENDENTE | PROCESSANDO |
@@ -94,6 +96,7 @@ entity jobs_exportacao {
   chaveArquivo : String
   atualizadoAte : Date
   posseAte : Date
+  * tentativas : Int
   * criadoEm : Date
   concluidoEm : Date
   expiraEm : Date
@@ -101,16 +104,16 @@ entity jobs_exportacao {
   IDX (status, posseAte)
 }
 entity Filtros <<embutido>> {
-  * dataInicio : data ISO
-  * dataFim : data ISO
+  * inicio : data ISO
+  * fim : data ISO
   tipo : ENTRADA | SAIDA
-  categoriaId : UUID
-  meioPagamentoCodigo : String
+  categoriaId : UUID em texto
+  meioPagamento : String
 }
 entity auditoria_leitura {
-  * _id : UUID
+  * _id : UUID em texto
   --
-  * empresaId : UUID
+  * empresaId : UUID em texto
   * usuario : String
   * acao : String
   * ocorridoEm : Date

@@ -1,0 +1,71 @@
+@startuml implantacao-homologacao
+!include <C4/C4_Deployment>
+
+LAYOUT_TOP_DOWN()
+LAYOUT_WITH_LEGEND()
+title Implantação da homologação: AWS, Ohio (us-east-2)
+
+Person(usuario, "Operador e Gerente")
+Person(dev, "Pessoa desenvolvedora")
+
+Deployment_Node(github, "GitHub", "Repositório e Actions") {
+  Container(actions, "Workflows", "GitHub Actions, acesso por OIDC", "CI, deploy de cada contêiner e Terraform")
+}
+
+Deployment_Node(aws, "AWS", "us-east-2") {
+  Deployment_Node(vpc, "VPC", "Duas zonas") {
+    Deployment_Node(publica, "Sub-redes públicas") {
+      Container(alb, "Balanceador", "ALB com WAF", "TLS, rotas e limite de requisições por endereço")
+    }
+    Deployment_Node(privada, "Sub-redes privadas") {
+      Deployment_Node(apps, "Aplicações", "ECS Fargate, 2 tarefas de cada") {
+        Container(web, "frontend", "React, nginx")
+        Container(core, "core-api", "Java 25")
+        Container(relay, "producer-outbox-relay", "Java 25")
+        Container(consumer, "consumer-consolidation-data", "Java 25")
+        Container(reports, "reports-api", "Java 25")
+      }
+      Deployment_Node(dados, "Serviços de apoio", "ECS Fargate, 1 tarefa de cada") {
+        Container(idp, "Keycloak", "Login e usuários")
+        ContainerDb(pg, "PostgreSQL 17", "Escrita; também guarda o Keycloak")
+        ContainerQueue(mq, "RabbitMQ 4.1", "Eventos, retry e DLQ")
+        ContainerDb(mongo, "MongoDB 8.0", "Leitura; replica set de um nó")
+        ContainerDb(redis, "Redis 8", "Cache, sem disco")
+        Container(adot, "adot-collector", "OpenTelemetry (ADOT)", "Coleta métricas e recebe rastros")
+      }
+      Container(ponte, "Ponte", "EC2, sem IP público", "Consulta aos bancos pelo DataGrip")
+    }
+  }
+  Deployment_Node(regionais, "Serviços da AWS") {
+    ContainerDb(efs, "EFS", "Disco dos bancos e da fila")
+    ContainerDb(s3, "S3", "Exportações em CSV e PDF")
+    Container(segredos, "Secrets Manager e ECR", "Senhas, certificados e imagens")
+    Container(cw, "CloudWatch, X-Ray e SNS", "Logs, métricas, painéis, rastros e alarmes")
+  }
+}
+
+Rel(usuario, alb, "Usa", "HTTPS")
+Rel(alb, web, "/", "HTTPS")
+Rel(alb, core, "/api/core", "HTTPS")
+Rel(alb, reports, "/api/reports", "HTTPS")
+Rel(alb, idp, "/auth", "HTTPS")
+Rel(usuario, s3, "Baixa o PDF", "URL pré-assinada")
+
+Rel(core, pg, "Grava", "TLS")
+Rel(core, idp, "Gere usuários", "TLS")
+Rel(relay, pg, "Lê o outbox", "TLS")
+Rel(relay, mq, "Publica", "TLS")
+Rel(mq, consumer, "Entrega", "TLS")
+Rel(consumer, mongo, "Projeta", "TLS")
+Rel(reports, mongo, "Lê", "TLS")
+Rel(reports, redis, "Usa o cache", "TLS")
+Rel(reports, s3, "Grava e lê", "HTTPS")
+Rel(dados, efs, "PostgreSQL, MongoDB e RabbitMQ", "NFS com TLS")
+
+Rel(adot, apps, "Lê métricas dos serviços Java, que enviam rastros", "Prometheus e OTLP")
+Rel(adot, cw, "Envia", "HTTPS")
+Rel(actions, segredos, "Publica imagens e implanta no ECS", "OIDC")
+Rel(dev, ponte, "Abre o túnel", "Session Manager")
+Rel(ponte, pg, "Consulta", "TLS")
+Rel(ponte, mongo, "Consulta", "TLS")
+@enduml

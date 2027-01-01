@@ -2,7 +2,7 @@
 
 Decisões citadas como D1 a D12 estão em [research.md](./research.md). "Comerciante" na spec é `empresa` no banco.
 
-Diagramas do MVP: [PostgreSQL](../../docs/diagrams/dados-postgres-mvp.svg) e [MongoDB](../../docs/diagrams/dados-mongodb-mvp.svg). Evolução, fora do MVP: [PostgreSQL](../../docs/diagrams/dados-postgres-final.svg) e [MongoDB](../../docs/diagrams/dados-mongodb-final.svg).
+Diagramas do MVP: [PostgreSQL](../../docs/diagrams/data/dados-postgres-mvp.svg) e [MongoDB](../../docs/diagrams/data/dados-mongodb-mvp.svg). Evolução, fora do MVP: [PostgreSQL](../../docs/diagrams/data/dados-postgres-final.svg) e [MongoDB](../../docs/diagrams/data/dados-mongodb-final.svg).
 
 ## PostgreSQL (escrita)
 
@@ -51,12 +51,15 @@ O fuso não muda após o primeiro lançamento.
 ### controle_heartbeat
 `id` (sempre 1) · `enviado_em`. Linha única que faz só uma instância do relay enviar o heartbeat em cada ciclo.
 
+### senha_provisoria
+Validade e aviso da senha provisória, nunca a senha. Campos e regras na [spec 006](../006-gestao-usuarios/data-model.md).
+
 ### log_auditoria
-`id` · `empresa_id` · `nome_entidade` · `entidade_id` · `acao` · `executado_por` · `executado_em`. Somente inserção. Registra lançamentos, estornos, categorias e acessos negados da `core-api`.
+`id` · `empresa_id` · `nome_entidade` · `entidade_id` · `acao` · `executado_por` · `executado_em`. Somente inserção. Registra lançamentos, estornos, categorias, gestão de usuários e acessos negados da `core-api`.
 
 ### Permissões
 - `core-api`: leitura e inserção; `UPDATE` só em `lancamento_caixa.status`, `categoria.ativo` e `empresa_sequencia`.
-- `producer-outbox-relay`: leitura e atualização em `outbox_event`; leitura de `empresa` (`id`, `ativo`); leitura e atualização em `controle_heartbeat`.
+- `producer-outbox-relay`: leitura e atualização em `outbox_event`; leitura de `empresa` (`id`, `ativo`, `razao_social`); leitura e atualização em `controle_heartbeat`.
 - `outbox_cdc` (só com `OUTBOX_TYPE=CDC`): replicação lógica, sem acesso às tabelas. A publicação `outbox_cdc` contém só o `id` das inclusões em `outbox_event`.
 
 ## MongoDB (leitura)
@@ -65,12 +68,12 @@ Replica set obrigatório. Valores em `Decimal128`.
 
 | Coleção | `_id` | Campos | Índices |
 | :--- | :--- | :--- | :--- |
-| `controle_consolidacao` | `empresaId` | `sequenciaContigua`, `sequenciasAdiantadas[]`, `ultimoHeartbeat` {`sequencia`, `capturadoEm`}, `atualizadoAte` | |
+| `controle_consolidacao` | `empresaId` | `sequenciaContigua`, `sequenciasAdiantadas[]`, `ultimoHeartbeat` {`sequencia`, `capturadoEm`}, `atualizadoAte`, `razaoSocial`, `fusoHorario`, `versao` | |
 | `saldo_diario_consolidado` | `empresaId#data` | `empresaId`, `dataReferencia`, `saldoAbertura`, `totalEntradas`, `totalSaidas`, `saldoFechamento`, `quantidadeLancamentos` | único (`empresaId`, `dataReferencia`) |
 | `totais_diarios` | `empresaId#data#tipo#categoriaId#meio` | dimensões, `categoriaNome`, `total`, `quantidade` | (`empresaId`, `dataReferencia`) |
 | `extrato_lancamentos` | id do lançamento | `empresaId`, `sequencia`, `categoria`, `meioPagamento`, `tipo`, `status`, `descricao`, `valor`, `dataLancamento`, `dataRegistro`, `retroativo`, `estornoDeId`, `criadoEm`, `criadoPor` | (`empresaId`, `dataLancamento`, `sequencia`); (`empresaId`, `retroativo`, `dataLancamento`); `estornoDeId` |
 | `eventos_processados` | id do evento | `tipoEvento`, `processadoEm` | TTL de 90 dias |
-| `jobs_exportacao` | UUID | `empresaId`, `solicitadoPor`, `status`, `filtros`, `chaveArquivo`, `atualizadoAte`, `posseAte`, `criadoEm`, `concluidoEm`, `expiraEm` | (`status`, `posseAte`) |
+| `jobs_exportacao` | UUID | `empresaId`, `solicitadoPor`, `formato`, `status`, `filtros` {`inicio`, `fim`, `tipo`, `categoriaId`, `meioPagamento`}, `chaveArquivo`, `atualizadoAte`, `posseAte`, `tentativas`, `criadoEm`, `concluidoEm`, `expiraEm` | (`status`, `posseAte`) |
 | `auditoria_leitura` | UUID | `empresaId`, `usuario`, `acao`, `ocorridoEm` | (`empresaId`, `ocorridoEm`) |
 
 **Invariantes**

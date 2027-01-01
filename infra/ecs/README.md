@@ -1,16 +1,19 @@
 # ECS com Fargate
 
-Alternativa ao Kubernetes, com as mesmas imagens, portas, variáveis e limites de escala de `infra/k8s`, que continua valendo. **A homologação está no ar desde 2026-12-31**, com `terraform/` e `conteineres/`. Os serviços gerenciados de `dados/` ainda não foram testados em uma conta AWS.
+Alternativa ao Kubernetes, com as mesmas imagens, portas, variáveis e limites de escala de `infra/k8s`, que continua valendo. **A homologação está no ar desde 2026-12-31**, com `terraform/`, `conteineres/` e `observabilidade/` ([diagrama](../../docs/diagrams/data/implantacao-homologacao.svg)). Os serviços gerenciados de `dados/` ainda não foram testados em uma conta AWS.
 
 | Pasta | Conteúdo |
 | :--- | :--- |
 | `terraform/` | VPC em duas zonas, cluster, ALB com TLS, WAF, ECR, permissões, segredos (sem valores), logs e bucket das exportações |
 | `dados/` | RDS PostgreSQL, DocumentDB, Amazon MQ (RabbitMQ), ElastiCache (Redis) e as permissões da tarefa que cria usuários e filas |
 | `conteineres/` | **Só homologação:** os mesmos serviços e o Keycloak em contêineres no ECS, no lugar de `dados/` ([guia](conteineres/README.md)) |
+| `observabilidade/` | Coletor OpenTelemetry (ADOT), alarmes, painéis e filtros de log; **no ar na homologação** ([guia](../../docs/observabilidade.md)) |
+| `api-gateway/` | API Gateway na frente do ALB; **ainda não criado** ([guia](api-gateway/README.md)) |
 | `ca/` | CAs públicas da AWS, exigidas pelo DocumentDB |
 | `manifestos/<app>/` | `task-definition.json`, `service.json` e, nas aplicações, `autoscaling.json` |
 | `../scripts/ecs.py` | Grava os segredos e, no GitHub Actions, faz o deploy das aplicações |
 | `../scripts/ecs_conteineres.py` | O mesmo para os serviços de `conteineres/` |
+| `../scripts/ecs_observabilidade.py` | Deploy do coletor, no GitHub Actions |
 
 **Quem faz o quê:**
 
@@ -95,6 +98,7 @@ O certificado interno é autoassinado, porque o ALB cifra a conexão até a tare
 
 Em *Actions*, cada aplicação tem o próprio workflow, **Deploy ECS - *aplicação***. Rode primeiro o da `core-api`, por causa das migrations, e depois os demais ([ordem completa](GITHUB.md)).
 
+- **Os quatro serviços Java de uma vez:** workflow **UmbrellaApiDeploy**.
 - **Voltar a uma versão:** informe o commit no campo *versao*.
 - **Se a nova versão falhar,** o ECS volta à anterior e o fluxo termina com erro. As migrations não voltam: cada uma precisa ser compatível com a versão anterior.
 - **Se faltar uma imagem,** nada muda.
@@ -104,7 +108,7 @@ Em *Actions*, cada aplicação tem o próprio workflow, **Deploy ECS - *aplicaç
 
 - **Certificados:** o Fargate não monta segredos como arquivo. As APIs Java recebem o PEM por variável; no frontend, o contêiner `preparar` grava os arquivos.
 - **Contêiner `preparar`:** roda como root por um instante, só para liberar o `/tmp`, porque os volumes do Fargate nascem sem permissão para outros usuários. A aplicação roda sem root, sem privilégios e com o disco só para leitura.
-- **Métricas:** as portas de gestão só aceitam o ALB. Para o Prometheus de `infra/observabilidade`, libere o grupo dele.
+- **Métricas:** as portas de gestão só aceitam o ALB e o coletor de `observabilidade/`, que as envia ao CloudWatch. Os alertas de `infra/observabilidade` são para um Prometheus próprio, que não existe no ECS.
 - **Memória:** relay e consolidação usam 1 GB, conforme a [estimativa de custos](../../docs/decisoes/custos-aws.md).
 - **Modo CDC:** use `cdc = true` em `dados/`, aplique e reinicie o RDS se ele já existia. Depois defina `OUTBOX_TYPE=CDC`, repita a etapa 3 e faça um deploy.
 

@@ -5,14 +5,14 @@ LAYOUT_WITH_LEGEND()
 title C1 - Contexto: Controle de Fluxo de Caixa Diário
 
 Person(operador, "Operador", "Cadastra categorias e faz lançamentos")
-Person(gerente, "Gerente", "Faz o mesmo que o Operador, estorna, consulta relatórios e exporta")
+Person(gerente, "Gerente", "Faz o mesmo que o Operador, estorna, consulta relatórios, exporta e gere os usuários da empresa")
 
 System(sistema, "Fluxo de Caixa Diário", "Registra créditos e débitos e mostra o saldo diário consolidado")
-System_Ext(idp, "Provedor de Identidade", "Keycloak no ambiente local; Amazon Cognito na AWS")
+System_Ext(idp, "Provedor de Identidade", "Keycloak, no ambiente local e na homologação. Na produção, ainda não criada, o desenho prevê o Amazon Cognito")
 
 Rel(operador, sistema, "Registra lançamentos e categorias", "HTTPS")
-Rel(gerente, sistema, "Registra, estorna, consulta e exporta CSV e PDF", "HTTPS")
-Rel(operador, idp, "Entra", "OIDC")
-Rel(gerente, idp, "Entra", "OIDC")
-Rel(sistema, idp, "Valida identidade, perfil e empresa", "OIDC / JWT")
+Rel(gerente, sistema, "Registra, estorna, consulta, exporta CSV e PDF e gere usuários", "HTTPS")
+Rel(operador, idp, "Entra e troca a senha provisória", "OIDC")
+Rel(gerente, idp, "Entra e troca a senha provisória", "OIDC")
+Rel(sistema, idp, "Valida identidade, perfil e empresa; cadastra e bloqueia usuários", "OIDC / JWT e API administrativa")
 @enduml

@@ -14,6 +14,9 @@ entity controle_consolidacao {
   * sequenciasAdiantadas : Long[]
   ultimoHeartbeat : Heartbeat
   atualizadoAte : Date
+  razaoSocial : String
+  fusoHorario : String
+  * versao : Int
 }
 entity Heartbeat <<embutido>> {
   * sequencia : Long
@@ -22,8 +25,8 @@ entity Heartbeat <<embutido>> {
 entity saldo_diario_consolidado {
   * _id : empresaId#data#(contaId | GERAL)
   --
-  * empresaId : UUID
-  contaId : UUID (nulo = geral) [+]
+  * empresaId : UUID em texto
+  contaId : UUID em texto (nulo = geral) [+]
   * dataReferencia : data ISO
   * saldoAbertura : Decimal128
   * entradasRealizadas : Decimal128 (MVP: totalEntradas)
@@ -32,7 +35,7 @@ entity saldo_diario_consolidado {
   * saidasPrevistas : Decimal128 [+]
   * saldoFechamentoRealizado : Decimal128 (MVP: saldoFechamento)
   * saldoFechamentoProjetado : Decimal128 [+]
-  * quantidadeLancamentos : Int
+  * quantidadeLancamentos : Long
   * conciliado : Boolean [+]
   ..
   UK (empresaId, dataReferencia, contaId)
@@ -40,18 +43,18 @@ entity saldo_diario_consolidado {
 entity totais_diarios {
   * _id : empresaId#data#dimensões
   --
-  * empresaId : UUID
+  * empresaId : UUID em texto
   * dataReferencia : data ISO
-  contaId : UUID [+]
+  contaId : UUID em texto [+]
   * tipo : ENTRADA | SAIDA
   * status : LIQUIDADO | PREVISTO [+]
-  * categoriaId : UUID
+  * categoriaId : UUID em texto
   * categoriaNome : String
   * grupoFluxoCaixa : String [+]
-  centroCustoId : UUID [+]
-  * meioPagamentoCodigo : String
+  centroCustoId : UUID em texto [+]
+  * meioPagamento : String
   * total : Decimal128
-  * quantidade : Int
+  * quantidade : Long
   ..
   IDX (empresaId, dataReferencia)
   IDX (empresaId, categoriaId, dataReferencia) [+]
@@ -59,7 +62,7 @@ entity totais_diarios {
 entity extrato_lancamentos {
   * _id : id do lançamento
   --
-  * empresaId : UUID
+  * empresaId : UUID em texto
   * sequencia : Long
   * conta : Conta [+]
   * categoria : Categoria
@@ -78,9 +81,9 @@ entity extrato_lancamentos {
   dataLiquidacao : data ISO (MVP: dataLancamento)
   * dataRegistro : data ISO
   * retroativo : Boolean
-  estornoDeId : UUID
-  parTransferenciaId : UUID [+]
-  regraRecorrenciaId : UUID [+]
+  estornoDeId : UUID em texto
+  parTransferenciaId : UUID em texto [+]
+  regraRecorrenciaId : UUID em texto [+]
   anexos : Anexo[] [+]
   * criadoEm : Date
   * criadoPor : String
@@ -91,21 +94,21 @@ entity extrato_lancamentos {
   IDX (estornoDeId)
 }
 entity Conta <<futuro>> {
-  * id : UUID
+  * id : UUID em texto
   * nome : String
 }
 entity Categoria <<embutido>> {
-  * id : UUID
+  * id : UUID em texto
   * nome : String
   * grupoFluxoCaixa : String [+]
 }
 entity CentroCusto <<futuro>> {
-  * id : UUID
+  * id : UUID em texto
   * codigo : String
   * nome : String
 }
 entity ParceiroNegocio <<futuro>> {
-  * id : UUID
+  * id : UUID em texto
   * nome : String
   * tipo : String
 }
@@ -114,7 +117,7 @@ entity MeioPagamento <<embutido>> {
   * descricao : String
 }
 entity Anexo <<futuro>> {
-  * id : UUID
+  * id : UUID em texto
   * nomeArquivo : String
   * tipoConteudo : String
 }
@@ -125,9 +128,9 @@ entity eventos_processados {
   * processadoEm : Date (TTL 90 dias)
 }
 entity jobs_exportacao {
-  * _id : UUID
+  * _id : UUID em texto
   --
-  * empresaId : UUID
+  * empresaId : UUID em texto
   * solicitadoPor : String
   * formato : CSV | XLSX | PDF [+]
   * status : PENDENTE | PROCESSANDO |
@@ -136,6 +139,7 @@ entity jobs_exportacao {
   chaveArquivo : String
   atualizadoAte : Date
   posseAte : Date
+  * tentativas : Int
   * criadoEm : Date
   concluidoEm : Date
   expiraEm : Date
@@ -143,18 +147,18 @@ entity jobs_exportacao {
   IDX (status, posseAte)
 }
 entity Filtros <<embutido>> {
-  * dataInicio : data ISO
-  * dataFim : data ISO
+  * inicio : data ISO
+  * fim : data ISO
   tipo : ENTRADA | SAIDA
-  categoriaId : UUID
-  meioPagamentoCodigo : String
-  contaId : UUID [+]
-  centroCustoId : UUID [+]
+  categoriaId : UUID em texto
+  meioPagamento : String
+  contaId : UUID em texto [+]
+  centroCustoId : UUID em texto [+]
 }
 entity auditoria_leitura {
-  * _id : UUID
+  * _id : UUID em texto
   --
-  * empresaId : UUID
+  * empresaId : UUID em texto
   * usuario : String
   * acao : String
   * ocorridoEm : Date

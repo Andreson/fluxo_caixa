@@ -24,12 +24,13 @@ entity categoria {
   * ativo : BOOLEAN
   ..
   UK (empresa_id, lower(nome))
+  UK (empresa_id, id)
 }
 entity meio_pagamento {
   * id : UUID <<PK>>
   --
   * codigo : VARCHAR(30) <<UK>>
-  * descricao : VARCHAR(100)
+  * descricao : VARCHAR(80)
 }
 entity lancamento_caixa {
   * id : UUID <<PK>>
@@ -48,10 +49,11 @@ entity lancamento_caixa {
   * chave_idempotencia : VARCHAR(100)
   * hash_requisicao : VARCHAR(64)
   * criado_em : TIMESTAMPTZ
-  * criado_por : VARCHAR(120)
+  * criado_por : VARCHAR(255)
   ..
   UK (empresa_id, sequencia)
   UK (empresa_id, chave_idempotencia)
+  FK (empresa_id, categoria_id)
 }
 entity outbox_event {
   * id : UUID <<PK>>
@@ -60,15 +62,22 @@ entity outbox_event {
   * sequencia : BIGINT
   * aggregate_type : VARCHAR(50)
   * aggregate_id : UUID
-  * event_type : VARCHAR(60)
+  * event_type : VARCHAR(50)
   * payload : JSONB
-  correlation_id : VARCHAR(100)
-  traceparent : VARCHAR(55)
+  * correlation_id : VARCHAR(64)
+  * traceparent : VARCHAR(55)
   * status : PENDING | PUBLISHED | FAILED
   * retry_count : INT
   * next_attempt_at : TIMESTAMPTZ
   * created_at : TIMESTAMPTZ
   published_at : TIMESTAMPTZ
+  ..
+  UK (empresa_id, sequencia)
+}
+entity controle_heartbeat {
+  * id : SMALLINT <<PK>> (sempre 1)
+  --
+  * enviado_em : TIMESTAMPTZ
 }
 entity senha_provisoria {
   * id : UUID <<PK>>
@@ -86,10 +95,10 @@ entity log_auditoria {
   * id : UUID <<PK>>
   --
   * empresa_id : UUID <<FK>>
-  * nome_entidade : VARCHAR(80)
+  * nome_entidade : VARCHAR(50)
   entidade_id : UUID
   * acao : VARCHAR(30)
-  * executado_por : VARCHAR(120)
+  * executado_por : VARCHAR(255)
   * executado_em : TIMESTAMPTZ
 }
 
@@ -103,4 +112,5 @@ categoria ||--o{ lancamento_caixa
 meio_pagamento ||--o{ lancamento_caixa
 lancamento_caixa |o--o| lancamento_caixa : estorna
 lancamento_caixa ||..|| outbox_event : "aggregate_id (sem FK)"
+senha_provisoria -[hidden]- controle_heartbeat
 @enduml

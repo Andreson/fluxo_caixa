@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-31
 
-**Status**: Ready for Plan
+**Status**: Implementada
 
 **Input**: User description: "crie uma regra ou um hook para sempre criar subpackages na app para separar classes de DTO, VO, record, em pacotes separados de classes de lógica. Ex.: no pacote core/api, criar os subpackages controllers e dto para as classes de request e response. Use a mesma lógica em todos os pacotes da aplicação; o pacote de persistence separe em dois subpackages, um para repositories e outro para entities."
 

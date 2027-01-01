@@ -1,8 +1,8 @@
 # PRD — Sistema de Controle de Fluxo de Caixa Diário
 
-> **Versão:** 1.8 (outbox lido por busca periódica ou CDC, conforme `OUTBOX_TYPE`; projeções alimentadas por outbox + RabbitMQ, sem Kafka/Debezium; decisões de alinhamento de 2026-12-30; detalhes em `specs/001-fluxo-caixa-diario/spec.md`)  
-> **Status:** Pronto para SDD (`/speckit-plan` / Harness)  
-> **Stack Principal:** Java 25, Spring Boot 4.2.x, Springdoc OpenAPI / Swagger UI, PostgreSQL (write side), MongoDB (read side), RabbitMQ, Redis, AWS, Kubernetes (EKS)
+> **Versão:** 1.9 (documento alinhado ao sistema construído em 2026-12-31; outbox lido por busca periódica ou CDC, conforme `OUTBOX_TYPE`; projeções alimentadas por outbox + RabbitMQ, sem Kafka/Debezium; decisões de alinhamento de 2026-12-30; detalhes em `specs/001-fluxo-caixa-diario/spec.md`)  
+> **Status:** MVP implementado e validado (`docs/validacao-mvp.md`); homologação no ar em ECS Fargate. Pendente: JWE, do segundo MVP  
+> **Stack Principal:** Java 25, Spring Boot 4.2.x, Springdoc OpenAPI / Swagger UI, PostgreSQL (write side), MongoDB (read side), RabbitMQ, Redis, React, AWS (ECS Fargate na homologação; EKS no desenho de produção)
 > **Objetivo:** Fonte única da verdade (`spec.md` / `constitution`) para a especificação e implementação do Sistema de Controle de Fluxo de Caixa Diário.
 
 ---
@@ -24,7 +24,7 @@ Um comerciante precisa controlar seu fluxo de caixa diário registrando entradas
 * O estorno é exclusivo do Gerente.
 
 ### 1.3 Organização do Repositório
-* `infra/`: `docker-compose.yml`, manifestos em `infra/k8s/`, configuração de mensageria, scripts k6 em `infra/k6/`.
+* `infra/`: `docker-compose.yml`, manifestos em `infra/k8s/`, Terraform e definições do ECS em `infra/ecs/`, configuração de mensageria, scripts k6 em `infra/k6/`.
 * `backend/`: projeto Maven multi-módulo com os 4 workloads Java.
 * `frontend/`: interface web com 5 telas (entrada, novo lançamento, lançamentos recentes, relatórios e usuários). Stack: React + TypeScript + Vite.
 
@@ -32,6 +32,7 @@ Um comerciante precisa controlar seu fluxo de caixa diário registrando entradas
 | Escopo | O que entra |
 | :--- | :--- |
 | **MVP (Ambiente Local)** | Os 4 workloads em Java (`core-api`, `producer-outbox-relay`, `consumer-consolidation-data`, `reports-api`), interface web (`frontend/`), `docker-compose.yml` (PostgreSQL, MongoDB, RabbitMQ, Redis, MinIO), migrations Flyway, **Swagger/OpenAPI 3 + Swagger UI** com geração automática de `swagger.yaml` via Maven, **suíte completa de testes automatizados** (unitários, integração com Testcontainers e carga k6), manifestos Kubernetes (`Deployment`, `Service`, `Ingress`, `ConfigMap`, `Secret`, `HPA`) e documentação arquitetural completa no `README.md`. |
+| **Homologação (AWS, no ar)** | As cinco aplicações e os serviços de apoio (PostgreSQL, MongoDB, RabbitMQ, Redis e Keycloak) em ECS Fargate, exportações no S3, ALB com WAF e observabilidade com coletor OpenTelemetry, CloudWatch e X-Ray. Detalhes em `infra/ecs/README.md` e `docs/observabilidade.md`. |
 | **Arquitetura Alvo (AWS / Evolução)** | Provisionamento real em Amazon EKS, RDS PostgreSQL Multi-AZ como write side, MongoDB gerenciado como read side, Amazon MQ (RabbitMQ), ElastiCache (Redis), S3 para exportações, AWS Cognito/ALB/WAF e trilha OLAP futura para histórico > 1 ano. |
 
 ---
@@ -42,8 +43,8 @@ Um comerciante precisa controlar seu fluxo de caixa diário registrando entradas
 * **Core Domain — Lançamentos Financeiros (Write Side):** `core-api` + `producer-outbox-relay`.
 * **Core Domain — Consolidação Diária e Relatórios (Read Side / CQRS):** `consumer-consolidation-data` + MongoDB + `reports-api`.
 * **Supporting Subdomain — Comerciante e Classificação:** Módulo interno na `core-api` (Merchant, Categorias, Meios de Pagamento).
-* **Generic Subdomain — Identidade e Acesso (IAM):** Delegado a IdP externo (AWS Cognito / Keycloak via OAuth2/OIDC/JWT).
-* **Generic Subdomain — Observabilidade e Auditoria:** OpenTelemetry, logs JSON estruturados e Prometheus/Grafana.
+* **Generic Subdomain — Identidade e Acesso (IAM):** Delegado a IdP externo via OAuth2/OIDC/JWT: Keycloak no ambiente local e na homologação; Cognito no desenho de produção.
+* **Generic Subdomain — Observabilidade e Auditoria:** OpenTelemetry, logs JSON estruturados e métricas em formato Prometheus, enviadas ao CloudWatch na homologação.
 
 ### 2.2 Capacidades de Negócio e Técnicas
 * **Core:** Gestão de Lançamentos (débito/crédito/estorno), Consolidação Diária Assíncrona, Geração e Exportação de Relatórios.
@@ -148,13 +149,15 @@ Permitir que o Gerente cadastre Operadores e Gerentes, os desabilite e reabilite
 ## 5. Modelo de Dados, Mensageria e Contratos
 
 ### 5.1 PostgreSQL — Banco Relacional do Write Side
-* **Owner:** `core-api` (comandos) e `producer-outbox-relay` (somente `outbox_event`; no modo CDC, também lê a publicação `outbox_cdc`, que contém só o `id`).
+* **Owner:** `core-api` (comandos) e `producer-outbox-relay` (`outbox_event` e `controle_heartbeat`; lê `id`, `ativo` e `razao_social` de `empresa`; no modo CDC, também lê a publicação `outbox_cdc`, que contém só o `id`).
 * **Tabelas do MVP** (nomes em português):
   * `empresa` (`id`, `razao_social`, `documento`, `fuso_horario`, `ativo`, `criado_em`)
+  * `empresa_sequencia` (`empresa_id`, `ultima_sequencia`) — numeração contígua dos lançamentos
   * `categoria` (`id`, `empresa_id`, `nome`, `ativo`) — nome único por empresa
   * `meio_pagamento` (`id`, `codigo`, `descricao`) — carga fixa via migration
-  * `lancamento_caixa` (`id`, `empresa_id`, `categoria_id`, `meio_pagamento_id`, `estorno_de_id`, `motivo_estorno`, `tipo` `ENTRADA`/`SAIDA`, `status` `LIQUIDADO`/`ESTORNADO`, `valor` `NUMERIC(15,2)` > 0, `data_lancamento`, `descricao`, `chave_idempotencia`, `criado_em`, `criado_por`)
-  * `outbox_event` (`id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload` JSONB, `correlation_id`, `status` `PENDING`/`PUBLISHED`/`FAILED`, `retry_count`, `created_at`, `published_at`)
+  * `lancamento_caixa` (`id`, `empresa_id`, `categoria_id`, `meio_pagamento_id`, `estorno_de_id`, `motivo_estorno`, `sequencia`, `tipo` `ENTRADA`/`SAIDA`, `status` `LIQUIDADO`/`ESTORNADO`, `valor` `NUMERIC(15,2)` > 0, `data_lancamento`, `descricao`, `chave_idempotencia`, `hash_requisicao`, `criado_em`, `criado_por`)
+  * `outbox_event` (`id`, `empresa_id`, `sequencia`, `aggregate_type`, `aggregate_id`, `event_type`, `payload` JSONB, `correlation_id`, `traceparent`, `status` `PENDING`/`PUBLISHED`/`FAILED`, `retry_count`, `next_attempt_at`, `created_at`, `published_at`)
+  * `controle_heartbeat` (`id`, `enviado_em`) — linha única; garante um heartbeat por ciclo entre as instâncias do relay
   * `log_auditoria` (`id`, `empresa_id`, `nome_entidade`, `entidade_id`, `acao`, `executado_por`, `executado_em`)
   * `senha_provisoria` (`id`, `usuario_id`, `empresa_id`, `motivo`, `gerada_por`, `gerada_em`, `expira_em`, `situacao`, `aviso_lido_em`) — validade e aviso de redefinição; nunca guarda a senha. Os usuários ficam só no provedor de identidade
 * **Restrições de banco:** `UNIQUE (empresa_id, chave_idempotencia)` e `UNIQUE (estorno_de_id)`, que impede dois estornos do mesmo lançamento.
@@ -166,7 +169,7 @@ Permitir que o Gerente cadastre Operadores e Gerentes, os desabilite e reabilite
 * **Coleções:**
   * `saldo_diario_consolidado`: abertura, entradas, saídas e fechamento por empresa e dia.
   * `totais_diarios`: totais por empresa, dia, tipo, categoria e meio de pagamento; atende a filtros combinados.
-  * `controle_consolidacao`: sequência contígua aplicada e `atualizadoAte` por empresa.
+  * `controle_consolidacao`: sequência contígua aplicada, último heartbeat, `atualizadoAte`, razão social e fuso por empresa.
   * `extrato_lancamentos`: lançamentos individuais, para exportação e identificação de retroativos.
   * `eventos_processados` (`_id` = id do evento no outbox, `tipoEvento`, `processadoEm`) — deduplicação, com TTL de 90 dias.
   * `jobs_exportacao` e `auditoria_leitura`: gravadas pela `reports-api`.
@@ -226,7 +229,7 @@ Permitir que o Gerente cadastre Operadores e Gerentes, os desabilite e reabilite
 
 ## 6. Arquitetura de Implantação (AWS + Kubernetes)
 
-Esta seção descreve a arquitetura alvo de produção. A homologação, no ar desde 2026-12-31, usa ECS Fargate com os bancos em contêineres: `infra/ecs/README.md`.
+Esta seção descreve a arquitetura alvo de produção. A homologação, no ar desde 2026-12-31, usa ECS Fargate com os bancos em contêineres: `infra/ecs/README.md` e o diagrama `docs/diagrams/data/implantacao-homologacao.svg`.
 
 ### 6.1 Serviços Gerenciados na AWS
 
@@ -259,8 +262,8 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 ## 7. Segurança, Observabilidade e Arquitetura de Transição
 
 * **Segurança:** JWS garante autoria e integridade do token; a confidencialidade vem do TLS, pois JWS não criptografa. `core-api` e `reports-api` validam assinatura, algoritmo, emissor, audiência e validade, e recusam tokens sem assinatura (`alg: none`). O token vale 4 minutos, para o bloqueio de um usuário ter efeito em até 5. A API administrativa do provedor é usada só pela `core-api`, por endereço interno. Além disso, princípio do menor privilégio com credenciais segregadas para PostgreSQL e MongoDB, sem secrets hardcoded no Git, container rodando como usuário `non-root`.
-* **Observabilidade:** Propagação de `traceparent` / `correlation_id` em HTTP -> PostgreSQL/outbox -> RabbitMQ (header AMQP) -> `consumer-consolidation-data` -> MongoDB e logs JSON.
-* **Arquitetura de Transição (Legado -> Alvo):** Caso exista um monolito legado, aplicar o padrão **Strangler Fig**: (1) direcionar novos lançamentos para a `core-api` via Ingress/API Gateway; (2) popular as projeções MongoDB com uma carga inicial consistente e, depois, pelos eventos do outbox; (3) migrar leituras para `reports-api` gradualmente; (4) descomissionar o legado. Detalhes e diagramas: `docs/arquitetura-legado-e-transicao.md`.
+* **Observabilidade:** Propagação de `traceparent` / `correlation_id` em HTTP -> PostgreSQL/outbox -> RabbitMQ (header AMQP) -> `consumer-consolidation-data` -> MongoDB e logs JSON. Na homologação, um coletor OpenTelemetry (ADOT) envia métricas ao CloudWatch e rastros ao X-Ray, com alarmes e painéis: `docs/observabilidade.md`.
+* **Arquitetura de Transição (Legado -> Alvo):** Caso exista um monolito legado, aplicar o padrão **Strangler Fig**: (1) direcionar novos lançamentos para a `core-api` via Ingress/API Gateway; (2) popular as projeções MongoDB com uma carga inicial consistente e, depois, pelos eventos do outbox; (3) migrar leituras para `reports-api` gradualmente; (4) descomissionar o legado. Detalhes e diagramas: seções "Sistema legado" e "Arquitetura de transição" do `README.md`.
 
 ---
 
@@ -291,7 +294,7 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 2. **Fase 2 (Write Side):** `core-api` (lançamentos, estorno, idempotência, outbox, anotações Swagger) + geração do `swagger.yaml` + testes unitários e de integração com Testcontainers.
 3. **Fase 3 (Mensageria):** `producer-outbox-relay` + topologia RabbitMQ para eventos de domínio + testes de integração.
 4. **Fase 4 (Read Side):** `consumer-consolidation-data` atualizando projeções MongoDB + `reports-api` (MongoDB + Redis + endpoints de relatório + stub/job de exportação + anotações Swagger) + geração do `swagger.yaml` + testes unitários e de integração.
-5. **Fase 5 (Frontend):** as 4 telas em `frontend/`, com permissões por perfil validadas no backend.
+5. **Fase 5 (Frontend):** as 5 telas em `frontend/`, com permissões por perfil validadas no backend.
 6. **Fase 6 (Infra, Carga & Entrega):** Manifestos Kubernetes (`infra/k8s/`), teste de carga **k6** (validando **50 req/s** e perda <= 5%) e `README.md` final (incluindo o comando Maven para atualizar os arquivos `swagger.yaml`).
 7. **Segundo MVP:** JWE no corpo do `POST /v1/transactions`.
 
@@ -304,5 +307,5 @@ Todos os workloads devem possuir manifestos declarativos em `infra/k8s/` com:
 * [x] **Stack do `frontend/`:** React + TypeScript + Vite.
 * [x] **Exportação local:** MinIO, compatível com S3, no `docker-compose.yml`.
 * [x] **Java 25, Maven e Spring Boot 4.2.1.** A linha 3.x perdeu o suporte aberto em 2026-06-30.
-* [x] **Estimativa de custos (FinOps):** `docs/decisoes/custos-aws.md`, a resumir no `README.md`.
+* [x] **Estimativa de custos (FinOps):** `docs/decisoes/custos-aws.md`, com resumo no `README.md`.
 * [x] **JWE:** adiado para o segundo MVP (decidido em 2026-12-31).

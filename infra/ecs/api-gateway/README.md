@@ -1,5 +1,9 @@
 # AWS API Gateway para as APIs Java no ECS
 
+> **Ainda não foi criado na AWS.** Hoje o acesso é direto pelo ALB.
+>
+> **Falta uma rota:** `POST /api/reports/v1/reports/export/{jobId}/download-link`, do link do PDF, não está em `rotas.tf`. Inclua-a antes de aplicar, ou a exportação em PDF não funcionará pelo gateway.
+
 Terraform para provisionar um **API Gateway v2 (HTTP API)** na região `us-east-2`, conectado de forma privada aos contêineres ECS Fargate (`core-api` e `reports-api`) via **VPC Link** → **listener HTTPS do ALB** (com verificação TLS SNI do domínio da plataforma).
 
 | Arquivo | Conteúdo |
@@ -36,7 +40,7 @@ Terraform para provisionar um **API Gateway v2 (HTTP API)** na região `us-east-
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/reports/v1/reports/daily-balance` | `GERENTE` | Saldo diário ou totais filtrados |
 | `GET` | `/api/reports/v1/reports/by-category` | `GERENTE` | Totais por categoria |
-| `POST` | `/api/reports/v1/reports/export` | `GERENTE` | Solicita exportação CSV (`202`) |
+| `POST` | `/api/reports/v1/reports/export` | `GERENTE` | Solicita exportação em CSV ou PDF (`202`) |
 | `GET` | `/api/reports/v1/reports/export/{jobId}` | `GERENTE` | Consulta situação da exportação |
 | `GET` | `/api/reports/v1/reports/export/{jobId}/download` | `GERENTE` | Download autenticado do CSV |
 

@@ -146,17 +146,20 @@ flowchart LR
     end
     W -->|registra| C
     W -->|consulta| A
+    W -->|baixa o PDF| S
+    W -->|login| I[Keycloak]
+    C -->|gere usuários| I
     R --> Q[[RabbitMQ]] --> K
 ```
 
 | Serviço | Responsabilidade |
 | :--- | :--- |
-| `core-api` | Lançamentos, estornos e categorias. Depende só do PostgreSQL e das chaves do provedor de identidade |
+| `core-api` | Lançamentos, estornos, categorias e gestão de usuários. O registro de lançamentos depende só do PostgreSQL e das chaves do provedor de identidade |
 | `producer-outbox-relay` | Publica na fila os eventos gravados com o lançamento |
 | `consumer-consolidation-data` | Calcula os saldos e grava as projeções |
-| `reports-api` | Saldo diário, filtros e exportação |
+| `reports-api` | Saldo diário, filtros e exportação em CSV e PDF |
 
-Diagramas em C4 e modelos de dados: [contexto](docs/diagrams/data/c1-contexto.svg), [contêineres](docs/diagrams/data/c2-containers.svg), [PostgreSQL](docs/diagrams/data/dados-postgres-mvp.svg) e [MongoDB](docs/diagrams/data/dados-mongodb-mvp.svg).
+Diagramas em C4 e modelos de dados: [contexto](docs/diagrams/data/c1-contexto.svg), [contêineres](docs/diagrams/data/c2-containers.svg), [implantação na AWS](docs/diagrams/data/implantacao-homologacao.svg), [PostgreSQL](docs/diagrams/data/dados-postgres-mvp.svg) e [MongoDB](docs/diagrams/data/dados-mongodb-mvp.svg).
 
 ### Domínios
 
@@ -194,7 +197,7 @@ Em 2026-12-31, no cluster `kind` local (2 CPUs e 4 GB no Docker), com uma instâ
 | 20 registros simultâneos na mesma empresa | 100% confirmados | 100%; 95% em até 243 ms |
 | 30 min sem consolidação e relatórios | 100% confirmados e diferença de R$ 0,00 em até 15 min | 3.601 de 3.601 confirmados; diferença de R$ 0,00 em 55 s |
 
-São números de uma máquina de desenvolvimento: comprovam o comportamento, não a capacidade em produção. Os 13 cenários de validação estão em [validacao-mvp.md](docs/validacao-mvp.md).
+São números de uma máquina de desenvolvimento: comprovam o comportamento, não a capacidade em produção. Validações completas: [MVP, com 13 cenários](docs/validacao-mvp.md), [exportação em PDF](docs/validacao-exportacao-pdf.md) e [gestão de usuários](docs/validacao-gestao-usuarios.md).
 
 ## Segurança
 
@@ -202,6 +205,8 @@ São números de uma máquina de desenvolvimento: comprovam o comportamento, nã
 - **Isolamento:** a empresa vem sempre do token, nunca da requisição. O perfil é verificado no servidor.
 - **TLS 1.2 ou superior** em todas as chamadas às APIs, também entre o balanceador e os serviços.
 - **Dados financeiros:** valores e descrições não vão para os logs, e as respostas proíbem cache HTTP. O navegador mantém o token só na memória.
+- **Usuários:** um usuário desabilitado perde o acesso em até 5 minutos. A senha provisória aparece uma só vez e vale 72 horas.
+- **Arquivos exportados:** ficam disponíveis por 15 minutos. O CSV exige login; o PDF usa um link temporário, que nunca vai para os logs.
 - **Repetição segura:** cada registro leva uma chave única; reenviar não duplica o lançamento.
 - **Menor privilégio:** cada serviço tem seu usuário de banco. Os contêineres das aplicações rodam sem root e com disco somente leitura.
 - **Segredos:** gerados localmente em `infra/.env` e fora do Git.
@@ -232,9 +237,12 @@ infra/scripts/teste-isolamento.sh                 # 10 min com a leitura parada;
 | Saldos do MongoDB perdidos ou incorretos | `infra/scripts/reconstruir-projecoes.sh --confirmar`, que os refaz a partir do PostgreSQL |
 | Conferir saldos contra os lançamentos | `infra/scripts/conferir_saldos.py` |
 | Procurar dados financeiros nos logs | `infra/scripts/verificar-logs.sh` |
+| Conferir o vencimento do link do PDF | `infra/scripts/teste_link_pdf.py`, em até 3 minutos |
 | Alertas para o Prometheus | [infra/observabilidade/alertas.yml](infra/observabilidade/alertas.yml) |
 
 Os scripts valem para o ambiente local, no `kind` ou no Compose.
+
+Na homologação, um coletor OpenTelemetry envia as métricas ao CloudWatch e os rastros ao X-Ray, com painéis e alarmes ([observabilidade](docs/observabilidade.md)). O que fazer em cada alarme está nos [procedimentos](docs/runbooks/observabilidade.md).
 
 ## Contratos das APIs
 
@@ -253,7 +261,13 @@ Coleção para testes manuais: [docs/postman](docs/postman).
 
 ## Implantação e custos na AWS
 
-**Homologação, no ar desde 2026-12-31:** as cinco aplicações rodam em ECS Fargate, em Ohio (`us-east-2`), com duas instâncias cada. PostgreSQL, MongoDB, RabbitMQ, Redis e Keycloak também estão em contêineres, e as exportações vão para o S3. Cada push na `main` implanta as aplicações depois que o CI passa ([como funciona](infra/ecs/GITHUB.md)).
+**Homologação, no ar desde 2026-12-31:** as cinco aplicações rodam em ECS Fargate, em Ohio (`us-east-2`), com duas instâncias cada, atrás de um balanceador com WAF. PostgreSQL, MongoDB, RabbitMQ, Redis e Keycloak também estão em contêineres, e as exportações vão para o S3. Cada push na `main` implanta as aplicações depois que o CI passa ([como funciona](infra/ecs/GITHUB.md)).
+
+![Implantação da homologação: balanceador com WAF, cinco aplicações e serviços de apoio em ECS Fargate, com EFS, S3, CloudWatch e X-Ray](docs/diagrams/data/implantacao-homologacao.svg)
+
+- **Deploy:** cada contêiner tem o próprio workflow. O `UmbrellaApiDeploy`, acionado pelo botão, reimplanta os quatro serviços Java de uma vez.
+- **Infraestrutura:** criada por Terraform, também pelo GitHub Actions e com aprovação ([guia](docs/terraform-actions.md)).
+- **Consulta aos bancos:** por uma ponte sem endereço público ([infra/bastionhost](infra/bastionhost/README.md)).
 
 **Produção, só desenhada e estimada:** usa EKS para os serviços, RDS PostgreSQL Multi-AZ, DocumentDB ou MongoDB Atlas, Amazon MQ, ElastiCache, S3, Cognito e ALB com WAF. O modelo dos manifestos está em [infra/k8s/overlays/aws](infra/k8s/overlays/aws/kustomization.yaml).
 
@@ -271,6 +285,8 @@ A estimativa mensal abaixo é desse desenho e ainda usa os preços de São Paulo
 ## Limites e evolução
 
 - **Segundo MVP:** criptografia do corpo do lançamento (JWE), além do TLS.
+- **Especificado, ainda não feito:** perfil do usuário, com foto ([spec 004](specs/004-perfil-usuario/spec.md)).
+- **Pronto no Terraform, mas não criado:** API Gateway, Cognito e o bucket das fotos de perfil.
 - **Não testado:** o EKS e os serviços gerenciados da AWS (RDS, DocumentDB, Amazon MQ e ElastiCache), inclusive o DocumentDB com as transações do projeto.
 - **Escala do relay:** hoje por CPU; o alvo é escalar pelos eventos pendentes, com KEDA.
 - **Fora do escopo:** cadastro de comerciantes pela tela, contas bancárias, lançamentos previstos e histórico analítico.
@@ -281,8 +297,8 @@ A estimativa mensal abaixo é desse desenho e ainda usa os preços de São Paulo
 | :--- | :--- |
 | `backend/` | Os quatro serviços Java |
 | `frontend/` | Interface web |
-| `infra/` | Compose, Kubernetes, testes de carga e scripts |
-| `docs/` | Contratos, diagramas e decisões |
-| `specs/` | Requisitos, plano e tarefas |
+| `infra/` | Compose, Kubernetes, ECS e Terraform, testes de carga e scripts |
+| `docs/` | Contratos, diagramas, decisões, validações e operação |
+| `specs/` | Requisitos, plano e tarefas de cada funcionalidade |
 
 A visão do produto e a arquitetura estão no [PRD.md](PRD.md); os requisitos detalhados, na [spec](specs/001-fluxo-caixa-diario/spec.md).

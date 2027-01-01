@@ -6,15 +6,16 @@ LAYOUT_WITH_LEGEND()
 title C2 - Containers: Controle de Fluxo de Caixa Diário
 
 Person(operador, "Operador", "Cadastra categorias e faz lançamentos")
-Person(gerente, "Gerente", "Também estorna, consulta e exporta")
-System_Ext(idp, "Provedor de Identidade", "Keycloak local; Amazon Cognito na AWS")
+Person(gerente, "Gerente", "Também estorna, consulta, exporta e gere usuários")
+System_Ext(obs, "Observabilidade", "Na homologação: coletor OpenTelemetry (ADOT), CloudWatch e X-Ray. Localmente: métricas em formato Prometheus")
+System_Ext(idp, "Provedor de Identidade", "Keycloak, local e na homologação. Na produção, ainda não criada, o desenho prevê o Amazon Cognito")
 
 System_Boundary(sistema, "Fluxo de Caixa Diário") {
-  Container(web, "Frontend", "React, TypeScript, Vite", "Entrada, novo lançamento, lançamentos recentes e saldo diário")
+  Container(web, "Frontend", "React, TypeScript, Vite", "Entrada, novo lançamento, lançamentos recentes, relatórios com exportação e usuários")
 
   Boundary(escrita, "Escrita") {
     Container(core, "core-api", "Java 25, Spring Boot", "Lançamentos, estornos, categorias e usuários")
-    ContainerDb(pg, "Banco de escrita", "PostgreSQL", "Fonte de verdade: lancamento_caixa e outbox_event")
+    ContainerDb(pg, "Banco de escrita", "PostgreSQL", "Fonte de verdade: lancamento_caixa e outbox_event. Não guarda usuários, só a validade da senha provisória")
     Container(relay, "producer-outbox-relay", "Java 25, Spring Boot", "Descobre eventos por SCHEDULE ou CDC (OUTBOX_TYPE) e os publica, com o heartbeat")
   }
 
@@ -32,7 +33,7 @@ System_Boundary(sistema, "Fluxo de Caixa Diário") {
 Rel(operador, web, "Usa", "HTTPS")
 Rel(gerente, web, "Usa", "HTTPS")
 Rel(web, idp, "Autentica o usuário", "OIDC com PKCE")
-Rel(web, core, "Registra, estorna e lista recentes", "HTTPS (TLS), JWT assinado em JWS")
+Rel(web, core, "Registra, estorna, lista recentes e gere usuários", "HTTPS (TLS), JWT assinado em JWS")
 Rel(web, reports, "Consulta e exporta (Gerente)", "HTTPS (TLS), JWT assinado em JWS")
 Rel(core, idp, "Obtém chaves do JWT e gere os usuários", "HTTPS")
 Rel(reports, idp, "Obtém chaves para validar o JWT", "HTTPS")
@@ -45,5 +46,6 @@ Rel(consumer, mongo, "Atualiza projeções em uma transação", "MongoDB")
 Rel(reports, mongo, "Lê projeções e controla exportações", "MongoDB")
 Rel(reports, redis, "Lê e grava cache", "RESP")
 Rel(reports, s3, "Grava, lê e apaga arquivos", "API S3")
+Rel(sistema, obs, "Métricas, rastros e logs dos quatro serviços Java", "Prometheus, OTLP e JSON")
 Rel(web, s3, "Baixa o PDF", "HTTPS, URL pré-assinada")
 @enduml
